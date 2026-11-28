@@ -1,0 +1,8 @@
+Reading Package Lists...Done
+The following packages will be upgraded:
+  slapt-src 
+1 upgraded, 0 reinstalled, 0 newly installed, 0 to remove, 0 not upgraded.
+Need to get 44.0kB of archives.
+After unpacking 20.0kB disk space will be freed.
+slapt-src-0.3.9-x86_64-1_Lnet is to be upgraded to version 0.3.9-x86_64-1
+Done

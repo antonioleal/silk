@@ -1,0 +1,12 @@
+Searching for ssl
+Found the following matches for ssl:
+NAME                                    VERSION
+libraries/Crypt-SSLeay                  0.64
+libraries/backports-ssl-match-hostname  3.5.0.1
+network/NetworkManager-fortisslvpn      1.2.10
+network/libressl                        4.4.1
+network/sslh                            2.3.1
+network/ssllabs-scan                    1.5.0
+network/sslscan                         2.2.3
+perl/perl-Crypt-OpenSSL-AES             0.02
+perl/perl-Crypt-OpenSSL-Bignum          0.09

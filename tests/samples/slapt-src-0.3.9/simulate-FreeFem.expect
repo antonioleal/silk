@@ -1,0 +1,7 @@
+dependency arpack-ng
+dependency suitesparseconfig
+dependency camd
+dependency libaec
+dependency hdf5
+dependency OpenBLAS
+dependency suitesparse

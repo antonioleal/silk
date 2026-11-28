@@ -1,0 +1,8 @@
+INSTALL: arpack-ng
+INSTALL: suitesparseconfig
+INSTALL: camd
+INSTALL: libaec
+INSTALL: hdf5
+INSTALL: OpenBLAS
+INSTALL: suitesparse
+INSTALL: FreeFem

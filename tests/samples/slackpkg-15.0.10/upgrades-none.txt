@@ -1,0 +1,8 @@
+
+Checking local integrity... DONE
+Looking for packages to upgrade. Please wait... DONE
+
+No packages match the pattern for upgrade. Try:
+
+	/usr/sbin/slackpkg install|reinstall 
+

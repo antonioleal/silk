@@ -1,0 +1,910 @@
+// Silk's tests (build/silk-tests): the parsers, against real output in
+// tests/samples/ and against the tools' own format strings (slapt-get/
+// libslapt, slapt-src, sbopkg and slackpkg sources); the helper's whitelist;
+// the terminal mode's arguments; and the core modules (.new files, package
+// records, dependencies, caches, configuration files, merging, activity log).
+// Prints "all tests passed", or one FAIL line per failed check (exit code 1).
+// "silk-tests --write-expect" rewrites the samples' .expect files instead.
+#include "cli.h"
+#include "helper.h"
+#include "newconfig.h"
+#include "pkginfo.h"
+#include "slackbuilds.h"
+#include "caches.h"
+#include "revdeps.h"
+#include "configfiles.h"
+#include "activitylog.h"
+#include "merge.h"
+#include "libcheck.h"
+#include <zlib.h>
+#include <fstream>
+#include <sys/stat.h>
+#include <unistd.h>
+#include "parsers.h"
+
+#include <cstdio>
+#include <algorithm>
+#include <filesystem>
+#include <map>
+#include <string>
+
+using namespace silk;
+
+// Number of failed checks; CHECK(cond) counts and reports a false condition.
+static int failures = 0;
+#define CHECK(cond)                                                          \
+    do {                                                                     \
+        if (!(cond)) {                                                       \
+            std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);      \
+            ++failures;                                                      \
+        }                                                                    \
+    } while (0)
+
+// What the right parser makes of one sample file: one short line per row
+// (or per result), "(none)" when nothing was found. tool and file (the
+// sample's name, e.g. "search.txt") choose the parser.
+static std::vector<std::string> summarize(const std::string& tool, const std::string& file, const Lines& out) {
+    InstalledMap none;
+    std::vector<std::string> sum;
+    auto rows = [&](const std::vector<PkgRow>& v) {
+        for (const auto& r : v)
+            sum.push_back(r.name + " | installed " + (r.installed.empty() ? "-" : r.installed) + " | available " +
+                          (r.available.empty() ? "-" : r.available) + " | " + r.op);
+    };
+    std::string stem = file.substr(0, file.size() - 4);
+    std::string arg = stem.find('-') == std::string::npos ? "" : stem.substr(stem.find('-') + 1);
+    if (stem.rfind("search", 0) == 0) {
+        if (tool == "slapt-get") rows(parseSlaptGetSearch(out, none));
+        else if (tool == "slapt-src") rows(parseSlaptSrcList(out, none));
+        else if (tool == "sbopkg") rows(parseSbopkgSearch(out, none));
+        else if (tool == "slackpkg") rows(parseSlackpkgSearch(out));
+    } else if (stem.rfind("upgrades", 0) == 0) {
+        if (tool == "slapt-get") rows(parseSlaptGetUpgrades(out));
+        else if (tool == "slackpkg") rows(parseSlackpkgList(out, none, "upgrade"));
+    } else if (stem == "updates" && tool == "sbopkg") {
+        rows(parseSbopkgUpdates(out));
+    } else if (stem.rfind("simulate", 0) == 0) {
+        if (tool == "slapt-get") {
+            auto sim = parseSlaptGetSimulation(out, {arg});
+            for (const auto& id : sim.install) sum.push_back("install " + id);
+            for (const auto& id : sim.upgrade) sum.push_back("upgrade " + id);
+            for (const auto& id : sim.remove) sum.push_back("remove " + id);
+        } else if (tool == "slapt-src") {
+            for (const auto& d : parseSlaptSrcDependencies(out, {arg})) sum.push_back("dependency " + d);
+        }
+    } else {
+        sum.push_back("?? unknown kind of sample");
+    }
+    if (sum.empty()) sum.push_back("(none)");
+    return sum;
+}
+
+// Runs every sample in tests/samples/<tool>-<version>/ through its parser and
+// compares the summary with the .expect file next to it. With write, the
+// .expect files are (re)written instead, to be reviewed with git diff.
+// Returns the number of samples that did not match.
+static int checkSamples(bool write) {
+    namespace fs = std::filesystem;
+    int problems = 0, checked = 0;
+    std::error_code ec;
+    for (const auto& dir : fs::directory_iterator(SILK_SAMPLES_DIR, ec)) {
+        if (!dir.is_directory()) continue;
+        std::string name = dir.path().filename().string();   // <tool>-<version>
+        std::string tool = name.substr(0, name.rfind('-'));
+        for (const auto& f : fs::directory_iterator(dir.path())) {
+            std::string file = f.path().filename().string();
+            if (f.path().extension() != ".txt") continue;
+            Lines out;
+            std::ifstream in(f.path());
+            std::string l;
+            while (std::getline(in, l)) out.push_back(stripAnsi(l));
+            auto sum = summarize(tool, file, out);
+            fs::path expect = f.path();
+            expect.replace_extension(".expect");
+            if (write) {
+                std::ofstream o(expect);
+                for (const auto& x : sum) o << x << "\n";
+                continue;
+            }
+            Lines want;
+            std::ifstream e(expect);
+            while (std::getline(e, l)) want.push_back(l);
+            ++checked;
+            if (want != sum) {
+                ++problems;
+                std::printf("FAIL sample %s/%s: parser result differs from %s\n", name.c_str(), file.c_str(),
+                            expect.filename().c_str());
+                for (const auto& x : sum) std::printf("   got:  %s\n", x.c_str());
+                for (const auto& x : want) std::printf("   want: %s\n", x.c_str());
+            }
+        }
+    }
+    if (!write && checked == 0) {
+        std::printf("FAIL no samples found in %s\n", SILK_SAMPLES_DIR);
+        ++problems;
+    }
+    return problems;
+}
+
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--write-expect") {
+        checkSamples(true);
+        std::printf("expect files written in %s; review them with git diff\n", SILK_SAMPLES_DIR);
+        return 0;
+    }
+    failures += checkSamples(false);
+
+    InstalledMap inst = {
+        {"Ardour", "Ardour-9.9.0-x86_64-1_SBo"},
+        {"foo", "foo-1.0-x86_64-1_SBo"},
+        {"bash", "bash-5.1.016-x86_64-1"},
+        {"openssl", "openssl-1.1.1w-x86_64-1_slack15.0"},
+    };
+
+    {   // slapt-get --upgrade --simulate
+        Lines out = {"Reading Package Lists...Done",
+                     "The following packages will be upgraded:",
+                     "  openssl",
+                     "openssl-1.1.1w-x86_64-1_slack15.0 is to be upgraded to version 1.1.1zb-x86_64-1_slack15.0",
+                     "lib-foo-bar-2.0-x86_64-1 is to be installed",
+                     "1 upgraded, 0 reinstalled, 1 newly installed, 0 to remove, 0 not upgraded."};
+        auto r = parseSlaptGetUpgrades(out);
+        CHECK(r.size() == 1);
+        CHECK(r[0].name == "openssl");
+        CHECK(r[0].installed == "1.1.1w-x86_64-1_slack15.0");
+        CHECK(r[0].available == "1.1.1zb-x86_64-1_slack15.0");
+        CHECK(r[0].op == "upgrade");
+    }
+    {   // slapt-get --search
+        Lines out = {"Ardour-9.10.0-x86_64-1_SBo [inst=no]: Ardour (Professional Audio Editing)",
+                     "zita-ajbridge-0.8.4-x86_64-1_SBo [inst=yes]: zita-ajbridge (bridge)"};
+        auto r = parseSlaptGetSearch(out, inst);
+        CHECK(r.size() == 2);
+        CHECK(r[0].name == "Ardour" && r[0].available == "9.10.0-x86_64-1_SBo");
+        CHECK(r[0].installed == "9.9.0-x86_64-1_SBo" && r[0].op == "upgrade");
+        CHECK(r[0].description == "Ardour (Professional Audio Editing)");
+        CHECK(r[1].name == "zita-ajbridge" && r[1].op == "install");
+    }
+    {   // slapt-src --list / --search
+        Lines out = {"foo:1.2 - foo (a test program)", "bar-baz:3.0 - bar baz", "garbage line"};
+        auto all = parseSlaptSrcList(out, inst);
+        CHECK(all.size() == 2);
+        CHECK(all[1].name == "bar-baz" && all[1].available == "3.0" && all[1].op == "install");
+        auto up = slaptSrcUpgrades(out, inst);
+        CHECK(up.size() == 1 && up[0].name == "foo" && up[0].installed == "1.0-x86_64-1_SBo");
+        // older SlackBuild than installed: not an upgrade
+        auto none = slaptSrcUpgrades({"foo:0.9 - foo"}, inst);
+        CHECK(none.empty());
+    }
+    {   // sbopkg -c
+        Lines out = {"Listing installed SBo repository for Slackware 15.0 packages and flagging",
+                     "potential updates...",
+                     "",
+                     "Ardour:",
+                     "  POTENTIAL UPDATE",
+                     "  Installed version:  Ardour-9.9.0-x86_64-1_SBo",
+                     "  Repo version:  Ardour-9.10.0-x86_64-1_SBo",
+                     "foo:",
+                     "  INSTALLED PACKAGE IS NEWER THAN REPO",
+                     "  Installed version:  foo-1.0-x86_64-1_SBo",
+                     "  Repo version:  foo-0.9-x86_64-1_SBo"};
+        auto r = parseSbopkgUpdates(out);
+        CHECK(r.size() == 1);
+        CHECK(r[0].name == "Ardour" && r[0].available == "9.10.0-x86_64-1_SBo");
+        CHECK(r[0].installed == "9.9.0-x86_64-1_SBo");
+    }
+    {   // sbopkg -g
+        Lines out = {"Found the following matches for ardour:", "NAME                VERSION",
+                     "audio/Ardour        9.10.0", "audio/ardour-lv2    1.0"};
+        auto r = parseSbopkgSearch(out, inst);
+        CHECK(r.size() == 2);
+        CHECK(r[0].name == "Ardour" && r[0].available == "9.10.0" && r[0].op == "upgrade");
+        CHECK(r[1].name == "ardour-lv2" && r[1].op == "install");
+    }
+    {   // slackpkg upgrade-all (batch, answer n)
+        Lines out = {"Looking for packages to upgrade. Please wait... DONE", "",
+                     "openssl-1.1.1zb-x86_64-1_slack15.0.txz", "bash-5.1.016-x86_64-2_slack15.0.txz", "",
+                     "Total package(s): 2", "", "Do you wish to upgrade selected packages (Y/n)? n"};
+        auto r = parseSlackpkgList(out, inst, "upgrade");
+        CHECK(r.size() == 2);
+        CHECK(r[0].name == "openssl" && r[0].installed == "1.1.1w-x86_64-1_slack15.0");
+        CHECK(r[0].available == "1.1.1zb-x86_64-1_slack15.0");
+        CHECK(r[1].name == "bash" && r[1].op == "upgrade");
+    }
+    {   // slackpkg search
+        Lines out = {"The list below shows all packages with name matching \"ssl\".", "",
+                     "[ installed ] - bash-5.1.016-x86_64-1",
+                     "[uninstalled] - libressl-3.5.3-x86_64-1",
+                     "[  upgrade  ] - openssl-1.1.1w-x86_64-1_slack15.0 --> openssl-1.1.1zb-x86_64-1_slack15.0",
+                     "[  upgrade  ] - glibc-2.33-x86_64-5 / glibc-2.33-x86_64-6",
+                     "            --> glibc-2.33-x86_64-7_slack15.0"};
+        auto r = parseSlackpkgSearch(out);
+        CHECK(r.size() == 4);
+        CHECK(r[0].name == "bash" && r[0].installed == "5.1.016-x86_64-1");
+        CHECK(r[1].name == "libressl" && r[1].installed.empty() && r[1].op == "install");
+        CHECK(r[2].name == "openssl" && r[2].available == "1.1.1zb-x86_64-1_slack15.0");
+        CHECK(r[3].name == "glibc" && r[3].available == "2.33-x86_64-7_slack15.0");
+    }
+    {   // real capture: slapt-get lists the original 15.0 build and the patched one
+        InstalledMap i2 = {{"brotli", "brotli-1.2.1-x86_64-1_slack15.0"}, {"curl", "curl-7.81.0-x86_64-1"}};
+        Lines out = {"brotli-1.0.9-x86_64-7 [inst=no]: brotli (Brotli compression format)",
+                     "brotli-1.2.1-x86_64-1_slack15.0 [inst=yes]: brotli (Brotli compression format)",
+                     "curl-7.81.0-x86_64-1 [inst=yes]: curl (command line URL data transfer tool)",
+                     "curl-8.17.0-x86_64-1_slack15.0 [inst=no]: curl (command line URL data transfer tool)"};
+        auto r = parseSlaptGetSearch(out, i2);
+        CHECK(r.size() == 2);
+        CHECK(r[0].name == "brotli" && r[0].available == "1.2.1-x86_64-1_slack15.0" && r[0].op == "install");
+        CHECK(r[0].description.rfind("(installed)", 0) == 0);
+        CHECK(r[1].name == "curl" && r[1].available == "8.17.0-x86_64-1_slack15.0" && r[1].op == "upgrade");
+    }
+    {   // real capture: sbopkg -c with "Note:" lines and only newer-than-repo packages
+        Lines out = {"[ Checking for potential updates ]", "  0%[        ]", "VASSAL:",
+                     "  INSTALLED PACKAGE IS NEWER THAN REPO",
+                     "  Installed version:  VASSAL-3.8.2-x86_64-1_SBo",
+                     "  Repo version:  VASSAL-3.8.1-x86_64-1_SBo",
+                     "antigravity-cli:", "  INSTALLED PACKAGE IS NEWER THAN REPO",
+                     "  Installed version:  antigravity-cli-1.5.15-x86_64-1_SBo",
+                     "  Repo version:  antigravity-cli-1.5.10-x86_64-1_SBo",
+                     "  Note: repo version not obtainable by standard method, may be inaccurate.",
+                     "", "Potential update list complete."};
+        CHECK(parseSbopkgUpdates(out).empty());
+    }
+    {   // real capture: slackpkg with nothing to upgrade
+        Lines out = {"", "Checking local integrity... DONE", "Looking for packages to upgrade. Please wait... DONE", "",
+                     "No packages match the pattern for upgrade. Try:", "", "\t/usr/sbin/slackpkg install|reinstall ", ""};
+        CHECK(parseSlackpkgList(out, inst, "upgrade").empty());
+    }
+    {   // isSatisfied: after slapt-get upgraded expat, slackpkg's row is done too
+        InstalledMap now = {{"expat", "expat-2.11.0-x86_64-1_slack15.0"}, {"figlet", "figlet-2.2.5-x86_64-2_SBo"}};
+        PkgRow r;
+        r.name = "expat";
+        r.available = "2.11.0-x86_64-1_slack15.0";
+        CHECK(isSatisfied(r, now));
+        r.available = "2.12.0-x86_64-1_slack15.0";
+        CHECK(!isSatisfied(r, now));
+        r.name = "figlet";
+        r.available = "2.2.5";   // SlackBuild version only
+        CHECK(isSatisfied(r, now));
+        r.name = "cowsay";
+        CHECK(!isSatisfied(r, now));
+        CHECK(compareFullVersions("1.16.0-x86_64-4_slack15.0", "1.16.0-x86_64-3") > 0);
+    }
+    {   // helpers
+        CHECK(compareVersions("1.10", "1.9") == 1);
+        CHECK(compareVersions("2.0", "2.0") == 0);
+        CHECK(compareVersions("1.0", "1.0.1") == -1);
+        CHECK(compareVersions("9.10.0", "9.9.0") == 1);
+        CHECK(compareVersions("1.2a", "1.2") == 1);
+        CHECK(originOf("1_SBo") == "SlackBuilds.org");
+        CHECK(originOf("1") == "Slackware");
+        CHECK(originOf("3_slack15.0") == "Slackware");
+        CHECK(originOf("1alien") == "alien");
+        CHECK(stripAnsi("\033[1;36mhello\033[0m") == "hello");
+        CHECK(stripAnsi("Fetching...  0%\b\b\b\b 50%\b\b\b\b100%") == "Fetching...100%");
+        CHECK(isValidPackageName("gtk+3"));
+        CHECK(!isValidPackageName("-rf"));
+        CHECK(!isValidPackageName("a;b"));
+        CHECK(!isValidPackageName("a b"));
+        CHECK(!isValidPackageName("$(x)"));
+    }
+    {   // helper whitelist
+        Plan p;
+        std::string err;
+        CHECK(buildPlan("slapt-get", "install", {"foo", "bar"}, p, err));
+        CHECK(p.steps.size() == 1 && p.steps[0].back() == "bar");
+        CHECK(!buildPlan("slapt-get", "install", {"foo;rm"}, p, err));
+        CHECK(!buildPlan("slapt-get", "install", {"--remove"}, p, err));
+        CHECK(!buildPlan("bash", "install", {"foo"}, p, err));
+        CHECK(!buildPlan("slackpkg", "remove", {"foo"}, p, err));
+        CHECK(!buildPlan("slapt-get", "search", {}, p, err));
+        CHECK(buildPlan("pkgtools", "remove", {"foo-1.0-x86_64-1_SBo"}, p, err));
+        CHECK(p.steps[0][0] == "/sbin/removepkg");
+        CHECK(buildPlan("sbopkg", "install", {"a", "b"}, p, err));
+        CHECK(p.steps[0].back() == "a b");
+        CHECK(buildPlan("slackpkg", "upgrade", {"openssl"}, p, err) && p.feed == "K\n");
+    }
+
+    {   // terminal mode arguments (same as the original silk)
+        using C = CliArgs::Cmd;
+        auto a = parseCli({"u", "-y", "-31"});
+        CHECK(a.cmd == C::Update && a.yes && a.sequence == "31" && a.error.empty());
+        a = parseCli({"install", "figlet", "cowsay"});
+        CHECK(a.cmd == C::Install && a.programs.size() == 2 && a.error.empty());
+        a = parseCli({"s", "ardour"});
+        CHECK(a.cmd == C::Search && a.programs[0] == "ardour");
+        CHECK(parseCli({"--help"}).cmd == C::Help);
+        a = parseCli({"libs"});
+        CHECK(a.cmd == C::Libs && a.error.empty() && !a.plugins);
+        a = parseCli({"libs", "--plugins"});
+        CHECK(a.cmd == C::Libs && a.error.empty() && a.plugins);
+        CHECK(parseCli({"libs", "-p"}).plugins);
+        CHECK(!parseCli({"r", "foo", "-p"}).error.empty());   // -p belongs to libs
+        CHECK(parseCli({"i", "foo", "--help"}).cmd == C::Help);
+        CHECK(parseCli({"--version"}).cmd == C::Version);
+        CHECK(parseCli({}).cmd == C::None);
+        CHECK(!parseCli({"x"}).error.empty());               // unknown command
+        CHECK(!parseCli({"i"}).error.empty());               // needs programs
+        CHECK(!parseCli({"r", "foo;rm"}).error.empty());     // unsafe name
+        CHECK(!parseCli({"u", "-5"}).error.empty());         // no tool 5
+        CHECK(!parseCli({"u", "--force"}).error.empty());    // unknown option
+        CHECK(parseCli({"l"}).error.empty() && parseCli({"c"}).error.empty());
+        a = parseCli({"info", "eisl", "-f"});
+        CHECK(a.cmd == C::Info && a.files && a.programs[0] == "eisl" && a.error.empty());
+        CHECK(!parseCli({"info"}).error.empty());               // needs a name
+        CHECK(!parseCli({"i", "foo", "-f"}).error.empty());     // -f only for info
+    }
+
+    {   // .new configuration files
+        CHECK(isNewConfigPath("/etc/slapt-get/slapt-srcrc.new"));
+        CHECK(isNewConfigPath("/etc/ssh/sshd_config.new"));
+        CHECK(isNewConfigPath("/usr/share/vim/vimrc.new"));
+        CHECK(!isNewConfigPath("/etc/passwd.new"));            // never offered
+        CHECK(!isNewConfigPath("/etc/shadow.new"));
+        CHECK(!isNewConfigPath("/etc/rc.d/rc.inet1.conf.new"));
+        CHECK(!isNewConfigPath("/tmp/foo.new"));               // outside the allowed places
+        CHECK(!isNewConfigPath("/etc/../root/x.new"));
+        CHECK(!isNewConfigPath("/etc/foo.conf"));               // not a .new file
+        CHECK(!isNewConfigPath("/etc/a b.new"));
+        CHECK(!isNewConfigPath("etc/foo.new"));
+        Plan p;
+        std::string err;
+        CHECK(!buildPlan("pkgtools", "config-remove", {"/etc/passwd.new"}, p, err));
+        CHECK(!buildPlan("pkgtools", "config-overwrite", {"/tmp/x.new"}, p, err));
+        CHECK(!buildPlan("pkgtools", "config-remove", {"/etc/does-not-exist.conf.new"}, p, err));
+        CHECK(!buildPlan("slapt-get", "config-remove", {"/etc/x.new"}, p, err));
+        CHECK(!buildPlan("pkgtools", "remove", {"/etc/x.new"}, p, err));   // paths only for config-*
+    }
+
+    {   // Slackware series (lines from the real pkglist / package_data)
+        CHECK(seriesFromLocation("./slackware64/a") == "a");
+        CHECK(seriesFromLocation("./slackware/kde") == "kde");
+        CHECK(seriesFromLocation("./extra/aspell-word-lists") == "extra");
+        CHECK(seriesFromLocation("./patches/packages") == "");
+        Lines pkglist = {
+            "extra aspell-af 0.50_0 x86_64 5 aspell-af-0.50_0-x86_64-5 ./extra/aspell-word-lists txz",
+            "patches curl 8.17.0 x86_64 1_slack15.0 curl-8.17.0-x86_64-1_slack15.0 ./patches/packages txz",
+            "slackware64 bash 5.1.016 x86_64 1 bash-5.1.016-x86_64-1 ./slackware64/a txz",
+            "slackware64 curl 7.81.0 x86_64 1 curl-7.81.0-x86_64-1 ./slackware64/n txz",
+            "patches kernel-generic 5.15.223 x86_64 1 kernel-generic-5.15.223-x86_64-1 ./patches/packages/linux-5.15.223 txz",
+            "slackware64 kernel-generic 5.15.19 x86_64 2 kernel-generic-5.15.19-x86_64-2 ./slackware64/a txz",
+            "patches onlypatched 1.0 x86_64 1_slack15.0 onlypatched-1.0-x86_64-1_slack15.0 ./patches/packages txz"};
+        auto m = parseSlackpkgPkglist(pkglist);
+        CHECK(m["bash"] == "a");
+        CHECK(m["curl"] == "n");                 // patched package keeps its series
+        CHECK(m["kernel-generic"] == "a");
+        CHECK(m["aspell-af"] == "extra");
+        CHECK(m["onlypatched"] == "patches");
+        Lines pd = {"PACKAGE NAME:  bash-5.1.016-x86_64-1.txz",
+                    "PACKAGE MIRROR:  https://slackware.osuosl.org/slackware64-15.0/",
+                    "PACKAGE PRIORITY:  2", "PACKAGE LOCATION:  ./slackware64/a",
+                    "PACKAGE NAME:  bsd-games-2.17-x86_64-3.txz", "PACKAGE LOCATION:  ./slackware64/y"};
+        auto m2 = parseSlaptGetPackageData(pd);
+        CHECK(m2["bash"] == "a" && m2["bsd-games"] == "y");
+    }
+
+    {   // patches replace originals even when their version looks lower (real cases)
+        CHECK(supersedes("3.2.3-x86_64-1_slack15.0", "3.2.4-x86_64-1"));                       // at
+        CHECK(!supersedes("3.2.4-x86_64-1", "3.2.3-x86_64-1_slack15.0"));
+        CHECK(supersedes("1.0.10-x86_64-1_slack15.0", "1.0_20220114_e569f23e-x86_64-1"));      // ksh93
+        CHECK(supersedes("8.17.0-x86_64-1_slack15.0", "7.81.0-x86_64-1"));
+        CHECK(supersedes("5.15.223-x86_64-1", "5.15.209-x86_64-1"));                            // newest kernel
+        InstalledMap i3 = {{"at", "at-3.2.3-x86_64-1_slack15.0"}};
+        auto r = parseSlaptGetSearch({"at-3.2.4-x86_64-1 [inst=no]: at (delayed command execution)",
+                                      "at-3.2.3-x86_64-1_slack15.0 [inst=yes]: at (delayed command execution)"},
+                                     i3);
+        CHECK(r.size() == 1 && r[0].available == "3.2.3-x86_64-1_slack15.0" && r[0].op == "install");
+        Lines txt = {"PACKAGE NAME:  at-3.2.4-x86_64-1.txz", "PACKAGE LOCATION:  ./slackware64/ap", "",
+                     "PACKAGE NAME:  at-3.2.3-x86_64-1_slack15.0.txz", "PACKAGE LOCATION:  ./patches/packages", ""};
+        auto d = parsePackagesTxt(txt);
+        CHECK(d.size() == 1 && d[0].version == "3.2.3-x86_64-1_slack15.0" && d[0].series == "ap");
+    }
+    {   // PACKAGES.TXT (real format)
+        Lines txt = {"PACKAGE NAME:  bsd-games-2.17-x86_64-3.txz", "PACKAGE LOCATION:  ./slackware64/y",
+                     "PACKAGE SIZE (compressed):  1904 K", "PACKAGE SIZE (uncompressed):  6400 K",
+                     "PACKAGE DESCRIPTION:", "bsd-games: bsd-games (Classic BSD text games collection)",
+                     "bsd-games: ", "",
+                     "PACKAGE NAME:  curl-7.81.0-x86_64-1.txz", "PACKAGE LOCATION:  ./slackware64/n",
+                     "PACKAGE DESCRIPTION:", "curl: curl (command line URL data transfer tool)", "",
+                     "PACKAGE NAME:  curl-8.17.0-x86_64-1_slack15.0.txz", "PACKAGE LOCATION:  ./patches/packages",
+                     "PACKAGE DESCRIPTION:", "curl: curl (command line URL data transfer tool)", "",
+                     "PACKAGE NAME:  aspell-af-0.50_0-x86_64-5.txz",
+                     "PACKAGE LOCATION:  ./extra/aspell-word-lists", "PACKAGE DESCRIPTION:",
+                     "aspell-af: aspell-af", "aspell-af:", "aspell-af: GNU Aspell Afrikaans Word List Package.",
+                     "aspell-af:", ""};
+        auto d = parsePackagesTxt(txt);
+        CHECK(d.size() == 3);
+        std::map<std::string, DistroPkg> by;
+        for (auto& x : d) by[x.name] = x;
+        CHECK(by["bsd-games"].series == "y" && by["bsd-games"].version == "2.17-x86_64-3");
+        CHECK(by["bsd-games"].description == "Classic BSD text games collection");
+        CHECK(by["curl"].series == "n" && by["curl"].version == "8.17.0-x86_64-1_slack15.0");
+        CHECK(by["aspell-af"].series == "extra");
+        CHECK(by["aspell-af"].description == "GNU Aspell Afrikaans Word List Package.");
+    }
+
+    {   // package record (real format)
+        Lines rec = {"PACKAGE NAME:     bsd-games-2.17-x86_64-3",
+                     "COMPRESSED PACKAGE SIZE:     1.9M",
+                     "UNCOMPRESSED PACKAGE SIZE:     6.3M",
+                     "PACKAGE LOCATION: /var/cache/slapt-get/./slackware64/y/bsd-games-2.17-x86_64-3.txz",
+                     "PACKAGE DESCRIPTION:",
+                     "bsd-games: bsd-games (Classic BSD text games collection)",
+                     "bsd-games: ",
+                     "bsd-games: Games that go in /usr/games: adventure arithmetic atc backgammon",
+                     "bsd-games:  banner battlestar",
+                     "bsd-games:",
+                     "bsd-games: Adds a call to 'fortune' to /etc/profile.d/.",
+                     "FILE LIST:", "./", "etc/", "etc/profile.d/", "etc/profile.d/bsd-games-login-fortune.sh",
+                     "install/", "install/doinst.sh", "usr/games/adventure"};
+        PkgInfo i = parsePackageRecord(rec);
+        CHECK(i.name == "bsd-games" && i.version == "2.17" && i.arch == "x86_64" && i.build == "3");
+        CHECK(i.compressedSize == "1.9M" && i.uncompressedSize == "6.3M");
+        CHECK(i.summary == "Classic BSD text games collection");
+        CHECK(i.description ==
+              "Games that go in /usr/games: adventure arithmetic atc backgammon banner battlestar\n\n"
+              "Adds a call to 'fortune' to /etc/profile.d/.");
+        CHECK(i.files.size() == 4 && i.files[0] == "/etc/" && i.files.back() == "/usr/games/adventure");
+        CHECK(!i.preformatted);
+
+        // list items keep their own lines (M2Crypto, dehydrated)
+        PkgInfo m = parsePackageRecord({"PACKAGE NAME:     M2Crypto-0.38.0-x86_64-3", "PACKAGE DESCRIPTION:",
+                                        "M2Crypto: M2Crypto (cryptography toolkit for Python)", "M2Crypto:",
+                                        "M2Crypto: M2Crypto provides:", "M2Crypto: - RSA, DSA, DH",
+                                        "M2Crypto: - SSL functionality", "M2Crypto:", "FILE LIST:"});
+        CHECK(m.description == "M2Crypto provides:\n- RSA, DSA, DH\n- SSL functionality");
+        PkgInfo dh = parsePackageRecord({"PACKAGE NAME:     dehydrated-0.7.1-noarch-1_slack15.0",
+                                         "PACKAGE DESCRIPTION:", "dehydrated: dehydrated (ACME client)",
+                                         "dehydrated: Features:",
+                                         "dehydrated:   Signing of a list of domains.",
+                                         "dehydrated:   Renewal if a cert is about to expire.", "FILE LIST:"});
+        CHECK(dh.description == "Features:\n    Signing of a list of domains.\n    Renewal if a cert is about to expire.");
+
+        // columns / ASCII art are kept as written (real records)
+        PkgInfo a = parsePackageRecord(
+            {"PACKAGE NAME:     aalib-1.4rc5-x86_64-8", "PACKAGE DESCRIPTION:",
+             "aalib: aalib (ASCII Art library)               _1l1vlvlvlvlvlvlvlvlvvl=.",
+             "aalib:                                     __111llvl+' __...._   +1lv11=.",
+             "aalib: AA-lib is an ASCII art graphics     _11vllvlv+  =vlvlvl1=  /1vlvv1i=_",
+             "aalib: the example to the right :^)      =lvlvlvlvl1   +1vv1v1lv  _llvlvlvlvl", "FILE LIST:"});
+        CHECK(a.preformatted && a.summary == "ASCII Art library");
+        CHECK(a.description.rfind("                         ", 0) == 0);   // first line's drawing kept, aligned
+        CHECK(a.description.find("AA-lib is an ASCII art graphics     _11vllvlv+") != std::string::npos);
+        PkgInfo al = parsePackageRecord({"PACKAGE NAME:     alsa-utils-1.2.5.1-x86_64-1", "PACKAGE DESCRIPTION:",
+                                         "alsa-utils: alsa-utils (Advanced Linux Sound Architecture utilities) ",
+                                         "alsa-utils: command line audio utilities for use with ALSA:",
+                                         "alsa-utils:  alsactl        (manage soundcard settings)",
+                                         "alsa-utils:  amixer         (adjust mixer settings)", "FILE LIST:"});
+        CHECK(al.preformatted && al.summary == "Advanced Linux Sound Architecture utilities");
+        CHECK(al.description == "command line audio utilities for use with ALSA:\n alsactl        (manage soundcard "
+                                "settings)\n amixer         (adjust mixer settings)");
+        std::string id, when;
+        CHECK(parseRemovedName("eisl-5.57-x86_64-1_SBo-upgraded-2025-11-22,09:54:14", id, when));
+        CHECK(id == "eisl-5.57-x86_64-1_SBo" && when == "2025-11-22 09:54:14");
+        CHECK(parseRemovedName("eisl-5.55-x86_64-1_SBo", id, when) && id == "eisl-5.55-x86_64-1_SBo" && when.empty());
+        PkgInfo none;
+        CHECK(!readPackageInfo("../../etc/passwd", none));
+    }
+
+    {   // tool versions: only the version number counts
+        InstalledMap tv = {{"slapt-get", "slapt-get-0.11.11-x86_64-1"},
+                           {"slapt-src", "slapt-src-0.3.9-x86_64-1_SBo"},
+                           {"sbopkg", "sbopkg-0.38.3-noarch-1_wsr"},
+                           {"slackpkg", "slackpkg-15.0.11-noarch-1_slack15.0"}};
+        auto v = toolVersions(tv);
+        CHECK(v.size() == 4);
+        CHECK(v[0].installed == "0.11.11" && !v[0].differs());
+        CHECK(v[1].installed == "0.3.9" && !v[1].differs());   // _SBo tag ignored
+        CHECK(v[2].installed == "0.38.3" && !v[2].differs());   // _wsr tag ignored
+        CHECK(v[3].installed == "15.0.11" && v[3].differs());
+        CHECK(!toolVersions({})[0].differs());                 // not installed: no warning
+        ToolVersion two{ToolId::SlaptGet, "0.12.0", {"0.11.11", "0.12.0"}};
+        CHECK(!two.differs() && two.testedText() == "0.11.11, 0.12.0");   // any listed version is fine
+        two.installed = "0.13.0";
+        CHECK(two.differs());
+        CHECK(installedToolVersion(ToolId::SlaptSrc, {{"slapt-src", "slapt-src-0.3.9-x86_64-1_SBo"}}) == "0.3.9");
+    }
+
+    {   // running a program without a shell
+        Lines out;
+        CHECK(runAndCapture({"/bin/echo", "a b", "$(x)"}, out) == 0 && out.size() == 1 && out[0] == "a b $(x)");
+        out.clear();
+        CHECK(runAndCapture({"/bin/sh", "-c", "exit 3"}, out) == 3);
+        out.clear();
+        CHECK(runAndCapture({"/nonexistent/program"}, out) == 127);
+    }
+    {   // slapt-get simulation: real output, plus the formats of transaction.c
+        Lines real = {"Reading Package Lists...Done", "The following NEW packages will be installed:",
+                      "  slapt-update-service ", "0 upgraded, 0 reinstalled, 1 newly installed, 0 to remove, 0 not upgraded.",
+                      "Need to get 36.0kB of archives.", "slapt-update-service-0.5.4-x86_64-1 is to be installed", "Done"};
+        auto s0 = parseSlaptGetSimulation(real, {"slapt-update-service"});
+        CHECK(s0.install.empty() && s0.upgrade.empty() && s0.remove.empty());
+        Lines deps = {"gslapt-0.5.6-x86_64-4 is to be installed", "libnotify-0.7.9-x86_64-3 is to be installed",
+                      "slapt-update-service-0.5.4-x86_64-1 is to be installed",
+                      "polkit-0.120-x86_64-3 is to be upgraded to version 0.120-x86_64-4_slack15.0",
+                      "oldtool-1.0-x86_64-1 is to be removed"};
+        auto s1 = parseSlaptGetSimulation(deps, {"slapt-update-service"});
+        CHECK(s1.install.size() == 2 && s1.install[0] == "gslapt-0.5.6-x86_64-4");
+        CHECK(s1.upgrade.size() == 1 && s1.upgrade[0] == "polkit-0.120-x86_64-4_slack15.0");
+        CHECK(s1.remove.size() == 1 && s1.remove[0] == "oldtool-1.0-x86_64-1");
+    }
+    {   // slapt-src simulation (real output)
+        auto d = parseSlaptSrcDependencies({"INSTALL: libtorrent-rasterbar", "INSTALL: qbittorrent"}, {"qbittorrent"});
+        CHECK(d.size() == 1 && d[0] == "libtorrent-rasterbar");
+        CHECK(parseSlaptSrcDependencies({"INSTALL: figlet"}, {"figlet"}).empty());
+        CHECK(parseSlaptSrcDependencies({"Unable to find all specified slackbuilds."}, {"x"}).empty());
+    }
+
+    {   // SlackBuild dependency tree (FreeFem's real requirements)
+        SlackBuildRepo repo = parseSlaptSrcData(
+            {"SLACKBUILD NAME: FreeFem", "SLACKBUILD VERSION: 4.14",
+             "SLACKBUILD REQUIRES: arpack-ng camd hdf5 suitesparse",
+             "SLACKBUILD NAME: camd", "SLACKBUILD REQUIRES: suitesparseconfig",
+             "SLACKBUILD NAME: hdf5", "SLACKBUILD REQUIRES: libaec",
+             "SLACKBUILD NAME: suitesparse", "SLACKBUILD REQUIRES: OpenBLAS %README%",
+             "SLACKBUILD NAME: arpack-ng", "SLACKBUILD REQUIRES:",
+             "SLACKBUILD NAME: suitesparseconfig", "SLACKBUILD NAME: libaec", "SLACKBUILD NAME: OpenBLAS"});
+        CHECK(repo["suitesparse"].readme && repo["suitesparse"].requires.size() == 1);
+        InstalledMap none;
+        std::vector<std::string> problems;
+        auto tree = walkDependencies(repo, {"FreeFem"}, none, problems);
+        std::vector<std::string> order;
+        for (auto& n : tree) order.push_back(n.name);
+        // same order as "slapt-src -t --install FreeFem" printed on the test system
+        CHECK((order == std::vector<std::string>{"arpack-ng", "suitesparseconfig", "camd", "libaec", "hdf5",
+                                                 "OpenBLAS", "suitesparse"}));
+        CHECK(tree[1].neededBy == "camd" && tree[1].depth == 2 && tree[2].neededBy == "FreeFem");
+        CHECK(problems.size() == 1);   // suitesparse's %README%
+
+        // installed dependencies stay in the tree, marked installed
+        InstalledMap some = {{"hdf5", "hdf5-1.14-x86_64-1_SBo"}};
+        problems.clear();
+        tree = walkDependencies(repo, {"FreeFem"}, some, problems);
+        CHECK(tree.size() == 7 && tree[4].name == "hdf5" && tree[4].installed == "1.14-x86_64-1_SBo");
+
+        // requirement that is not a SlackBuild: fine if installed, a problem if not
+        repo["x"] = SlackBuild{"x", "1", {"glibc", "nosuch"}, false};
+        problems.clear();
+        tree = walkDependencies(repo, {"x"}, {{"glibc", "glibc-2.33-x86_64-5"}}, problems);
+        CHECK(tree.empty() && problems.size() == 1 && problems[0].find("nosuch") != std::string::npos);
+
+        // circular dependencies are reported, not followed forever
+        repo["a"] = SlackBuild{"a", "1", {"b"}, false};
+        repo["b"] = SlackBuild{"b", "1", {"a"}, false};
+        problems.clear();
+        walkDependencies(repo, {"a"}, none, problems);
+        CHECK(!problems.empty() && problems[0].find("circular") != std::string::npos);
+
+        auto info = parseInfoFile("vlc", {"PRGNAM=\"vlc\"", "VERSION=\"3.0.24\"",
+                                          "REQUIRES=\"libass lua %README%\"", "MAINTAINER=\"x\""});
+        CHECK(info.version == "3.0.24" && info.requires.size() == 2 && info.readme);
+    }
+
+    {   // caches
+        CacheKind k;
+        CHECK(cacheKindFromName("sbopkg-sources", k) && k == CacheKind::SbopkgSources);
+        CHECK(!cacheKindFromName("/etc", k));
+        CHECK(humanSize(512) == "512 bytes" && humanSize(1536) == "1.5 KB");
+        CHECK(humanSize(1932735283ULL) == "1.8 GB");
+        Plan p;
+        std::string err;
+        CHECK(!buildPlan("pkgtools", "clean-cache", {"etc"}, p, err));
+        CHECK(!buildPlan("pkgtools", "clean-cache", {"/var/cache/sbopkg"}, p, err));   // names only, never paths
+        CHECK(buildPlan("pkgtools", "clean-cache", {"slapt-get-packages"}, p, err) &&
+              p.steps[0].back() == "--clean");
+        std::vector<std::string> argv;
+        if (cleanCommand(CacheKind::SbopkgPackages, argv, err)) {   // never "everything in /tmp"
+            CHECK(argv[0] == "/usr/bin/find" && argv[3] == "1");
+            CHECK(std::find(argv.begin(), argv.end(), "-mindepth") == argv.end());
+        }
+    }
+
+    {   // reverse dependencies
+        auto f = parseRequiredField(" glibc-solibs | glibc,openssl-solibs|openssl,gtk+3 >= 3.24");
+        CHECK((f == std::vector<std::string>{"glibc-solibs", "glibc", "openssl-solibs", "openssl", "gtk+3"}));
+        ReverseIndex idx;
+        // FreeFem -> camd -> suitesparseconfig; Gabedit -> gtkglext -> pangox-compat (real REQUIRES)
+        SlackBuildRepo repo = parseSlaptSrcData({"SLACKBUILD NAME: FreeFem", "SLACKBUILD REQUIRES: camd hdf5",
+                                                  "SLACKBUILD NAME: camd", "SLACKBUILD REQUIRES: suitesparseconfig",
+                                                  "SLACKBUILD NAME: other", "SLACKBUILD REQUIRES: camd",
+                                                  "SLACKBUILD NAME: suitesparseconfig"});
+        indexSlackBuilds(idx, repo);
+        indexSlaptGetData(idx, {"PACKAGE NAME:  gslapt-0.5.6-x86_64-4.txz",
+                                "PACKAGE REQUIRED:  gtk+3,openssl|openssl-solibs,slapt-get"});
+        InstalledMap none;
+        auto all = reverseDependencies(idx, "suitesparseconfig", none, false);
+        CHECK(all.size() == 3);
+        CHECK(all[0].name == "camd" && all[0].depth == 1 && all[0].via == "suitesparseconfig");
+        CHECK(all[1].name == "FreeFem" && all[1].depth == 2 && all[1].via == "camd");
+        CHECK(all[2].name == "other" && all[2].source == "SlackBuild");
+        // only installed: followed only through installed packages
+        InstalledMap inst = {{"camd", "camd-2.4.6-x86_64-1_SBo"}, {"FreeFem", "FreeFem-4.14-x86_64-1_SBo"}};
+        auto mine = reverseDependencies(idx, "suitesparseconfig", inst, true);
+        CHECK(mine.size() == 2 && mine[0].installed == "2.4.6-x86_64-1_SBo");
+        auto viaGet = reverseDependencies(idx, "openssl-solibs", none, false);
+        CHECK(viaGet.size() == 1 && viaGet[0].name == "gslapt" && viaGet[0].source == "slapt-get");
+        CHECK(reverseDependencies(idx, "nothing", none, false).empty());
+    }
+
+    {   // configuration files
+        std::string d;
+        CHECK(toHex("A\tb\n\xff") == "4109620aff" && fromHex("4109620aff", d) && d == "A\tb\n\xff");
+        CHECK(!fromHex("4g", d) && !fromHex("abc", d));
+        CHECK(isEditableConfig("/etc/slackpkg/mirrors") && !isEditableConfig("/etc/passwd"));
+        CHECK(!isEditableConfig("/etc/slackpkg/../passwd"));
+        auto mirrors = checkConfig("/etc/slackpkg/mirrors",
+                                   "# http://a/\nhttp://ftp.gwdg.de/pub/linux/slackware/slackware64-15.0/\n");
+        CHECK(mirrors.empty());
+        CHECK(checkConfig("/etc/slackpkg/mirrors", "# none\n").size() == 1);
+        CHECK(checkConfig("/etc/slackpkg/mirrors", "http://a/\nhttp://b/\n").size() == 1);
+        CHECK(checkConfig("/etc/slapt-get/slapt-getrc", "WORKINGDIR=/x\n# SOURCE=y\n").size() == 1);
+        CHECK(checkConfig("/etc/sbopkg/sbopkg.conf", "export TMP=${TMP:-/tmp/SBo}\n").empty());
+        CHECK(checkConfig("/etc/sbopkg/sbopkg.conf", "if then fi (\n").size() == 1);   // bash -n
+        CHECK(!checkConfig("/etc/passwd", "x").empty());
+        Plan p;
+        std::string err;
+        CHECK(buildPlan("pkgtools", "write-config", {"/etc/slackpkg/mirrors", toHex("http://a/\n")}, p, err) &&
+              p.writePath == "/etc/slackpkg/mirrors" && p.writeContent == "http://a/\n");
+        CHECK(!buildPlan("pkgtools", "write-config", {"/etc/passwd", toHex("x")}, p, err));
+        CHECK(!buildPlan("pkgtools", "write-config", {"/etc/slackpkg/mirrors", "zz"}, p, err));
+        CHECK(!buildPlan("slackpkg", "write-config", {"/etc/slackpkg/mirrors", toHex("x")}, p, err));
+
+        // the safe write itself, in a scratch directory (needs root for chown:
+        // run the tests under "unshare -r" to cover it)
+        if (geteuid() == 0) {
+            char tmpl[] = "/tmp/silk-test-XXXXXX";
+            std::string dir = mkdtemp(tmpl);
+            std::string f = dir + "/conf";
+            { std::ofstream o(f); o << "old\n"; }
+            chmod(f.c_str(), 0666);
+            std::string msg;
+            CHECK(writeConfigFile(f, "new\n", msg) == 0);
+            std::ifstream n(f), b(f + ".silk.bak");
+            std::string nl, bl;
+            std::getline(n, nl);
+            std::getline(b, bl);
+            CHECK(nl == "new" && bl == "old");
+            struct stat st;
+            CHECK(stat(f.c_str(), &st) == 0 && (st.st_mode & 0777) == 0644 && st.st_uid == 0);
+            symlink(f.c_str(), (dir + "/link").c_str());
+            CHECK(writeConfigFile(dir + "/link", "x", msg) == 1);   // symlinks refused
+            std::string cmd = "rm -rf " + dir;
+            CHECK(std::system(cmd.c_str()) == 0);
+        }
+    }
+
+    {   // activity log rotation: base -> .1 -> .2 ..., the oldest dropped
+        char tmpl[] = "/tmp/silk-log-XXXXXX";
+        std::string dir = mkdtemp(tmpl);
+        std::string base = dir + "/silk.log";
+        auto put = [](const std::string& f, const std::string& t) { std::ofstream o(f); o << t; };
+        auto get = [](const std::string& f) { std::ifstream i(f); std::string t; std::getline(i, t); return t; };
+        put(base, "now");
+        put(base + ".1", "one");
+        put(base + ".2", "two");
+        activity::rotate(base, 2);
+        CHECK(get(base + ".1") == "now" && get(base + ".2") == "one");
+        std::ifstream gone(base);
+        CHECK(!gone.good());
+        std::string cmd = "rm -rf " + dir;
+        CHECK(std::system(cmd.c_str()) == 0);
+    }
+
+    {   // merging a .new file
+        char tmpl[] = "/tmp/silk-merge-XXXXXX";
+        std::string dir = mkdtemp(tmpl);
+        std::string mine = dir + "/conf", theirs = dir + "/conf.new";
+        { std::ofstream o(mine); o << "# header\nJOBS=5\nOLD=1\nKEEP=1"; }   // no final newline
+        { std::ofstream o(theirs); o << "# header\nJOBS=auto\nKEEP=1\nNEWOPT=yes\n"; }
+        std::vector<MergeBlock> blocks;
+        std::string err;
+        CHECK(diffForMerge(mine, theirs, blocks, err));
+        // # header | change(JOBS=5,OLD=1 / JOBS=auto) | KEEP=1 | change(-/NEWOPT=yes)
+        std::vector<const MergeBlock*> changes;
+        for (auto& b : blocks)
+            if (b.change) changes.push_back(&b);
+        CHECK(changes.size() == 2);
+        if (changes.size() == 2) {
+        CHECK(changes[0]->mine.size() == 2 && changes[0]->theirs.size() == 1 && changes[0]->theirs[0] == "JOBS=auto");
+        CHECK(changes[1]->mine.empty() && changes[1]->theirs[0] == "NEWOPT=yes");
+        CHECK(defaultPick(*changes[0]) == Pick::Mine && defaultPick(*changes[1]) == Pick::New);
+        }
+        CHECK(mergeText(blocks, {Pick::Mine, Pick::New}) == "# header\nJOBS=5\nOLD=1\nKEEP=1\nNEWOPT=yes\n");
+        CHECK(mergeText(blocks, {Pick::New, Pick::Mine}) == "# header\nJOBS=auto\nKEEP=1\n");
+        CHECK(mergeText(blocks, {Pick::Both, Pick::New}) == "# header\nJOBS=5\nOLD=1\nJOBS=auto\nKEEP=1\nNEWOPT=yes\n");
+        CHECK(!diffForMerge(dir + "/missing", theirs, blocks, err));
+
+        Plan p;
+        CHECK(!buildPlan("pkgtools", "config-merge", {"/etc/passwd.new", toHex("x")}, p, err));
+        CHECK(!buildPlan("pkgtools", "config-merge", {theirs, toHex("x")}, p, err));   // not under /etc
+        if (geteuid() == 0) {   // owner and mode kept, backup as .orig (run under "unshare -r")
+            chmod(mine.c_str(), 0640);
+            std::string msg;
+            CHECK(writeConfigFile(mine, "merged\n", msg, ".orig", true) == 0);
+            struct stat st;
+            CHECK(stat(mine.c_str(), &st) == 0 && (st.st_mode & 0777) == 0640);
+            std::ifstream orig(mine + ".orig");
+            std::string first;
+            std::getline(orig, first);
+            CHECK(first == "# header");
+        }
+        std::string cmd = "rm -rf " + dir;
+        CHECK(std::system(cmd.c_str()) == 0);
+    }
+
+    {   // a log rotated in the middle of a run stays private (it did not, once)
+        char tmpl[] = "/tmp/silk-state-XXXXXX";
+        std::string dir = mkdtemp(tmpl);
+        setenv("XDG_STATE_HOME", dir.c_str(), 1);
+        activity::open("test");
+        std::string line(200, 'x');
+        for (std::size_t written = 0; written < activity::kMaxSize + activity::kMaxSize / 10; written += line.size())
+            activity::write("OUT", line);
+        struct stat cur, old;
+        CHECK(stat((dir + "/silk/silk.log").c_str(), &cur) == 0 && (cur.st_mode & 0777) == 0600);
+        CHECK(stat((dir + "/silk/silk.log.1").c_str(), &old) == 0 && (old.st_mode & 0777) == 0600);
+        std::string cmd = "rm -rf " + dir;
+        CHECK(std::system(cmd.c_str()) == 0);
+    }
+
+    {   // missing shared libraries, on a small fake system
+        namespace fs = std::filesystem;
+        char tmpl[] = "/tmp/silk-libcheck-XXXXXX";
+        std::string dir = mkdtemp(tmpl);
+        std::string root = dir + "/root", recs = dir + "/packages", lists = dir + "/lists";
+        fs::create_directories(root + "/usr/bin");
+        fs::create_directories(root + "/usr/libexec/x");
+        fs::create_directories(root + "/lib64");
+        fs::create_directories(recs);
+        fs::create_directories(lists);
+        // a real program: /bin/true needs libc.so.6, which the fake lib64 lacks
+        fs::copy_file("/bin/true", root + "/usr/bin/prog");
+        fs::copy_file("/bin/true", root + "/usr/libexec/x/plug");
+        ElfDeps deps;
+        CHECK(readElfDeps(root + "/usr/bin/prog", deps));
+        CHECK(std::find(deps.needed.begin(), deps.needed.end(), "libc.so.6") != deps.needed.end());
+        CHECK(!readElfDeps(SILK_SAMPLES_DIR "/README.md", deps));   // not ELF
+        auto record = [&](const std::string& id, const std::string& filesList) {
+            std::ofstream(recs + "/" + id) << "PACKAGE NAME:     " << id << "\nFILE LIST:\n./\n" << filesList;
+        };
+        record("prog-1.0-x86_64-1_SBo", "usr/bin/\nusr/bin/prog\nusr/libexec/x/plug\n");
+        auto gz = [&](const std::string& name, const std::string& text) {
+            gzFile f = gzopen((lists + "/" + name).c_str(), "wb");
+            gzputs(f, text.c_str());
+            gzclose(f);
+        };
+        LibCheckPaths p;
+        p.root = root;
+        p.packages = recs;
+        p.fileLists = lists;
+        p.libDirs = {root + "/lib64"};
+
+        // no file lists: found, but nothing known about a fix
+        auto r = checkLibraries(p);
+        CHECK(!r.haveFileLists);
+        CHECK(r.filesChecked == 2);
+        CHECK(r.missing.size() == 2);
+        if (r.missing.size() == 2) {
+            CHECK(r.missing[0].file == "/usr/bin/prog" && !r.missing[0].plugin);
+            CHECK(r.missing[1].file == "/usr/libexec/x/plug" && r.missing[1].plugin);
+            CHECK(r.missing[0].library == "libc.so.6" && r.missing[0].fix == LibFix::Unknown);
+        }
+
+        // in the release (glibc's own naming, libc-2.33.so), patches/ preferred
+        gz("slackware64-filelist.gz",
+           "./a/aaa_glibc-solibs-2.33-x86_64-5.txz ./ lib64/ lib64/incoming/libc-2.33.so\n"
+           "./a/other-1-x86_64-1.txz ./ usr/bin/other\n");
+        gz("patches-filelist.gz",
+           "./patches/packages/aaa_glibc-solibs-2.33-x86_64-6_slack15.0.txz ./ lib64/incoming/libc-2.33.so\n");
+        r = checkLibraries(p);
+        CHECK(r.haveFileLists && r.missing.size() == 2);
+        if (!r.missing.empty()) {
+            CHECK(r.missing[0].fix == LibFix::Install && r.missing[0].fixName == "aaa_glibc-solibs");
+            CHECK(r.missing[0].detail == "aaa_glibc-solibs-2.33-x86_64-6_slack15.0 has it");
+            CHECK(fixText(r.missing[0]) == "install aaa_glibc-solibs (aaa_glibc-solibs-2.33-x86_64-6_slack15.0 has it)");
+        }
+        // the provider is installed, but not with the library: upgrade it
+        record("aaa_glibc-solibs-2.30-x86_64-1", "lib64/\n");
+        r = checkLibraries(p);
+        CHECK(!r.missing.empty() && r.missing[0].fix == LibFix::Upgrade);
+
+        // only an older version of the library: nothing to rebuild
+        fs::remove(lists + "/slackware64-filelist.gz");
+        fs::remove(lists + "/patches-filelist.gz");
+        std::ofstream(root + "/lib64/libc.so.5") << "x";
+        r = checkLibraries(p);
+        CHECK(!r.missing.empty() && r.missing[0].fix == LibFix::Unknown &&
+              r.missing[0].detail == "only libc.so.5 is installed");
+        // a newer version, from another package: rebuild the one that needs it
+        std::ofstream(root + "/lib64/libc.so.7.1") << "x";
+        record("newc-7.1-x86_64-1", "lib64/\nlib64/libc.so.7.1\n");
+        r = checkLibraries(p);
+        CHECK(!r.missing.empty() && r.missing[0].fix == LibFix::Rebuild && r.missing[0].fixName == "newc");
+        if (!r.missing.empty()) CHECK(fixText(r.missing[0]) == "rebuild prog (newc has libc.so.7.1 now)");
+
+        // a private copy in its own package, or one next to the program: not missing
+        record("prog-1.0-x86_64-1_SBo", "usr/bin/prog\nusr/libexec/x/plug\nopt/prog/libc.so.6\n");
+        r = checkLibraries(p);
+        CHECK(r.missing.empty());
+        record("prog-1.0-x86_64-1_SBo", "usr/bin/prog\nusr/libexec/x/plug\n");
+        std::ofstream(root + "/usr/bin/libc.so.6") << "x";
+        std::ofstream(root + "/usr/libexec/x/libc.so.6") << "x";
+        r = checkLibraries(p);
+        CHECK(r.missing.empty());
+        // found in the library directory: not missing
+        fs::remove(root + "/usr/bin/libc.so.6");
+        fs::remove(root + "/usr/libexec/x/libc.so.6");
+        std::ofstream(root + "/lib64/libc.so.6") << "x";
+        r = checkLibraries(p);
+        CHECK(r.missing.empty());
+        // a dangling link is not a library
+        fs::remove(root + "/lib64/libc.so.6");
+        fs::create_symlink(root + "/lib64/nothing", root + "/lib64/libc.so.6");
+        r = checkLibraries(p);
+        CHECK(r.missing.size() == 2);
+        fs::remove_all(dir);
+    }
+
+    {   // library index: who uses a package's libraries, what a removal breaks
+        namespace fs = std::filesystem;
+        char tmpl[] = "/tmp/silk-libindex-XXXXXX";
+        std::string dir = mkdtemp(tmpl);
+        std::string root = dir + "/root", recs = dir + "/packages";
+        fs::create_directories(root + "/usr/bin");
+        fs::create_directories(root + "/usr/libexec/x");
+        fs::create_directories(root + "/lib64");
+        fs::create_directories(root + "/lib64b");
+        fs::create_directories(recs);
+        fs::copy_file("/bin/true", root + "/usr/bin/prog");
+        fs::copy_file("/bin/true", root + "/usr/libexec/x/plug");
+        // glibc's way: the record lists lib64/incoming/libc-2.33.so, the
+        // file is lib64/libc-2.33.so, libc.so.6 links to it
+        std::ofstream(root + "/lib64/libc-2.33.so") << "x";
+        fs::create_symlink("libc-2.33.so", root + "/lib64/libc.so.6");
+        auto record = [&](const std::string& id, const std::string& filesList) {
+            std::ofstream(recs + "/" + id) << "PACKAGE NAME:     " << id << "\nFILE LIST:\n./\n" << filesList;
+        };
+        const std::string glibc = "aaa_glibc-solibs-2.33-x86_64-5", prog = "prog-1.0-x86_64-1_SBo";
+        record(glibc, "lib64/\nlib64/incoming/\nlib64/incoming/libc-2.33.so\n");
+        record(prog, "usr/bin/prog\nusr/libexec/x/plug\n");
+        LibCheckPaths p;
+        p.root = root;
+        p.packages = recs;
+        p.fileLists = dir + "/none";
+        p.libDirs = {root + "/lib64", root + "/lib64b"};
+
+        auto ix = buildLibIndex(p);
+        CHECK(ix.check.missing.empty());
+        auto users = libraryUsers(ix, glibc);
+        CHECK(users.size() == 2);
+        if (users.size() == 2) {
+            CHECK(users[0].package == prog && users[0].file == "/usr/bin/prog" && !users[0].plugin);
+            CHECK(users[0].library == "libc.so.6" && users[0].provider == glibc);
+            CHECK(users[1].file == "/usr/libexec/x/plug" && users[1].plugin);
+        }
+        CHECK(libraryUsers(ix, prog).empty());
+        CHECK(brokenByRemoval(ix, {glibc}).size() == 2);
+        CHECK(brokenByRemoval(ix, {glibc, prog}).empty());   // removed together: nothing left to break
+        CHECK(brokenByRemoval(ix, {prog}).empty());
+
+        // the same file in two packages: removing one of them breaks nothing
+        const std::string glibc2 = "glibc-2.33-x86_64-5";
+        record(glibc2, "lib64/incoming/libc-2.33.so\n");
+        ix = buildLibIndex(p);
+        CHECK(libraryUsers(ix, glibc2).size() == 2);
+        CHECK(brokenByRemoval(ix, {glibc}).empty());
+        CHECK(brokenByRemoval(ix, {glibc2}).empty());
+        CHECK(brokenByRemoval(ix, {glibc, glibc2}).size() == 2);
+
+        // another package with a copy in a later library directory: survives
+        std::ofstream(root + "/lib64b/libc.so.6") << "x";
+        record("altc-1-x86_64-1", "lib64b/libc.so.6\n");
+        ix = buildLibIndex(p);
+        CHECK(brokenByRemoval(ix, {glibc, glibc2}).empty());
+        CHECK(libraryUsers(ix, "altc-1-x86_64-1").empty());   // the loader takes lib64's copy
+        fs::remove_all(dir);
+    }
+
+    if (failures) std::printf("%d failure(s)\n", failures);
+    else std::printf("all tests passed\n");
+    return failures ? 1 : 0;
+}

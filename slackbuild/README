@@ -1,0 +1,35 @@
+Silk is a practical front end to the Slackware package managers
+slackpkg, slapt-get, slapt-src and sbopkg. It implements their most
+common commands and runs them together, with one syntax.
+
+Run "silk" without arguments for the graphical interface: tabs for the
+Slackware release, updates, search and the installed packages, a log
+of everything the tools print, package details with what needs a
+package, dependency trees for SlackBuilds, review and merge of .new
+configuration files, editing of the tools' configuration files and
+cleaning of their caches. Help > Using Silk (F1) explains it all.
+The interface runs as your user and asks once, through polkit, for the
+administrator password when something needs root.
+
+With arguments, Silk works in the terminal only, for example:
+
+    silk u         update and upgrade installed packages and SlackBuilds
+    silk s name    search for a package or SlackBuild
+    silk i name    install a package or build and install a SlackBuild
+    silk r name    remove a package
+    silk info name details of an installed package
+
+See "silk --help" for all commands and options. In the terminal the
+commands run through sudo, so please add your user to sudoers.
+
+Every package manager is optional: Silk uses the ones that are
+installed, and they can be enabled, disabled and reordered in File >
+Preferences. Settings are kept in ~/.config/silk.conf, and an activity
+log in ~/.local/state/silk/silk.log.
+
+Silk needs wxWidgets 3.2 or newer (the wxWidgets SlackBuild; wxGTK3 is
+too old).
+
+Upgrading from Silk 1.x: Silk is now written in C++. silk-shell,
+~/.config/silkrc and the 'sl' and 'slapt' links are gone, so Silk no
+longer conflicts with the 'sl' package.

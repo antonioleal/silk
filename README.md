@@ -8,77 +8,116 @@
 Silk is a practical front end to various Slackware package management
 tools, namely slackpkg, sbopkg, slapt-get and slapt-src.
 It implements the more common commands and simplifies the operation
-of multiple programs by unifying their syntax and execution. The idea is to handle all just as 'packages', independently if they are distributed as binary or source, and manage them through a simple and fast user interface.
+of multiple programs by unifying their syntax and execution. The idea is to
+handle all just as 'packages', independently if they are distributed as binary
+or source, and manage them through a simple and fast user interface.
 
-You do not need to be root to run Silk, the program will ask the su password when needed.
+Silk is a single program with two faces:
 
-command-line usage examples:
+* **`silk`** without arguments opens the graphical interface.
+* **`silk command ...`** with arguments works in the terminal only.
 
-    silk u         --> update and upgrade installed programs and
-                       slackbuilds
-    silk s 'name'  --> search for a package or slackbuild 'name'
+You do not need to be root to run Silk.
+
+## Graphical interface
+
+* **Updates** - checks every enabled tool and lists the available upgrades;
+  tick the ones you want and press *Upgrade selected*.
+* **Search & Install** - searches all enabled tools; tick and *Install selected*.
+* **Installed** - lists the installed packages (with a filter); tick and
+  *Remove selected*.
+
+The window runs as your user. The first time a package manager is needed, Silk
+asks once (through polkit) for the administrator password and starts a small
+root helper that only accepts a fixed set of actions. After each operation Silk
+checks the installed packages and reports anything that did not complete.
+
+*File > Missing libraries* lists installed programs and libraries that need a
+shared library nothing on the system provides (for example after a library was
+upgraded to a new version), with what would fix each one: the Slackware package
+to install (from slackpkg's file lists) or the package to rebuild. Silk also
+runs this check after every install, upgrade or removal and warns in the log.
+The same scan shows, in the package information's *Needed by* tab, which
+installed packages use a package's shared libraries (this covers Slackware's own
+packages, which declare no dependencies), and Silk warns before removing a
+package whose libraries are in use.
+
+The tools that are used, their order and their colours are set in
+*File > Preferences*.
+
+## Terminal mode
+
+    silk u         --> update and upgrade installed programs and SlackBuilds
+    silk s 'name'  --> search for a package or SlackBuild 'name'
     silk i 'name'  --> install 'name'
-    silk r 'name   --> remove name
+    silk r 'name'  --> remove 'name'
 
-A launcher is installed in the programs menu for silk-shell,
-which streamlines operations even more. In this case you can type the commands
-directly at the "Silk>" prompt, for example:
+Usage: `silk command [options] [programs]`
 
-    Silk> u
+| command        | action                                                       |
+|----------------|--------------------------------------------------------------|
+| `u`, `update`  | retrieve package and SlackBuild metadata, upgrade the system |
+| `s`, `search`  | search packages and SlackBuilds                              |
+| `b`, `build`   | download packages / build SlackBuilds                        |
+| `i`, `install` | install packages / build and install SlackBuilds             |
+| `c`, `clean`   | clean caches                                                 |
+| `r`, `remove`  | remove packages (warns when others use their libraries)      |
+| `l`, `list`    | list packages                                                |
+| `info`         | show details of installed packages (`-f` also lists files)   |
+| `libs`         | list programs needing a missing library (`-p` also plugins)  |
 
-The silk-shell Main window:
-<img src="media/main.png"  alt="Silk" style="width:100%; height:auto;"/>
+| option   | meaning                                                          |
+|----------|------------------------------------------------------------------|
+| `-y`     | do not prompt (install, upgrade, clean, remove), assume yes      |
+| `-[1-4]` | select which tools run and in which order, e.g. `silk u -31`     |
+| `--help` | show the help, including the current numbering of the tools     |
 
-An example of the search results, after the command "s ardour":
-<img src="media/search.png"  alt="Silk" style="width:100%; height:auto;"/>
+The tools run in the terminal, so their own questions can be answered as usual.
+When Silk is started by a normal user the commands are run through `sudo`, so
+please add your user to sudoers.
 
-Each tool sub-shell is enabled by entering the corresponding tool number 1-4.
-Once inside the sub-shell the usage is similar to the main shell.
+## Settings
 
-Notes:
-  * 'sl' and 'slapt' are symlinks to 'silk'. Use them as aliases for 'silk'.
-  * This program conflicts with the 'sl' package found in SlackBuilds.org, do not install both at the same time.
+The settings are stored in `~/.config/silk.conf` and are shared by both modes:
 
-Silk is written in Python and is actually very simple. You can easily change it.
+    [Tools]
+    Order=slapt-get,slapt-src,sbopkg,slackpkg
+    [Tools/slapt-get]
+    Enabled=1
+    Colour=#00838F
+    ...
 
-## Installation
+By default every installed tool is enabled. The enabled tools are numbered
+1-4 in their order; these are the numbers used by the `-[1-4]` option.
 
-To install Silk please type:
+## Activity log
 
-    sudo ./install.sh
+Silk keeps a detailed log of what it does, to help find out what happened
+when something goes wrong: the system and tool versions at start, your
+actions (searches, what you chose to install or remove, your answers), every
+command run, its output and exit code, and the checks afterwards.
 
-Then please add your user to sudoers in order to use the program.
+It is written to `~/.local/state/silk/silk.log` (or `$XDG_STATE_HOME/silk/`),
+readable only by you. When it grows beyond 4 MB it is renamed `silk.log.1`
+(older ones become `.2` ... `.5`, the oldest is dropped).
 
-## (Optional) changing the silkrc file
+## Building
 
-sbopkg is disabled by default, if you have it installed you can
-enable it in the config file ~/.config/silkrc:
+Silk is written in C++ with wxWidgets. You need cmake, a C++17 compiler,
+wxWidgets 3.2 or newer and polkit. To build it and run the tests please type:
 
-    [settings]
-    version = 1.0
-    
-    slapt-get-colors = BOLD CYAN
-    slapt-src-colors = BOLD YELLOW
-    sbopkg-colors = BOLD GREEN
-    slackpkg-colors = BOLD BLUE
-    
-    # order of execution (write 0 to prevent running):
-    slapt-get = 1
-    slapt-src = 2
-    sbopkg = 0
-    slackpkg = 4
+    ./build.sh
 
-The *tool*-colors are first, the **mode** NORMAL, BOLD, LIGHT, ... followed by
-the **color**, see the /usr/bin/silk program for the supported colors and modes.
+The program is then `build/silk`.
 
-The numbers in front of each *tool* refer to the execution priority,
-'0' when a tool in disabled. For example you could change the '0' to '3'
-to define that *sbopkg* is third in order.
+## Packaging
 
-**version** is the version of the silkrc file itself. Do not change it.
+`slackbuild/` holds a SlackBuild that makes a Slackware package from this
+source tree (nothing is downloaded; the version comes from `CMakeLists.txt`).
+Run it as root from the source directory:
 
-## Uninstallation
+    ./slackbuild/silk.SlackBuild
 
-To delete Silk from your system please type:
-
-    sudo ./uninstall.sh
+The package lands in `/tmp` (`OUTPUT=` changes that). It needs cmake, a C++17
+compiler, zlib and wxWidgets 3.2 or newer (the wxWidgets SlackBuild; wxGTK3 is
+too old).

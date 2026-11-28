@@ -1,10 +1,10 @@
 [Desktop Entry]
 Name=Silk
-GenericName=Silk
-Comment=A practical frontend to multiple slackware package management tools
-Exec=silk-shell
-Icon=/usr/share/pixmaps/silk.png
-Terminal=true
+GenericName=Package Manager
+Comment=Front end to the Slackware package managers
+Exec=silk
+Icon=silk
+Terminal=false
 Type=Application
-Categories=System;
-StartupNotify=false
+Categories=System;PackageManager;
+StartupNotify=true

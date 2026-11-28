@@ -1,0 +1,8 @@
+Reading Package Lists...Done
+The following NEW packages will be installed:
+  slapt-update-service 
+0 upgraded, 0 reinstalled, 1 newly installed, 0 to remove, 0 not upgraded.
+Need to get 36.0kB of archives.
+After unpacking 160.0kB of additional disk space will be used.
+slapt-update-service-0.5.4-x86_64-1 is to be installed
+Done

@@ -1,0 +1,9 @@
+Crypt-SSLeay | installed - | available 0.64 | install
+backports-ssl-match-hostname | installed - | available 3.5.0.1 | install
+NetworkManager-fortisslvpn | installed - | available 1.2.10 | install
+libressl | installed - | available 4.4.1 | install
+sslh | installed - | available 2.3.1 | install
+ssllabs-scan | installed - | available 1.5.0 | install
+sslscan | installed - | available 2.2.3 | install
+perl-Crypt-OpenSSL-AES | installed - | available 0.02 | install
+perl-Crypt-OpenSSL-Bignum | installed - | available 0.09 | install

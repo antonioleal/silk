@@ -1,0 +1,25 @@
+[ Checking for potential updates ]
+This may take a few moments. Press <ESC> to abort.
+
+Listing installed SBo repository for Slackware 15.0 packages and flagging
+potential updates...
+
+VASSAL:
+  INSTALLED PACKAGE IS NEWER THAN REPO
+  Installed version:  VASSAL-3.8.2-x86_64-1_SBo
+  Repo version:  VASSAL-3.8.1-x86_64-1_SBo
+antigravity:
+  INSTALLED PACKAGE IS NEWER THAN REPO
+  Installed version:  antigravity-2.34.0-x86_64-1_SBo
+  Repo version:  antigravity-2.32.1-x86_64-1_SBo
+antigravity-cli:
+  INSTALLED PACKAGE IS NEWER THAN REPO
+  Installed version:  antigravity-cli-1.5.15-x86_64-1_SBo
+  Repo version:  antigravity-cli-1.5.10-x86_64-1_SBo
+  Note: repo version not obtainable by standard method, may be inaccurate.
+electron-bin:
+  INSTALLED PACKAGE IS NEWER THAN REPO
+  Installed version:  electron-bin-45.4.1-x86_64-1_SBo
+  Repo version:  electron-bin-45.3.4-x86_64-1_SBo
+
+Potential update list complete.

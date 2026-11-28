@@ -1,0 +1,11 @@
+
+Checking local integrity... DONE
+Looking for packages to upgrade. Please wait... DONE
+
+expat-2.11.0-x86_64-1_slack15.0.txz
+gpgme-1.16.0-x86_64-4_slack15.0.txz
+
+Total package(s): 2
+
+Do you wish to upgrade selected packages (Y/n)? n
+

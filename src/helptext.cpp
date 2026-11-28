@@ -1,0 +1,299 @@
+// The help text. Keep it in step with the program: when a feature changes,
+// change its topic here too.
+#include "helptext.h"
+
+namespace silk {
+
+const std::vector<HelpTopic>& helpTopics() {
+    static const std::vector<HelpTopic> topics = {
+        {"Overview", R"(
+<h2>Using Silk</h2>
+<p>Silk is a front end to the Slackware package managers <b>slapt-get</b>,
+<b>slapt-src</b>, <b>sbopkg</b> and <b>slackpkg</b>. It runs the enabled ones for you,
+shows their results in lists, and lets you tick what to upgrade, install or remove.</p>
+<ul>
+<li>Started without arguments, Silk opens this window. With arguments
+(<tt>silk u</tt>, <tt>silk s name</tt> ...) it works in the terminal only; see
+<i>Terminal mode</i>.</li>
+<li>The window runs as your user. The first time a package manager has to run, Silk
+asks once for the administrator password and starts a small helper that runs as
+root and only accepts a fixed set of actions.</li>
+<li>After every install, upgrade or removal Silk checks the installed packages
+itself and tells you if something did not complete.</li>
+<li>Everything Silk does is recorded in the activity log; see
+<i>Activity log and problems</i>.</li>
+</ul>
+<p>Choose a topic on the left.</p>
+)"},
+        {"Updates tab", R"(
+<h2>Updates</h2>
+<p>Silk opens on this tab.</p>
+<ul>
+<li><b>Check for updates</b> asks every enabled package manager, in the order set in
+Preferences, which installed packages have newer versions.</li>
+<li><b>Refresh repository data first</b>: download the tools' package lists before
+checking (recommended; untick it to check quickly against the lists you have).</li>
+<li>Each row is one update offered by one tool, coloured by tool. The same package can
+appear twice when two tools offer it; upgrade it with one of them and the other row
+disappears.</li>
+<li>Tick the ones you want and press <b>Upgrade selected</b>. Silk asks first; see
+<i>Installing, upgrading, removing</i>.</li>
+</ul>
+<p>The Series column shows the Slackware series (a, ap, kde, ...) of Slackware's own
+packages.</p>
+)"},
+        {"Search & Install tab", R"(
+<h2>Search &amp; Install</h2>
+<ul>
+<li>Type a name (letters, digits and <tt>. _ + -</tt>) and press <b>Enter</b> or
+<b>Search</b>. Every enabled package manager is searched.</li>
+<li>Rows show the tool, the version offered, the installed version (if any) and a
+description.</li>
+<li>Tick packages and press <b>Install selected</b>. A package that is installed
+already is upgraded when a newer version is offered.</li>
+</ul>
+<p>A package from SlackBuilds.org can usually be built with slapt-src or with sbopkg:
+the Tool column tells which row is which.</p>
+)"},
+        {"Slackware tab", R"(
+<h2>Slackware</h2>
+<p>Every package of the Slackware release: the core series, <i>extra</i>,
+<i>pasture</i> and <i>testing</i>, with the newest version from <i>patches</i>.</p>
+<ul>
+<li><b>Series</b>: show one series only.</li>
+<li><b>Only packages not installed</b> (ticked by default): hide what is installed and
+up to date. Untick it to see the whole release.</li>
+<li><b>Filter</b>: show only names or descriptions containing the text.</li>
+<li>The Status column says <i>not installed</i>, <i>installed</i> or <i>older version
+installed</i>.</li>
+<li><b>Install selected</b> uses slackpkg or slapt-get, whichever comes first among the
+enabled tools; the note above the list tells which.</li>
+</ul>
+<p>The list comes from the package lists slackpkg (or slapt-get) downloads. If the tab
+says it was not found, check for updates once with one of them enabled.</p>
+)"},
+        {"Installed tab", R"(
+<h2>Installed</h2>
+<ul>
+<li>All installed packages, with version, origin (Slackware, SlackBuilds.org, ...)
+and series.</li>
+<li><b>Filter</b>: type part of a name, description or series (e.g. <tt>kde</tt>).</li>
+<li><b>Reload</b>: read the list again (Silk also does this after every change).</li>
+<li>Tick packages and press <b>Remove selected</b>. Silk warns when other installed
+packages need what you are removing.</li>
+</ul>
+)"},
+        {"Lists: mouse and keys", R"(
+<h2>Working with the lists</h2>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><td><b>Click a check box</b></td><td>tick or untick the package</td></tr>
+<tr><td><b>Double-click a row</b> (or Enter)</td><td>tick or untick it</td></tr>
+<tr><td><b>Shift + click</b></td><td>tick (or untick) every row from the last one you
+clicked to this one</td></tr>
+<tr><td><b>Right-click a package</b></td><td>open its information (see <i>Package
+information</i>)</td></tr>
+<tr><td><b>Click a column title</b></td><td>sort by that column; click again to reverse</td></tr>
+<tr><td><b>Select all / Select none</b></td><td>tick or untick every row shown</td></tr>
+</table>
+<p>Only the rows you can see are acted on: a ticked package hidden by a filter is not
+installed or removed.</p>
+<p>The colours of the rows tell which package manager offered them; they are set in
+Preferences.</p>
+)"},
+        {"Installing, upgrading, removing", R"(
+<h2>Before and after a change</h2>
+<p>Pressing <b>Install</b>, <b>Upgrade</b> or <b>Remove selected</b> opens a
+confirmation listing the packages. Nothing happens until you answer <b>Yes</b>.</p>
+<ul>
+<li><i>Packages in italics</i> are added by the tools: dependencies that will also be
+installed or built, or other packages slapt-get upgrades on the way. Silk finds them
+by asking the tools first (slapt-get and slapt-src) or by reading the SlackBuild
+requirements itself (sbopkg, which does not handle dependencies).</li>
+<li>Warnings in orange: packages slapt-get would <b>remove</b> because of conflicts,
+problems reported by the tools, and, when removing, installed packages that need what
+you remove: those that declare it (SlackBuilds, slapt-get packages) and those whose
+programs or libraries use its shared libraries, which also covers Slackware's own
+packages. A library that another installed package also provides does not count.</li>
+<li><b>Dependency tree...</b> (for SlackBuilds) shows all dependencies bottom-up: each
+package after the ones it needs, which is the build order. Missing ones are ticked
+and must be built; tick installed ones to <b>rebuild</b> them as well.</li>
+</ul>
+<p>While a package manager runs, the log at the bottom shows its output and
+<b>Cancel</b> stops it (Silk warns that interrupting an installation can leave a
+package half installed).</p>
+<p>Afterwards Silk checks the installed packages: the log says <i>Verified: all ...
+operation(s) completed</i>, or a message lists what did not complete. If a kernel was
+upgraded or new configuration files (.new) were installed, Silk tells you.</p>
+)"},
+        {"Package information", R"(
+<h2>Package information</h2>
+<p><b>Right-click</b> an installed package in any list. The window shows its version,
+architecture, build and origin, install date, size, series and where it was installed
+from, and these tabs:</p>
+<ul>
+<li><b>Description</b>: links can be clicked.</li>
+<li><b>Files</b>: every file of the package; type in the filter to find one.</li>
+<li><b>Install script</b>: the package's doinst.sh, when it has one.</li>
+<li><b>History</b>: earlier versions, when each was installed, and when it was
+upgraded or removed.</li>
+<li><b>Needed by</b>: the packages that depend on this one. Two sources: what
+SlackBuilds and third-party packages declare (directly or through others), and, marked
+<i>shared library</i>, the installed packages whose programs or libraries use this
+package's shared libraries. Slackware's own packages declare no dependencies, so for
+them the second kind is what counts. By default only installed packages (those are
+affected if you remove it); untick <i>Only installed packages</i> to see all the
+declared ones in the repositories.</li>
+</ul>
+)"},
+        {"Log and progress", R"(
+<h2>The log at the bottom</h2>
+<ul>
+<li>Shows each command (in the tool's colour) and its output, Silk's notes in grey,
+warnings in orange and errors in red.</li>
+<li>The text next to the progress bar shows what is running, including download and
+build progress.</li>
+<li><b>Cancel</b> stops the running package manager; <b>Clear log</b> empties the panel
+(the activity log keeps everything).</li>
+<li><b>Ctrl + mouse wheel</b> over the log changes its font size (also in
+Preferences).</li>
+<li>Drag the bar between the lists and the log to give either more room.</li>
+</ul>
+)"},
+        {"File > Preferences", R"(
+<h2>Preferences (Ctrl+,)</h2>
+<ul>
+<li><b>Package managers</b>: tick the ones to use; select one and use the <b>Up</b> and
+<b>Down</b> buttons to set the order in which they run. Tools that are not installed are marked; the status bar
+marks enabled tools that are missing.</li>
+<li><b>Colours</b>: the colour of each tool in the lists and the log;
+<b>Default colours</b> restores them.</li>
+<li><b>Log</b>: the font size of the log (6 to 24 points).</li>
+</ul>
+<p>The enabled tools are numbered in this order; the terminal mode's
+<tt>-1</tt> ... <tt>-4</tt> options use these numbers. The settings are stored in
+<tt>~/.config/silk.conf</tt>.</p>
+)"},
+        {"File > Tool configuration", R"(
+<h2>Tool configuration</h2>
+<p>Edit the package managers' configuration files in /etc: slapt-getrc, slapt-srcrc,
+sbopkg.conf and its blacklist, slackpkg.conf, mirrors and its blacklist.</p>
+<ul>
+<li>Choose a file on the left and edit it on the right.</li>
+<li><b>Save...</b> shows your changes (removed lines red, added green) and any
+problem found: no or several slackpkg mirrors enabled, a missing SOURCE line, a shell
+syntax error. Nothing is written until you answer Yes.</li>
+<li>The previous version is kept as <tt>&lt;file&gt;.silk.bak</tt>; the file ends up
+owned by root and not writable by other users.</li>
+<li><b>Revert</b> discards your changes. <b>Fix ownership</b> appears active when a
+file is not owned by root or can be written by others, and corrects that without
+changing the contents.</li>
+</ul>
+)"},
+        {"File > Clean caches", R"(
+<h2>Clean caches</h2>
+<p>Downloaded packages and sources, and build directories, are only needed again to
+reinstall or rebuild. The list shows each one with its location and size; the ones of
+enabled tools that contain something are ticked.</p>
+<ul>
+<li><b>Clean selected</b> asks first, cleans, and tells how much space was freed.</li>
+<li><b>Refresh sizes</b> measures again.</li>
+</ul>
+<p>slapt-get and slapt-src use their own clean command (keeping their package lists).
+For sbopkg's built packages in /tmp, only <tt>*_SBo</tt> packages are deleted, never
+anything else in /tmp.</p>
+)"},
+        {"File > Configuration files (.new)", R"(
+<h2>Configuration files (.new)</h2>
+<p>When a package brings a new version of a configuration file you changed, your file
+is kept and the new one is installed next to it as <tt>&lt;file&gt;.new</tt>. After
+such an install Silk offers to review them; this window lists them any time.</p>
+<ul>
+<li><b>Show differences</b> (or double-click): your lines in red, the new ones in
+green.</li>
+<li><b>Merge...</b>: for each change choose <i>Keep mine</i>, <i>Take new</i> or
+<i>Keep both</i>; the <b>Result</b> tab shows the merged file and can still be edited.
+Saving keeps your file as <tt>&lt;file&gt;.orig</tt> and removes the .new file. Files
+only root can read are read with administrator privileges after asking.</li>
+<li><b>Use new file</b>: the new version replaces yours (kept as
+<tt>&lt;file&gt;.orig</tt>).</li>
+<li><b>Delete new file</b>: keep yours and discard the new one.</li>
+</ul>
+<p>Files you leave alone stay pending. As with slackpkg, the account files (passwd,
+shadow, group, gshadow) and the network configuration are never offered.</p>
+)"},
+        {"File > Missing libraries", R"(
+<h2>Missing libraries</h2>
+<p>Lists the installed programs and libraries that need a shared library nothing on the
+system provides, so they fail to start or to load. This happens when a library is
+upgraded to a new version (programs built against the old one must be rebuilt) or when
+a package is removed. Slackware's own packages do not record their dependencies; this
+check finds the missing ones from the programs themselves.</p>
+<p><b>What to do</b> says how to fix each one:</p>
+<ul>
+<li><b>install</b> a package: a Slackware package that is not installed has the
+library (from slackpkg's file lists, downloaded by <tt>slackpkg update</tt>);</li>
+<li><b>upgrade or reinstall</b> a package: it is installed, but in a version without
+the library;</li>
+<li><b>rebuild</b> the package: a newer version of the library is installed; rebuild
+it, e.g. from the Search tab or the dependency tree;</li>
+<li><b>not in Slackware</b>: it may come from a SlackBuild.</li>
+</ul>
+<p>Plugins and modules (files outside the program and library directories) only fail
+when they are used, and bundled programs in <tt>/opt</tt> often have some for optional
+features; they are hidden unless <b>Show plugins and modules</b> is ticked.</p>
+<p>After every install, upgrade or removal Silk runs this check by itself and warns in
+the log about programs and libraries that need a missing library. The same scan tells
+which installed packages use each package's libraries: the <b>Needed by</b> tab of the
+package information and the warning before a removal come from it. In the terminal,
+<tt>silk libs</tt> does this check, and <tt>silk r</tt> warns and asks before removing a
+package whose libraries are in use. Only shared libraries
+are checked: programs that scripts call, Perl or Python modules and data files are
+not.</p>
+)"},
+        {"Help menu", R"(
+<h2>Help</h2>
+<ul>
+<li><b>Using Silk</b> (F1): this help.</li>
+<li><b>About Silk</b>: version, the package managers found and the versions Silk was
+tested with, credits and license.</li>
+</ul>
+<p>If a package manager is a different version from the one Silk was tested with, the
+log says so when Silk starts: its output might have changed.</p>
+)"},
+        {"Terminal mode", R"(
+<h2>Terminal mode</h2>
+<p>With arguments, Silk works in the terminal only:
+<tt>silk command [options] [programs]</tt>. The tools run in the terminal (through
+sudo when you are not root), so their own questions can be answered as usual.</p>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><td><tt>u</tt>, <tt>update</tt></td><td>update the package lists and upgrade the system</td></tr>
+<tr><td><tt>s</tt>, <tt>search</tt></td><td>search packages and SlackBuilds</td></tr>
+<tr><td><tt>b</tt>, <tt>build</tt></td><td>download packages / build SlackBuilds</td></tr>
+<tr><td><tt>i</tt>, <tt>install</tt></td><td>install packages / build and install SlackBuilds</td></tr>
+<tr><td><tt>c</tt>, <tt>clean</tt></td><td>clean caches (shows their size and asks)</td></tr>
+<tr><td><tt>r</tt>, <tt>remove</tt></td><td>remove packages</td></tr>
+<tr><td><tt>l</tt>, <tt>list</tt></td><td>list packages</td></tr>
+<tr><td><tt>info</tt></td><td>details of installed packages (no root needed)</td></tr>
+<tr><td><tt>libs</tt></td><td>programs and libraries that need a missing shared library, and
+what would fix it (no root needed; <tt>-p</tt> also plugins)</td></tr>
+</table>
+<p>Options: <tt>-y</tt> do not ask; <tt>-1</tt> ... <tt>-4</tt> which tools to run and in
+which order (e.g. <tt>silk u -31</tt>); <tt>-f</tt> with info, also list the files;
+<tt>--help</tt> shows all of this and the current numbering of the tools.</p>
+)"},
+        {"Activity log and problems", R"(
+<h2>Activity log</h2>
+<p>Silk records what it does in <tt>~/.local/state/silk/silk.log</tt>: the versions of
+the system and the tools when it starts, your actions and answers, every command, its
+output and exit code, and the checks afterwards. Only you can read it. When it grows
+beyond 4 MB it is renamed <tt>silk.log.1</tt> (up to <tt>.5</tt>; the oldest is
+dropped).</p>
+<p><b>If something goes wrong</b>, note roughly when it happened: the log shows exactly
+what was done and what the tools answered. Start Silk as your normal user (not as
+root), so that the log is the one in your home directory.</p>
+)"},
+    };
+    return topics;
+}
+
+} // namespace silk
