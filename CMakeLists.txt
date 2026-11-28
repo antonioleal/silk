@@ -45,8 +45,9 @@ include(GNUInstallDirs)
 install(TARGETS silk DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES silk.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES silk.png DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps)
-# Menu icons at the usual sizes, scaled from silk.png (media/icons/).
-foreach(size 48 64 128 256)
+# Menu icons at the usual sizes (16 to 256 px; KDE favourites and panels use the
+# small ones), scaled from silk.png (media/icons/).
+foreach(size 16 22 24 32 48 64 128 256)
   install(FILES media/icons/silk-${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
           RENAME silk.png)
 endforeach()
