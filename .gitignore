@@ -1,0 +1,17 @@
+# Build directories (build.sh uses ./build; the SlackBuild also skips build-*)
+/build/
+/build-*/
+
+# Built Slackware packages
+*.txz
+*.tgz
+*.tbz
+*.tlz
+
+# clangd / editor state
+.cache/
+compile_commands.json
+.vscode/
+.idea/
+*.swp
+*~
