@@ -564,11 +564,27 @@ std::vector<PkgRow> parseSlackpkgList(const Lines& out, const InstalledMap& inst
     return rows;
 }
 
+// slackpkg:
 // "[ installed ] - name-ver-arch-build"
 // "[uninstalled] - name-ver-arch-build"
 // "[  upgrade  ] - installed-id --> available-id"   (or "--> id" on the next line)
+// slackpkg+ adds the repository, in the layout chosen by TERSESEARCH in
+// slackpkgplus.conf:
+//   on:   "[inst] patches : id"   (inst, upgr, unin, mask)
+//   tiny: "[I] patches : id"      (I, U, -, M)
+//   off:  "installed  patches  id" (installed, upgrade, uninstalled,
+//         uninstalled(masked))
+// An upgrade's installed id may carry its own repository: "repo:id --> id".
+// Masked rows are copies hidden by a repository of higher priority; the
+// package also appears from that repository, so they are left out.
 std::vector<PkgRow> parseSlackpkgSearch(const Lines& out) {
     static const std::regex re(R"(^\[\s*(installed|uninstalled|upgrade)\s*\]\s*-\s*(.*)$)");
+    static const std::regex plusTerse(R"(^\[(inst|upgr|unin|mask|I|U|-|M)\]\s+(\S+)\s*:\s*(.*)$)");
+    static const std::regex plusOff(R"(^(installed|upgrade|uninstalled|uninstalled\(masked\))\s+(\S+)\s+(.*)$)");
+    static const std::map<std::string, std::string> terseStatus = {
+        {"inst", "installed"}, {"I", "installed"}, {"upgr", "upgrade"},  {"U", "upgrade"},
+        {"unin", "uninstalled"}, {"-", "uninstalled"}, {"mask", "masked"}, {"M", "masked"},
+        {"uninstalled(masked)", "masked"}};
     std::vector<PkgRow> rows;
     std::smatch m;
     bool pendingArrow = false;
@@ -581,8 +597,20 @@ std::vector<PkgRow> parseSlackpkgSearch(const Lines& out) {
             continue;
         }
         pendingArrow = false;
-        if (!std::regex_match(t, m, re)) continue;
-        std::string status = m[1], rest = m[2];
+        std::string status, repo, rest;
+        if (std::regex_match(t, m, re)) {
+            status = m[1];
+            rest = m[2];
+        } else if (std::regex_match(t, m, plusTerse) || std::regex_match(t, m, plusOff)) {
+            status = m[1];
+            repo = m[2];
+            rest = m[3];
+            auto s = terseStatus.find(status);
+            if (s != terseStatus.end()) status = s->second;
+            if (status == "masked") continue;
+        } else {
+            continue;
+        }
         std::string left = rest, right;
         size_t arrow = rest.find("-->");
         if (arrow != std::string::npos) {
@@ -592,6 +620,7 @@ std::vector<PkgRow> parseSlackpkgSearch(const Lines& out) {
         left = trim(left);
         size_t sp = left.find_first_of(" /");
         std::string first = sp == std::string::npos ? left : left.substr(0, sp);
+        if (!repo.empty() && first.find(':') != std::string::npos) first = first.substr(first.find(':') + 1);
         PkgId p;
         if (!splitPackage(stripPkgExt(first), p)) continue;
         PkgRow r;
@@ -610,6 +639,7 @@ std::vector<PkgRow> parseSlackpkgSearch(const Lines& out) {
             if (!right.empty()) r.available = versionOf(stripPkgExt(right));
             else pendingArrow = true;
         }
+        if (!repo.empty()) r.description += (r.description.empty() ? "" : ", ") + std::string("repository: ") + repo;
         rows.push_back(r);
     }
     return rows;

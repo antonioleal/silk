@@ -225,6 +225,24 @@ int main(int argc, char** argv) {
         CHECK(r[2].name == "openssl" && r[2].available == "1.1.1zb-x86_64-1_slack15.0");
         CHECK(r[3].name == "glibc" && r[3].available == "2.33-x86_64-7_slack15.0");
     }
+    {   // slackpkg search with slackpkg+ (TERSESEARCH on / tiny / off); masked rows are left out
+        Lines out = {"[upgr] patches     : slackware64:zstd-1.5.2-x86_64-1 --> zstd-1.6.0-x86_64-1_slack15.0",
+                     "[unin] extra       : libressl-3.5.3-x86_64-1",
+                     "[mask] slackware64 : openssl-1.1.1m-x86_64-1",
+                     "[I] patches : openssl-1.1.1zh-x86_64-1_slack15.0",
+                     "[M] slackware64 : openssl-solibs-1.1.1m-x86_64-1",
+                     "[ Status ] [ Repository ] [ Package ]",
+                     "  installed      patches      bash-5.1.016-x86_64-1",
+                     "  uninstalled(masked)  slackware64  curl-7.81.0-x86_64-1"};
+        auto r = parseSlackpkgSearch(out);
+        CHECK(r.size() == 4);
+        CHECK(r[0].name == "zstd" && r[0].op == "upgrade" && r[0].installed == "1.5.2-x86_64-1" &&
+              r[0].available == "1.6.0-x86_64-1_slack15.0" && r[0].description == "repository: patches");
+        CHECK(r[1].name == "libressl" && r[1].op == "install" && r[1].installed.empty());
+        CHECK(r[2].name == "openssl" && r[2].installed == "1.1.1zh-x86_64-1_slack15.0" &&
+              r[2].description == "up to date, repository: patches");
+        CHECK(r[3].name == "bash" && r[3].installed == "5.1.016-x86_64-1");
+    }
     {   // real capture: slapt-get lists the original 15.0 build and the patched one
         InstalledMap i2 = {{"brotli", "brotli-1.2.1-x86_64-1_slack15.0"}, {"curl", "curl-7.81.0-x86_64-1"}};
         Lines out = {"brotli-1.0.9-x86_64-7 [inst=no]: brotli (Brotli compression format)",

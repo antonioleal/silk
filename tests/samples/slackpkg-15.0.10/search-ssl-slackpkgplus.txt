@@ -1,0 +1,13 @@
+
+Looking for ssl in package list. Please wait... DONE
+
+The list below shows all packages with name matching "ssl".
+
+[inst] patches     : openssl-1.1.1zh-x86_64-1_slack15.0
+[inst] patches     : openssl-solibs-1.1.1zh-x86_64-1_slack15.0
+[mask] slackware64 : openssl-1.1.1m-x86_64-1
+[mask] slackware64 : openssl-solibs-1.1.1m-x86_64-1
+
+You can search specific files using "slackpkg file-search file".
+
+
