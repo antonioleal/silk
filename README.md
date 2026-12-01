@@ -45,7 +45,28 @@ package whose libraries are in use.
 The tools that are used, their order and their colours are set in
 *File > Preferences*.
 
+**Some screenshots**
+
+* The core Slackware packages view:
+<p align="center">
+<img src="media/Window_Slackware_Packages.png"  alt="Slackware_Packages" style="width:100%; height:auto;"/>
+</p>
+
+* The package information dialog (right-click on package name):
+<p align="center">
+<img src="media/Window_Package_Information.png"  alt="Slackware_Packages" style="width:80%; height:auto;"/>
+</p>
+
+
+* The help window:
+
+<p align="center">
+<img src="media/Window_Missing_Libraries.png"  alt="Missing_Libraries" style="width:100%; height:auto;"/>
+</p>
+
+
 ## Terminal mode
+
 
     silk u         --> update and upgrade installed programs and SlackBuilds
     silk s 'name'  --> search for a package or SlackBuild 'name'
@@ -75,6 +96,12 @@ Usage: `silk command [options] [programs]`
 The tools run in the terminal, so their own questions can be answered as usual.
 When Silk is started by a normal user the commands are run through `sudo`, so
 please add your user to sudoers.
+
+* The terminal help:
+
+<p align="center">
+<img src="media/Window_Terminal.png"  alt="Terminal" style="width:80%; height:auto;"/>
+</p>
 
 ## Settings
 
@@ -119,5 +146,5 @@ Run it as root from the source directory:
     ./slackbuild/silk.SlackBuild
 
 The package lands in `/tmp` (`OUTPUT=` changes that). It needs cmake, a C++17
-compiler, zlib and wxWidgets 3.2 or newer (the wxWidgets SlackBuild; wxGTK3 is
-too old).
+compiler, zlib and wxWidgets 3.2 or newer (the wxWidgets SlackBuild; wxGTK3 is too old).
+
