@@ -1,0 +1,11 @@
+
+Checking local integrity... DONE
+Looking for packages to upgrade. Please wait... DONE
+
+[ Repository               ] [ Package                                  ]
+  patches                      zstd-1.6.0-x86_64-1_slack15.0.txz         
+
+Total package(s): 1
+
+Do you wish to upgrade selected packages (Y/n)? n
+

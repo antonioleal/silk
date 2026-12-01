@@ -532,14 +532,23 @@ std::vector<PkgRow> parseSbopkgSearch(const Lines& out, const InstalledMap& inst
 }
 
 // slackpkg (batch mode) prints one package file name per line before
-// "Total package(s): N".
+// "Total package(s): N". With slackpkg+ installed, each line also carries the
+// repository first, under a "[ Repository ] [ Package ]" header:
+// "  patches      zstd-1.6.0-x86_64-1_slack15.0.txz".
 std::vector<PkgRow> parseSlackpkgList(const Lines& out, const InstalledMap& inst,
                                       const std::string& op) {
     std::vector<PkgRow> rows;
     for (const auto& raw : out) {
-        std::string l = trim(raw);
-        if (l.empty() || l.find(' ') != std::string::npos || l.find('/') != std::string::npos) continue;
-        std::string id = stripPkgExt(l);
+        std::istringstream ss(raw);
+        std::vector<std::string> tok;
+        for (std::string t; ss >> t;) tok.push_back(t);
+        if (tok.empty() || tok.size() > 2) continue;
+        const std::string& file = tok.back();
+        std::string repo = tok.size() == 2 ? tok[0] : "";
+        if (file.find('/') != std::string::npos) continue;
+        // slackpkg+'s rows name the package file: require its extension
+        if (!repo.empty() && (stripPkgExt(file) == file || repo[0] == '[')) continue;
+        std::string id = stripPkgExt(file);
         PkgId p;
         if (!splitPackage(id, p) || !isValidPackageName(p.name)) continue;
         PkgRow r;
@@ -548,6 +557,7 @@ std::vector<PkgRow> parseSlackpkgList(const Lines& out, const InstalledMap& inst
         r.available = versionOf(id);
         r.installed = installedVersion(inst, p.name);
         if (op == "install") r.description = "new package";
+        if (!repo.empty()) r.description += (r.description.empty() ? "" : ", ") + std::string("repository: ") + repo;
         r.op = op;
         rows.push_back(r);
     }
