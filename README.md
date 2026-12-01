@@ -47,10 +47,16 @@ The tools that are used, their order and their colours are set in
 
 **Some screenshots**
 
-* The core Slackware packages view:
+* The core Slackware packages:
 <p align="center">
 <img src="media/Window_Slackware_Packages.png"  alt="Slackware_Packages" style="width:100%; height:auto;"/>
 </p>
+
+* The search window:
+<p align="center">
+<img src="media/Window_Search.png"  alt="Search" style="width:80%; height:auto;"/>
+</p>
+
 
 * The package information dialog (right-click on package name):
 <p align="center">
