@@ -561,7 +561,7 @@ int main(int argc, char** argv) {
              "SLACKBUILD NAME: suitesparse", "SLACKBUILD REQUIRES: OpenBLAS %README%",
              "SLACKBUILD NAME: arpack-ng", "SLACKBUILD REQUIRES:",
              "SLACKBUILD NAME: suitesparseconfig", "SLACKBUILD NAME: libaec", "SLACKBUILD NAME: OpenBLAS"});
-        CHECK(repo["suitesparse"].readme && repo["suitesparse"].requires.size() == 1);
+        CHECK(repo["suitesparse"].readme && repo["suitesparse"].deps.size() == 1);
         InstalledMap none;
         std::vector<std::string> problems;
         auto tree = walkDependencies(repo, {"FreeFem"}, none, problems);
@@ -594,7 +594,7 @@ int main(int argc, char** argv) {
 
         auto info = parseInfoFile("vlc", {"PRGNAM=\"vlc\"", "VERSION=\"3.0.24\"",
                                           "REQUIRES=\"libass lua %README%\"", "MAINTAINER=\"x\""});
-        CHECK(info.version == "3.0.24" && info.requires.size() == 2 && info.readme);
+        CHECK(info.version == "3.0.24" && info.deps.size() == 2 && info.readme);
     }
 
     {   // caches

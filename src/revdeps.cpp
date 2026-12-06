@@ -59,7 +59,7 @@ void indexSlaptGetData(ReverseIndex& index, const std::vector<std::string>& line
 
 void indexSlackBuilds(ReverseIndex& index, const SlackBuildRepo& repo) {
     for (const auto& kv : repo)
-        for (const auto& dep : kv.second.requires) index.add(dep, kv.first, "SlackBuild");
+        for (const auto& dep : kv.second.deps) index.add(dep, kv.first, "SlackBuild");
 }
 
 ReverseIndex readReverseIndex() {

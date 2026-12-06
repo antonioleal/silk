@@ -16,7 +16,7 @@ namespace silk {
 struct SlackBuild {
     std::string name;
     std::string version;
-    std::vector<std::string> requires;   // SlackBuild names, without %README%
+    std::vector<std::string> deps;       // REQUIRES: SlackBuild names, without %README%
     bool readme = false;                 // REQUIRES had %README%: see its README for optional ones
 };
 

@@ -30,6 +30,12 @@ log in ~/.local/state/silk/silk.log.
 Silk needs wxWidgets 3.2 or newer (the wxWidgets SlackBuild; wxGTK3 is
 too old).
 
+wxWidgets uses libmspack and gnome-vfs when they are installed at the
+time it is built, and then needs them. If they were removed afterwards,
+building Silk fails with "libmspack.so.0 ... not found" or
+"libgnomevfs-2.so.0 ... not found". Install libmspack and gnome-vfs
+(both on SlackBuilds.org), or rebuild wxWidgets without them.
+
 Upgrading from Silk 1.x: Silk is now written in C++. silk-shell,
 ~/.config/silkrc and the 'sl' and 'slapt' links are gone, so Silk no
 longer conflicts with the 'sl' package.

@@ -31,7 +31,7 @@ void splitRequires(const std::string& text, SlackBuild& sb) {
     std::string w;
     while (ss >> w) {
         if (w == "%README%") sb.readme = true;
-        else sb.requires.push_back(w);
+        else sb.deps.push_back(w);
     }
 }
 
@@ -145,7 +145,7 @@ std::vector<DepNode> walkDependencies(const SlackBuildRepo& repo, const std::vec
             if (sb.readme && readmeNoted.insert(name).second)
                 problems.push_back(name + ": its README lists optional dependencies (%README%)");
             path.push_back(name);
-            for (const auto& dep : sb.requires) visit(dep, name, depth + 1);
+            for (const auto& dep : sb.deps) visit(dep, name, depth + 1);
             path.pop_back();
             done.insert(name);
             if (depth == 0) return;   // a requested package itself
