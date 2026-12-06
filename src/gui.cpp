@@ -60,6 +60,15 @@ std::string S(const wxString& s) { return std::string(s.utf8_str()); }
 int g_monoSize = 9;
 wxFont MonoFont() { return wxFontInfo(g_monoSize).Family(wxFONTFAMILY_TELETYPE); }
 
+// A label showing text as it is. A plain wxStaticText takes '&' as the mark
+// of a keyboard shortcut: it would hide the '&' of "rc.foo start&", or of a
+// package description, so text from files and packages goes through here.
+wxStaticText* PlainText(wxWindow* parent, const wxString& text, long style = 0) {
+    auto* st = new wxStaticText(parent, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, style);
+    st->SetLabelText(text);
+    return st;
+}
+
 // ============================================================== PkgList
 
 // The columns a package list can show.
@@ -283,7 +292,7 @@ public:
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_items(std::move(items)), m_warningText(warning), m_onTree(std::move(onTree)) {
         auto* s = new wxBoxSizer(wxVERTICAL);
-        s->Add(new wxStaticText(this, wxID_ANY, question), 0, wxALL, FromDIP(12));
+        s->Add(PlainText(this, question), 0, wxALL, FromDIP(12));
         m_list = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(480, 240)),
                                 wxLC_REPORT | wxLC_NO_HEADER | wxLC_SINGLE_SEL);
         m_list->AppendColumn("", wxLIST_FORMAT_LEFT, FromDIP(460));
@@ -333,7 +342,7 @@ private:
             }
         }
         m_legend->Show(anyDependency);
-        m_warning->SetLabel(m_warningText);
+        m_warning->SetLabelText(m_warningText);
         m_warning->Wrap(FromDIP(480));
         m_warning->Show(!m_warningText.empty());
         Layout();
@@ -412,7 +421,7 @@ public:
         m_count = new wxStaticText(this, wxID_ANY, "");
         s->Add(m_count, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
         if (!problems.empty()) {
-            auto* p = new wxStaticText(this, wxID_ANY, problems);
+            auto* p = PlainText(this, problems);
             p->SetForegroundColour(wxColour("#B26A00"));
             p->Wrap(FromDIP(700));
             s->Add(p, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
@@ -878,13 +887,13 @@ bool ShowDiff(wxWindow* parent, const wxString& title, const std::vector<std::st
            0, wxALL, dlg.FromDIP(8));
     s->Add(DiffText(&dlg, lines), 1, wxEXPAND | wxLEFT | wxRIGHT, dlg.FromDIP(8));
     if (!problems.empty()) {
-        auto* p = new wxStaticText(&dlg, wxID_ANY, problems);
+        auto* p = PlainText(&dlg, problems);
         p->SetForegroundColour(wxColour("#B26A00"));
         p->SetFont(p->GetFont().Bold());
         s->Add(p, 0, wxLEFT | wxRIGHT | wxTOP, dlg.FromDIP(8));
     }
     if (!ask.empty()) {
-        s->Add(new wxStaticText(&dlg, wxID_ANY, ask), 0, wxLEFT | wxRIGHT | wxTOP, dlg.FromDIP(8));
+        s->Add(PlainText(&dlg, ask), 0, wxLEFT | wxRIGHT | wxTOP, dlg.FromDIP(8));
         s->Add(dlg.CreateStdDialogButtonSizer(wxYES | wxNO | wxNO_DEFAULT), 0, wxEXPAND | wxALL, dlg.FromDIP(8));
         dlg.Bind(wxEVT_BUTTON, [&dlg](wxCommandEvent&) { dlg.EndModal(wxID_YES); }, wxID_YES);
         dlg.Bind(wxEVT_BUTTON, [&dlg](wxCommandEvent&) { dlg.EndModal(wxID_NO); }, wxID_NO);
@@ -930,9 +939,8 @@ public:
                          const wxString& prefix) {
             wxString t;
             for (const auto& l : v) t += prefix + U(l) + "\n";
-            if (t.empty()) t = prefix + "(nothing)\n";
             t.RemoveLast();
-            auto* st = new wxStaticText(parent, wxID_ANY, t);
+            auto* st = PlainText(parent, t);
             st->SetFont(MonoFont());
             st->SetForegroundColour(c);
             return st;
@@ -952,8 +960,11 @@ public:
                                              prev->same.end());
                 box->Add(lines(bp, ctx, grey, "  "), 0, wxLEFT | wxTOP, FromDIP(6));
             }
-            box->Add(lines(bp, b.mine, wxColour("#C62828"), "- "), 0, wxLEFT | wxTOP, FromDIP(6));
-            box->Add(lines(bp, b.theirs, wxColour("#2E7D32"), "+ "), 0, wxLEFT | wxTOP, FromDIP(6));
+            // a change can be only in one file: show just the lines that are there
+            if (!b.mine.empty())
+                box->Add(lines(bp, b.mine, wxColour("#C62828"), "- "), 0, wxLEFT | wxTOP, FromDIP(6));
+            if (!b.theirs.empty())
+                box->Add(lines(bp, b.theirs, wxColour("#2E7D32"), "+ "), 0, wxLEFT | wxTOP, FromDIP(6));
             wxString choices[] = {"Keep mine", "Take new", "Keep both"};
             auto* radio = new wxRadioBox(bp, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, 3, choices, 3,
                                          wxRA_SPECIFY_COLS);
@@ -1642,17 +1653,17 @@ public:
         const silk::PkgInfo& i = m_info;
         auto* s = new wxBoxSizer(wxVERTICAL);
 
-        auto* title = new wxStaticText(this, wxID_ANY, U(i.name));
+        auto* title = PlainText(this, U(i.name));
         title->SetFont(title->GetFont().Scaled(1.5f).Bold());
         s->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
-        if (!i.summary.empty()) s->Add(new wxStaticText(this, wxID_ANY, U(i.summary)), 0, wxLEFT | wxRIGHT, FromDIP(12));
+        if (!i.summary.empty()) s->Add(PlainText(this, U(i.summary)), 0, wxLEFT | wxRIGHT, FromDIP(12));
 
         auto* grid = new wxFlexGridSizer(4, FromDIP(4), FromDIP(12));
         auto add = [&](const wxString& label, const wxString& value) {
             auto* l = new wxStaticText(this, wxID_ANY, label);
             l->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
             grid->Add(l);
-            grid->Add(new wxStaticText(this, wxID_ANY, value.empty() ? wxString("-") : value));
+            grid->Add(PlainText(this, value.empty() ? wxString("-") : value));
         };
         add("Version", U(i.version));
         add("Installed", i.installed ? wxDateTime(i.installed).Format("%Y-%m-%d %H:%M") : wxString());
@@ -1663,8 +1674,7 @@ public:
         grid->AddGrowableCol(1);
         grid->AddGrowableCol(3);
         s->Add(grid, 0, wxEXPAND | wxALL, FromDIP(12));
-        auto* from = new wxStaticText(this, wxID_ANY, "Installed from: " + U(i.location), wxDefaultPosition,
-                                      wxDefaultSize, wxST_ELLIPSIZE_MIDDLE);
+        auto* from = PlainText(this, "Installed from: " + U(i.location), wxST_ELLIPSIZE_MIDDLE);
         from->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
         from->SetToolTip(U(i.location));
         s->Add(from, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
@@ -1887,8 +1897,8 @@ private:
     void Load(int index) {
         m_current = index;
         const auto& f = m_files[static_cast<size_t>(index)];
-        m_title->SetLabel(U(f.path));
-        m_desc->SetLabel(U(f.description));
+        m_title->SetLabelText(U(f.path));
+        m_desc->SetLabelText(U(f.description));
         std::ifstream in(f.path, std::ios::binary);
         std::stringstream ss;
         ss << in.rdbuf();
@@ -1922,7 +1932,7 @@ private:
             }
         }
         if (!m_editable) owner += (owner.empty() ? "" : "\n") + wxString("Shown read-only: not readable, not UTF-8 text, or too large.");
-        m_owner->SetLabel(owner);
+        m_owner->SetLabelText(owner);
         m_owner->Wrap(FromDIP(640));
         Layout();
         UpdateButtons();
@@ -2241,7 +2251,7 @@ private:
         if (!m_result.haveFileLists)
             info += "\nslackpkg's file lists are not there, so Silk cannot tell which Slackware package has a "
                     "library: they are downloaded by \"slackpkg update\".";
-        m_info->SetLabel(info);
+        m_info->SetLabelText(info);
         m_info->Wrap(FromDIP(960));
         Layout();
     }
