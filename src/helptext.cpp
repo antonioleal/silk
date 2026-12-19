@@ -45,6 +45,9 @@ of SlackBuilds: the rows of sbopkg and slapt-src, and installed packages built b
 script (build tag <tt>_SBo</tt>). The categories come from sbopkg's and slapt-src's
 copies of the repository. Other packages have neither. The Search &amp; Install and
 Installed tabs have the same column.</p>
+<p>The <b>Description</b> column shows the package's short description, as in the
+Slackware and Search &amp; Install tabs. A package that is new rather than an upgrade
+(slackpkg's new packages) has an empty <b>Installed</b> column.</p>
 )"},
         {"Search & Install tab", R"(
 <h2>Search &amp; Install</h2>

@@ -1111,6 +1111,9 @@ private:
     // What the "Series / Category" column shows: the series, or else the
     // category.
     std::string GroupOf(const PkgRow& r) const;
+    // Fill r.description as the Slackware tab shows it, from the package
+    // lists when the tool gave none (sbopkg, slackpkg, upgrade lists).
+    void FillDescription(PkgRow& r) const;
     // The origin shown in the Installed tab: originOf(build), except that a
     // plain numeric build of a package Slackware does not ship is "other".
     std::string OriginOf(const std::string& name, const std::string& build) const;
@@ -3232,10 +3235,16 @@ wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
                              {"Series / Category", Field::Series, 130},
                              {"Installed", Field::Installed, 210},
                              {"Available", Field::Available, 210},
-                             {"Notes", Field::Description, 200}},
+                             {"Description", Field::Description, 300}},
                             [this](ToolId id) { return ColourFor(id); });
     m_updates->onChanged = [this] { UpdateCounts(); };
-    m_updates->annotate = [this](PkgRow& r) { r.series = GroupOf(r); };
+    m_updates->annotate = [this](PkgRow& r) {
+        r.series = GroupOf(r);
+        // the upgrade lists give no description, only "new package" from
+        // slackpkg (an empty Installed column shows that)
+        r.description.clear();
+        FillDescription(r);
+    };
     m_updates->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
     auto* apply = new wxButton(p, wxID_ANY, "Upgrade selected");
 
@@ -3282,17 +3291,7 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
             if (!full.empty()) r.available = full;
         }
         r.series = GroupOf(r);
-        if (r.description.empty() && (r.tool == ToolId::Sbopkg || r.tool == ToolId::SlaptSrc)) {
-            const auto& index = silk::slackBuildIndex();   // sbopkg's search gives none
-            auto it = index.find(r.name);
-            if (it != index.end()) r.description = it->second.description;
-        }
-        if (r.tool == ToolId::Slackpkg && r.description.empty()) {
-            auto it = m_slackDescriptions.find(r.name);   // slackpkg's search gives none
-            if (it != m_slackDescriptions.end()) r.description = it->second;
-        }
-        // as the Slackware tab: the description without the name in front
-        r.description = silk::descriptionText(r.description);
+        FillDescription(r);
     };
     m_search->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
     auto* apply = new wxButton(p, wxID_ANY, "Install selected");
@@ -3958,6 +3957,21 @@ std::string SilkFrame::SeriesOf(const PkgRow& r) const {
     if (!silk::splitPackage("x-" + ver, p) || silk::originOf(p.build) != "Slackware") return "";
     auto it = m_series.find(r.name);
     return it == m_series.end() ? "" : it->second;
+}
+
+void SilkFrame::FillDescription(PkgRow& r) const {
+    if (r.description.empty()) {
+        if (r.tool == ToolId::Sbopkg || r.tool == ToolId::SlaptSrc) {
+            const auto& index = silk::slackBuildIndex();
+            auto it = index.find(r.name);
+            if (it != index.end()) r.description = it->second.description;
+        } else {   // slackpkg, slapt-get: the Slackware package list
+            auto it = m_slackDescriptions.find(r.name);
+            if (it != m_slackDescriptions.end()) r.description = it->second;
+        }
+    }
+    // as the Slackware tab: the description without the name in front
+    r.description = silk::descriptionText(r.description);
 }
 
 std::string SilkFrame::CategoryOf(const PkgRow& r) const {
