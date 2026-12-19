@@ -77,17 +77,17 @@ ReverseIndex readReverseIndex() {
 std::vector<Dependency> dependencies(const ReverseIndex& index, const std::string& target,
                                      const InstalledMap& installed) {
     // the index goes from a dependency to its requirers: turn it around
-    std::map<std::string, std::map<std::string, std::string>> requires;   // requirer -> (dep -> source)
+    std::map<std::string, std::map<std::string, std::string>> needs;   // requirer -> (dep -> source)
     for (const auto& [dep, requirers] : index.requiredBy)
-        for (const auto& [requirer, source] : requirers) requires[requirer][dep] = source;
+        for (const auto& [requirer, source] : requirers) needs[requirer][dep] = source;
     std::vector<Dependency> out;
     std::set<std::string> seen = {target};
     std::deque<std::pair<std::string, int>> queue = {{target, 0}};   // breadth first: nearest first
     while (!queue.empty()) {
         auto [current, depth] = queue.front();
         queue.pop_front();
-        auto it = requires.find(current);
-        if (it == requires.end()) continue;
+        auto it = needs.find(current);
+        if (it == needs.end()) continue;
         for (const auto& [dep, source] : it->second) {
             if (!seen.insert(dep).second) continue;
             Dependency d;
