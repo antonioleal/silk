@@ -153,6 +153,22 @@ bool parseRemovedName(const std::string& file, std::string& id, std::string& rep
     return !id.empty();
 }
 
+std::string readPackageSummary(const std::string& id, const std::string& root) {
+    if (!isValidPackageName(id)) return "";   // also keeps "/" and ".." out of the path
+    std::ifstream f(root + "/packages/" + id);
+    std::vector<std::string> lines;
+    std::string l;
+    while (std::getline(f, l) && l.rfind("FILE LIST:", 0) != 0) lines.push_back(l);
+    PkgInfo info = parsePackageRecord(lines);
+    if (!info.summary.empty()) return info.summary;
+    // a first line of only the name ("aspell-en: aspell-en"): the first
+    // line with real text, as the Slackware tab does
+    std::istringstream rest(info.description);
+    while (std::getline(rest, l))
+        if (!trim(l).empty()) return trim(l);
+    return "";
+}
+
 bool readPackageInfo(const std::string& id, PkgInfo& info, const std::string& root) {
     if (!isValidPackageName(id)) return false;   // also keeps "/" and ".." out of the path
     const std::string record = root + "/packages/" + id;

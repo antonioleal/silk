@@ -84,14 +84,15 @@ says it was not found, check for updates once with one of them enabled.</p>
         {"Installed tab", R"(
 <h2>Installed</h2>
 <ul>
-<li>All installed packages, with version, origin (Slackware, SlackBuilds.org, ...)
-and series or category (see <i>Updates tab</i>).</li>
+<li>All installed packages, with version, origin (Slackware, SlackBuilds.org, ...),
+series or category (see <i>Updates tab</i>) and description. The description is the
+one the package itself carries, so your own builds have theirs too.</li>
 <li><b>Series</b>: show one Slackware series only. <b>Category</b>: show one
 SlackBuilds.org category only, or <i>(other)</i>: the packages that have neither a
 series nor a category, such as third-party packages and your own builds. Choosing a
 value in one sets the other back to <i>All</i>.</li>
-<li><b>Filter</b>: type part of a name, description, series or category (e.g.
-<tt>kde</tt>, <tt>games</tt>).</li>
+<li><b>Filter</b>: type part of a name, description, origin, series or category
+(e.g. <tt>kde</tt>, <tt>games</tt>, <tt>editor</tt>).</li>
 <li><b>Reload</b>: read the list again (Silk also does this after every change).</li>
 <li>Tick packages and press <b>Remove selected</b>. Silk warns when other installed
 packages need what you are removing.</li>

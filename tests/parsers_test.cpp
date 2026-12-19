@@ -465,6 +465,26 @@ int main(int argc, char** argv) {
                      "FILE LIST:", "./", "etc/", "etc/profile.d/", "etc/profile.d/bsd-games-login-fortune.sh",
                      "install/", "install/doinst.sh", "usr/games/adventure"};
         PkgInfo i = parsePackageRecord(rec);
+        {   // the short description alone, read from a record on disk
+            char tmpl[] = "/tmp/silk-test-XXXXXX";
+            std::string root = mkdtemp(tmpl);
+            std::filesystem::create_directory(root + "/packages");
+            {
+                std::ofstream o(root + "/packages/bsd-games-2.17-x86_64-3");
+                for (const auto& l : rec) o << l << "\n";
+            }
+            CHECK(readPackageSummary("bsd-games-2.17-x86_64-3", root) == "Classic BSD text games collection");
+            CHECK(readPackageSummary("missing-1.0-x86_64-1", root).empty());
+            {
+                std::ofstream o(root + "/packages/aspell-en-2020.12.07_0-x86_64-5");
+                o << "PACKAGE NAME:     aspell-en-2020.12.07_0-x86_64-5\nPACKAGE DESCRIPTION:\naspell-en: aspell-en\n"
+                     "aspell-en:\naspell-en: GNU Aspell 0.60 English Dictionary Package.\naspell-en:\nFILE LIST:\n./\n";
+            }
+            CHECK(readPackageSummary("aspell-en-2020.12.07_0-x86_64-5", root) ==
+                  "GNU Aspell 0.60 English Dictionary Package.");
+            CHECK(readPackageSummary("../x-1-x86_64-1", root).empty());
+            std::filesystem::remove_all(root);
+        }
         CHECK(i.name == "bsd-games" && i.version == "2.17" && i.arch == "x86_64" && i.build == "3");
         CHECK(i.compressedSize == "1.9M" && i.uncompressedSize == "6.3M");
         CHECK(i.summary == "Classic BSD text games collection");

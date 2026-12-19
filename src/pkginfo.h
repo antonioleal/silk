@@ -46,6 +46,12 @@ PkgInfo parsePackageRecord(const std::vector<std::string>& lines);
 // when the id would be empty.
 bool parseRemovedName(const std::string& file, std::string& id, std::string& replaced);
 
+// The short description of an installed package (full id), as the package
+// information shows it: "Classic BSD text games collection". Reads the record
+// only up to the file list. When the first line is only the name, the first
+// line with real text. Empty when there is none.
+std::string readPackageSummary(const std::string& id, const std::string& root = "/var/lib/pkgtools");
+
 // Everything about an installed package (full id). Returns false when the
 // package record does not exist.
 bool readPackageInfo(const std::string& id, PkgInfo& info, const std::string& root = "/var/lib/pkgtools");

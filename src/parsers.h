@@ -23,6 +23,7 @@ struct PkgRow {
     std::string installed;    // installed version-arch-build, empty if not installed
     std::string available;    // version offered by the tool
     std::string description;
+    std::string origin;       // where an installed package came from: Slackware, SlackBuilds.org, ...
     std::string series;       // Slackware series (a, ap, kde, n, ...), for Slackware's own packages
     std::string op;           // helper action applied to this row: upgrade/install/remove
     bool checked = false;     // ticked in the list

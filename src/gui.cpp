@@ -186,7 +186,7 @@ wxStaticText* PlainText(wxWindow* parent, const wxString& text, long style = 0) 
 // ============================================================== PkgList
 
 // The columns a package list can show.
-enum class Field { Name, Tool, Series, Status, Installed, Available, Description };
+enum class Field { Name, Tool, Series, Status, Installed, Available, Description, Origin };
 
 // One column of a package list: its heading, what it shows, its width.
 struct ColumnDef {
@@ -207,6 +207,7 @@ wxString FieldText(const PkgRow& r, Field f) {
     case Field::Installed: return U(r.installed);
     case Field::Available: return U(r.available);
     case Field::Description: return U(r.description);
+    case Field::Origin: return U(r.origin);
     }
     return {};
 }
@@ -324,7 +325,7 @@ public:
         m_rows.swap(kept);
         Rebuild();
     }
-    // Shows only rows whose name, description or series contain f
+    // Shows only rows whose name, description, origin or series contain f
     // (ignoring case); an empty f shows all.
     void SetFilter(const wxString& f) {
         m_filter = f.Lower();
@@ -370,7 +371,8 @@ public:
             if (extraFilter && !extraFilter(m_rows[i])) continue;
             if (!m_filter.empty()) {
                 wxString hay =
-                    (U(m_rows[i].name) + " " + U(m_rows[i].description) + " " + U(m_rows[i].series)).Lower();
+                    (U(m_rows[i].name) + " " + U(m_rows[i].description) + " " + U(m_rows[i].origin) + " " +
+                     U(m_rows[i].series)).Lower();
                 if (!hay.Contains(m_filter)) continue;
             }
             m_visible.push_back(i);
@@ -3365,8 +3367,9 @@ wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
     m_installed = new PkgList(p,
                               {{"Package", Field::Name, 260},
                                {"Version", Field::Installed, 260},
-                               {"Origin", Field::Description, 200},
-                               {"Series / Category", Field::Series, 140}},
+                               {"Origin", Field::Origin, 140},
+                               {"Series / Category", Field::Series, 140},
+                               {"Description", Field::Description, 330}},
                               [](ToolId) { return wxNullColour; });
     m_installed->onChanged = [this] { UpdateCounts(); };
     m_installed->annotate = [this](PkgRow& r) { r.series = GroupOf(r); };
@@ -4013,7 +4016,13 @@ void SilkFrame::ReloadInstalled() {
         r.name = kv.first;
         r.id = kv.second;
         r.installed = silk::versionOf(kv.second);
-        r.description = OriginOf(r.name, p.build);
+        r.origin = OriginOf(r.name, p.build);
+        // from the package's own record (own builds too); kept by id, as
+        // the list is read again after every change
+        static std::map<std::string, std::string> summaries;
+        auto known = summaries.find(kv.second);
+        if (known == summaries.end()) known = summaries.emplace(kv.second, silk::readPackageSummary(kv.second)).first;
+        r.description = known->second;
         r.op = "remove";
         rows.push_back(r);
     }
