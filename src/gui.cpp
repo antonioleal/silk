@@ -1721,6 +1721,72 @@ private:
     std::vector<size_t> m_shown;
 };
 
+// Natural order for list cells: runs of digits compare as numbers ("2.10"
+// after "2.9", "libfoo.so.10" after "libfoo.so.9"), the rest character by
+// character, ignoring case. Returns <0, 0 or >0.
+int NaturalCompare(const wxString& a, const wxString& b) {
+    size_t i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        if (wxIsdigit(a[i]) && wxIsdigit(b[j])) {
+            size_t i2 = i, j2 = j;
+            while (i2 < a.size() && a[i2] == '0') ++i2;   // leading zeros do not count
+            while (j2 < b.size() && b[j2] == '0') ++j2;
+            size_t i3 = i2, j3 = j2;
+            while (i3 < a.size() && wxIsdigit(a[i3])) ++i3;
+            while (j3 < b.size() && wxIsdigit(b[j3])) ++j3;
+            if (i3 - i2 != j3 - j2) return i3 - i2 < j3 - j2 ? -1 : 1;   // more digits: bigger
+            int c = a.Mid(i2, i3 - i2).Cmp(b.Mid(j2, j3 - j2));
+            if (c) return c;
+            i = i3;
+            j = j3;
+            continue;
+        }
+        wxUniChar ca = wxTolower(a[i]), cb = wxTolower(b[j]);
+        if (ca != cb) return ca < cb ? -1 : 1;
+        ++i;
+        ++j;
+    }
+    return (i < a.size()) - (j < b.size());
+}
+
+// Sorts a report list by a column when its heading is clicked; a second
+// click reverses the order. The heading shows an arrow. Rows keep their
+// colours. Returns a function that sorts again, for a list that was
+// refilled.
+std::function<void()> MakeSortable(wxListCtrl* list) {
+    struct State {
+        int col = -1;   // not sorted yet: the order it was filled in
+        bool ascending = true;
+        std::vector<wxString> keys;   // the sort column's text, by item data
+    };
+    auto state = std::make_shared<State>();
+    auto sort = [list, state] {
+        if (state->col < 0 || list->GetItemCount() < 2) return;
+        state->keys.clear();
+        for (long i = 0; i < list->GetItemCount(); ++i) {
+            list->SetItemData(i, i);
+            state->keys.push_back(list->GetItemText(i, state->col));
+        }
+        list->SortItems(
+            [](wxIntPtr a, wxIntPtr b, wxIntPtr data) {
+                auto* st = reinterpret_cast<State*>(data);
+                int c = NaturalCompare(st->keys[static_cast<size_t>(a)], st->keys[static_cast<size_t>(b)]);
+                if (c == 0) c = a < b ? -1 : (a > b ? 1 : 0);   // stable: ties keep their order
+                return st->ascending ? c : -c;
+            },
+            reinterpret_cast<wxIntPtr>(state.get()));
+        list->ShowSortIndicator(state->col, state->ascending);
+    };
+    list->Bind(wxEVT_LIST_COL_CLICK, [state, sort](wxListEvent& e) {
+        int col = e.GetColumn();
+        if (col < 0) return;
+        state->ascending = col == state->col ? !state->ascending : true;
+        state->col = col;
+        sort();
+    });
+    return sort;
+}
+
 // Package information: opens another package, named, from one of its lists.
 using OpenPackageFn = std::function<void(const std::string& name)>;
 
@@ -1777,6 +1843,7 @@ public:
         m_list->AppendColumn("Installed", wxLIST_FORMAT_LEFT, FromDIP(170));
         m_list->AppendColumn("Source", wxLIST_FORMAT_LEFT, FromDIP(110));
         LinkPackages(m_list, installed, open);
+        m_resort = MakeSortable(m_list);
         s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
         auto* note = new wxStaticText(this, wxID_ANY,
                                       "\"shared library\": installed packages whose programs or libraries use this "
@@ -1848,6 +1915,7 @@ private:
                                                  "%zu installed; %zu more installed use its shared libraries",
                                                  deps.size(), U(m_target), installedCount, libCount));
         if (row == 0) m_list->InsertItem(0, "(nothing)");
+        m_resort();   // in the order the user chose, if any
         Layout();
     }
 
@@ -1865,6 +1933,7 @@ private:
     wxStaticText* m_summary = nullptr;
     wxCheckBox* m_only = nullptr;
     wxListCtrl* m_list = nullptr;
+    std::function<void()> m_resort;   // sorts the list again after Fill
     size_t m_installedUsers = 0;
 };
 
@@ -1891,6 +1960,7 @@ public:
             for (const auto& c : cols) l->AppendColumn(c.first, wxLIST_FORMAT_LEFT, FromDIP(c.second));
             l->SetMinSize(FromDIP(wxSize(-1, 80)));   // not its contents': the two lists share the height
             LinkPackages(l, installed, open);
+            MakeSortable(l);
             s->Add(l, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(6));
             return l;
         };
@@ -2597,6 +2667,7 @@ public:
         m_list->AppendColumn("File", wxLIST_FORMAT_LEFT, FromDIP(210));
         m_list->AppendColumn("Needs", wxLIST_FORMAT_LEFT, FromDIP(130));
         m_list->AppendColumn("What to do", wxLIST_FORMAT_LEFT, FromDIP(440));
+        m_resort = MakeSortable(m_list);   // click a heading
         s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
         m_plugins = new wxCheckBox(this, wxID_ANY, "Show plugins and modules");
         s->Add(m_plugins, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
@@ -2649,6 +2720,7 @@ private:
             m_list->SetItem(item, 2, U(m.library));
             m_list->SetItem(item, 3, U(silk::fixText(m)));
         }
+        m_resort();   // in the order the user chose, if any
         m_plugins->SetLabel(wxString::Format("Show plugins and modules (%zu)", plugins));
         wxString info = wxString::Format("%zu files checked. ", m_result.filesChecked);
         size_t main = m_result.missing.size() - plugins;
@@ -2667,6 +2739,7 @@ private:
     std::shared_ptr<AsyncTarget> m_target;
     silk::LibCheckResult m_result;
     wxListCtrl* m_list = nullptr;
+    std::function<void()> m_resort;   // sorts the list again after Fill
     wxCheckBox* m_plugins = nullptr;
     wxStaticText* m_info = nullptr;
     wxButton* m_again = nullptr;

@@ -155,7 +155,8 @@ fix it.</li>
 </ul>
 <p>In <b>Needed by</b> and <b>Needs</b>, click an installed package (or select it and
 press Enter) to see its information in the same window, on the same tab; <b>Back</b>
-returns to the package shown before.</p>
+returns to the package shown before. Click a column heading to sort by it; click it
+again to reverse the order.</p>
 )"},
         {"Log and progress", R"(
 <h2>The log at the bottom</h2>
@@ -254,7 +255,8 @@ it, e.g. from the Search tab or the dependency tree;</li>
 </ul>
 <p>Plugins and modules (files outside the program and library directories) only fail
 when they are used, and bundled programs in <tt>/opt</tt> often have some for optional
-features; they are hidden unless <b>Show plugins and modules</b> is ticked.</p>
+features; they are hidden unless <b>Show plugins and modules</b> is ticked. Click a column heading
+to sort by it; click it again to reverse the order.</p>
 <p>After every install, upgrade or removal Silk runs this check by itself and warns in
 the log about programs and libraries that need a missing library. The same scan tells
 which installed packages use each package's libraries and which packages each one's
