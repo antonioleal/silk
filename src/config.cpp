@@ -76,12 +76,12 @@ std::string configPath() {
     return path;
 }
 
-std::string defaultColour(ToolId id) {
+std::string defaultColour(ToolId id, bool dark) {
     switch (id) {
-    case ToolId::SlaptGet: return "#00838F";
-    case ToolId::SlaptSrc: return "#B26A00";
-    case ToolId::Sbopkg: return "#2E7D32";
-    case ToolId::Slackpkg: return "#1565C0";
+    case ToolId::SlaptGet: return dark ? "#4DD0E1" : "#00838F";
+    case ToolId::SlaptSrc: return dark ? "#FFB74D" : "#B26A00";
+    case ToolId::Sbopkg: return dark ? "#81C784" : "#2E7D32";
+    case ToolId::Slackpkg: return dark ? "#64B5F6" : "#1565C0";
     case ToolId::Pkgtools: break;
     }
     return "";
@@ -119,6 +119,8 @@ Settings loadSettings() {
         s.logFontSize = 9;
     }
     s.logFontSize = std::max(6, std::min(24, s.logFontSize));
+    std::string dm = get(ini, "Options", "DarkMode", "0");
+    s.darkMode = (dm == "1" || dm == "true" || dm == "yes");
     return s;
 }
 
@@ -136,7 +138,8 @@ bool saveSettings(const Settings& s) {
         for (const auto& t : s.tools)
             f << "[Tools/" << toolName(t.id) << "]\nEnabled=" << (t.enabled ? 1 : 0) << "\nColour=" << t.colour
               << "\n";
-        f << "[Options]\nRefreshFirst=" << (s.refreshFirst ? 1 : 0) << "\nLogFontSize=" << s.logFontSize << "\n";
+        f << "[Options]\nRefreshFirst=" << (s.refreshFirst ? 1 : 0) << "\nLogFontSize=" << s.logFontSize
+          << "\nDarkMode=" << (s.darkMode ? 1 : 0) << "\n";
         if (!f) return false;
     }
     fs::rename(tmp, path, ec);

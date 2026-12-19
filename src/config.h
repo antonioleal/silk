@@ -22,6 +22,7 @@ struct Settings {
     std::vector<ToolSetting> tools;   // the four managers, in execution order
     bool refreshFirst = true;         // GUI: refresh repository data before checking updates
     int logFontSize = 9;              // GUI: points, for the log and other monospace text (6-24)
+    bool darkMode = false;            // GUI: use the dark variant of the GTK theme
 };
 
 // Where the settings file is: $XDG_CONFIG_HOME/silk.conf, by default
@@ -29,11 +30,12 @@ struct Settings {
 // renamed to it the first time.
 std::string configPath();
 
-// The default colour of a tool, "#RRGGBB" (empty for Pkgtools).
-std::string defaultColour(ToolId id);
+// The default colour of a tool, "#RRGGBB" (empty for Pkgtools); with dark,
+// the lighter one used on a dark background.
+std::string defaultColour(ToolId id, bool dark = false);
 
 // Reads the settings; missing or invalid values get their defaults (tools
-// enabled when installed, default colours, font size 9).
+// enabled when installed, default colours, font size 9, light mode).
 Settings loadSettings();
 
 // Writes the settings (to a temporary file, then renamed into place).

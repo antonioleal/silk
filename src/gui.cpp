@@ -60,6 +60,84 @@ std::string S(const wxString& s) { return std::string(s.utf8_str()); }
 int g_monoSize = 9;
 wxFont MonoFont() { return wxFontInfo(g_monoSize).Family(wxFONTFAMILY_TELETYPE); }
 
+// ---- light and dark mode
+
+bool g_themeDark = false;   // the GTK theme is dark by itself (found at startup)
+bool g_dark = false;        // the windows are dark: Preferences > Dark mode, or a dark theme
+
+// wxWidgets keeps the system colours it has read; this makes it read them
+// again from the theme.
+void ForgetSystemColours() {
+#ifdef __WXGTK__
+    if (GtkSettings* gs = gtk_settings_get_default()) g_object_notify(G_OBJECT(gs), "gtk-theme-name");
+#endif
+}
+
+// Dark mode (Preferences): asks GTK for the dark variant of the theme, or,
+// when off, for what the desktop asked for, and sets g_dark. Called before
+// the main window is made and when the setting changes.
+void ApplyDarkMode(bool on) {
+#ifdef __WXGTK__
+    static bool first = true;
+    static gboolean desktopPrefersDark = FALSE;
+    GtkSettings* gs = gtk_settings_get_default();
+    if (gs) {
+        if (first) {
+            g_object_get(gs, "gtk-application-prefer-dark-theme", &desktopPrefersDark, nullptr);
+            g_themeDark = wxSystemSettings::GetAppearance().IsDark();
+        }
+        g_object_set(gs, "gtk-application-prefer-dark-theme", on ? TRUE : desktopPrefersDark, nullptr);
+        // That is not enough under KDE: its colour scheme is copied to
+        // ~/.config/gtk-3.0/colors.css, which GTK reads with a higher priority
+        // than the theme. So the dark variant goes above that too.
+        static GtkCssProvider* darkCss = nullptr;   // owned by GTK
+        GdkScreen* screen = gdk_screen_get_default();
+        if (on && !darkCss && screen) {
+            gchar* theme = nullptr;
+            g_object_get(gs, "gtk-theme-name", &theme, nullptr);
+            darkCss = gtk_css_provider_get_named(theme ? theme : "Adwaita", "dark");
+            g_free(theme);
+            if (darkCss)
+                gtk_style_context_add_provider_for_screen(screen, GTK_STYLE_PROVIDER(darkCss),
+                                                          GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
+        } else if (!on && darkCss && screen) {
+            gtk_style_context_remove_provider_for_screen(screen, GTK_STYLE_PROVIDER(darkCss));
+            darkCss = nullptr;
+        }
+        ForgetSystemColours();
+    }
+    first = false;
+#else
+    g_themeDark = wxSystemSettings::GetAppearance().IsDark();
+#endif
+    g_dark = on || g_themeDark;
+}
+
+// The colour of disabled text (Silk's notes in the log, diff headers), made
+// opaque on the background bg. Dark themes make it partly transparent, which
+// a text control ignores: it would be as bright as the normal text.
+wxColour GreyText(const wxColour& bg) {
+    wxColour c = wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT);
+    double a = c.Alpha() / 255.0;
+    auto mix = [a](unsigned char fg, unsigned char back) {
+        return static_cast<unsigned char>(fg * a + back * (1 - a) + 0.5);
+    };
+    return wxColour(mix(c.Red(), bg.Red()), mix(c.Green(), bg.Green()), mix(c.Blue(), bg.Blue()));
+}
+
+// The colours that carry a meaning, readable on the current background.
+enum class Hue { Warning, Error, Added, Removed, Hunk };
+wxColour HueColour(Hue h) {
+    switch (h) {
+    case Hue::Warning: return wxColour(g_dark ? "#FFB74D" : "#B26A00");
+    case Hue::Error: return wxColour(g_dark ? "#FF6B6B" : "#FF0000");
+    case Hue::Added: return wxColour(g_dark ? "#81C784" : "#2E7D32");
+    case Hue::Removed: return wxColour(g_dark ? "#EF9A9A" : "#C62828");
+    case Hue::Hunk: return wxColour(g_dark ? "#64B5F6" : "#1565C0");
+    }
+    return wxNullColour;
+}
+
 // A label showing text as it is. A plain wxStaticText takes '&' as the mark
 // of a keyboard shortcut: it would hide the '&' of "rc.foo start&", or of a
 // package description, so text from files and packages goes through here.
@@ -174,6 +252,22 @@ public:
     size_t RowCount() const { return m_rows.size(); }
     size_t VisibleCount() const { return m_visible.size(); }
     size_t CheckedCount() const { return CheckedRows().size(); }
+
+    // After a change of dark mode: takes the colours of the new theme. GTK
+    // redraws its own widgets, but this list (drawn by wxWidgets) and its
+    // header keep the colours they were made with.
+    void Recolour() {
+        wxVisualAttributes attr = wxListCtrl::GetClassDefaultAttributes();
+        SetBackgroundColour(attr.colBg);
+        SetForegroundColour(attr.colFg);
+        wxVisualAttributes header = wxPanel::GetClassDefaultAttributes();
+        for (wxWindow* child : GetChildren())
+            if (static_cast<void*>(child) == static_cast<void*>(m_headerWin)) {   // its class is not public
+                child->SetOwnBackgroundColour(header.colBg);
+                child->SetOwnForegroundColour(header.colFg);
+            }
+        Refresh();
+    }
 
     // Recomputes which rows are visible (extraFilter and the text filter), sorts
     // them by the chosen column, and refills the control keeping the ticks.
@@ -303,7 +397,7 @@ public:
         m_legend->SetFont(m_legend->GetFont().Italic());
         s->Add(m_legend, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
         m_warning = new wxStaticText(this, wxID_ANY, "");
-        m_warning->SetForegroundColour(wxColour("#B26A00"));
+        m_warning->SetForegroundColour(HueColour(Hue::Warning));
         s->Add(m_warning, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
 
         auto* buttons = new wxBoxSizer(wxHORIZONTAL);
@@ -422,7 +516,7 @@ public:
         s->Add(m_count, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
         if (!problems.empty()) {
             auto* p = PlainText(this, problems);
-            p->SetForegroundColour(wxColour("#B26A00"));
+            p->SetForegroundColour(HueColour(Hue::Warning));
             p->Wrap(FromDIP(700));
             s->Add(p, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
         }
@@ -483,18 +577,26 @@ struct ToolCfg {
     wxColour colour;
 };
 
-// A tool's default colour (wxNullColour for Pkgtools, which has none).
-wxColour DefaultColour(ToolId id) {
-    std::string c = silk::defaultColour(id);
+// A tool's default colour (wxNullColour for Pkgtools, which has none), for
+// a dark background or a light one.
+wxColour DefaultColour(ToolId id, bool dark = g_dark) {
+    std::string c = silk::defaultColour(id, dark);
     return c.empty() ? wxNullColour : wxColour(U(c));
 }
 
+// A tool colour still at the default for the other background becomes the
+// default for this one (dark true: a dark background); chosen colours stay.
+wxColour AdaptColour(ToolId id, const wxColour& c, bool dark) {
+    return c == DefaultColour(id, !dark) ? DefaultColour(id, dark) : c;
+}
+
 // Edit > Preferences: which package managers are used and in what order,
-// their colours, and the font size of the log. Result() and FontSize() give
-// the edited values after ShowModal() returned wxID_OK.
+// their colours, the font size of the log and dark mode. Result(),
+// FontSize() and DarkMode() give the edited values after ShowModal()
+// returned wxID_OK.
 class PrefsDialog : public wxDialog {
 public:
-    PrefsDialog(wxWindow* parent, const std::vector<ToolCfg>& tools, int fontSize)
+    PrefsDialog(wxWindow* parent, const std::vector<ToolCfg>& tools, int fontSize, bool darkMode)
         : wxDialog(parent, wxID_ANY, "Preferences", wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_tools(tools) {
@@ -527,7 +629,7 @@ public:
         colours->Add(grid, 0, wxALL, 8);
         auto* reset = new wxButton(colours->GetStaticBox(), wxID_ANY, "Default colours");
         reset->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
-            for (auto& p : m_pickers) p.second->SetColour(DefaultColour(p.first));
+            for (auto& p : m_pickers) p.second->SetColour(DefaultColour(p.first, WillBeDark()));
         });
         colours->Add(reset, 0, wxLEFT | wxBOTTOM, 8);
         top->Add(colours, 0, wxEXPAND | wxALL, 10);
@@ -542,11 +644,25 @@ public:
                  wxALIGN_CENTER_VERTICAL | wxALL, 8);
         top->Add(log, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
 
+        auto* look = new wxStaticBoxSizer(wxVERTICAL, this, "Appearance");
+        m_dark = new wxCheckBox(look->GetStaticBox(), wxID_ANY, "Dark mode");
+        m_dark->SetValue(darkMode);
+        // the default tool colours follow the background
+        m_dark->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) {
+            for (auto& p : m_pickers) p.second->SetColour(AdaptColour(p.first, p.second->GetColour(), WillBeDark()));
+        });
+        look->Add(m_dark, 0, wxALL, 8);
+        if (g_themeDark)
+            look->Add(new wxStaticText(look->GetStaticBox(), wxID_ANY, "(the desktop theme is already dark)"), 0,
+                      wxLEFT | wxRIGHT | wxBOTTOM, 8);
+        top->Add(look, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+
         top->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 10);
         SetSizerAndFit(top);
     }
 
     int FontSize() const { return m_fontSize->GetValue(); }
+    bool DarkMode() const { return m_dark->GetValue(); }
 
     // The tools as edited: order, enabled state and colour.
     std::vector<ToolCfg> Result() const {
@@ -566,6 +682,9 @@ private:
     wxRearrangeCtrl* m_rearrange;
     std::map<ToolId, wxColourPickerCtrl*> m_pickers;
     wxSpinCtrl* m_fontSize = nullptr;
+    wxCheckBox* m_dark = nullptr;
+    // The background will be dark with the dialog's settings.
+    bool WillBeDark() const { return m_dark->GetValue() || g_themeDark; }
 };
 
 // ============================================================== main frame
@@ -773,6 +892,7 @@ private:
     enum LogKind { LogOutput, LogCommand, LogInfo, LogError, LogWarning };
 
     bool m_refreshDefault = true;   // "refresh first" from the settings
+    bool m_darkMode = false;        // Preferences > Dark mode
     std::vector<ToolCfg> m_tools;   // the four managers, in execution order
 
     // the tabs and their controls
@@ -801,14 +921,27 @@ private:
     wxButton* m_cancel = nullptr;
     wxTimer m_timer;
 
-    // Log text waiting for FlushLog. Consecutive pieces with the same key
-    // (kind and tool, i.e. the same style) are joined into one segment.
+    // Log text waiting for FlushLog. Consecutive pieces with the same kind
+    // and tool (the same style) are joined into one segment.
     struct LogSeg {
-        int key;
-        wxTextAttr attr;
+        int kind;
+        ToolId tool;
         wxString text;
     };
     std::vector<LogSeg> m_pendingLog;
+    // The text in the log panel, by style: where each run starts and ends.
+    // Kept to restyle it when the colours change (RestyleLog).
+    struct LogSpan {
+        long start, end;
+        int kind;
+        ToolId tool;
+    };
+    std::vector<LogSpan> m_logSpans;
+    // The style of log text of a kind (and tool, for commands).
+    wxTextAttr LogAttr(int kind, ToolId tool) const;
+    // Gives the text already in the log the current colours (after dark
+    // mode or a tool colour changed).
+    void RestyleLog();
 
     silk::InstalledMap m_installedMap;   // what is installed now
     silk::SeriesMap m_series;   // Slackware series of the official packages
@@ -862,10 +995,10 @@ wxTextCtrl* DiffText(wxWindow* parent, const std::vector<std::string>& lines) {
     if (lines.empty()) text->AppendText("The files are identical.\n");
     for (const auto& l : lines) {
         wxColour c = normal;
-        if (l.rfind("+++", 0) == 0 || l.rfind("---", 0) == 0) c = wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT);
-        else if (!l.empty() && l[0] == '+') c = wxColour("#2E7D32");
-        else if (!l.empty() && l[0] == '-') c = wxColour("#C62828");
-        else if (l.rfind("@@", 0) == 0) c = wxColour("#1565C0");
+        if (l.rfind("+++", 0) == 0 || l.rfind("---", 0) == 0) c = GreyText(text->GetBackgroundColour());
+        else if (!l.empty() && l[0] == '+') c = HueColour(Hue::Added);
+        else if (!l.empty() && l[0] == '-') c = HueColour(Hue::Removed);
+        else if (l.rfind("@@", 0) == 0) c = HueColour(Hue::Hunk);
         text->SetDefaultStyle(wxTextAttr(c, wxNullColour, MonoFont()));
         text->AppendText(U(l) + "\n");
     }
@@ -888,7 +1021,7 @@ bool ShowDiff(wxWindow* parent, const wxString& title, const std::vector<std::st
     s->Add(DiffText(&dlg, lines), 1, wxEXPAND | wxLEFT | wxRIGHT, dlg.FromDIP(8));
     if (!problems.empty()) {
         auto* p = PlainText(&dlg, problems);
-        p->SetForegroundColour(wxColour("#B26A00"));
+        p->SetForegroundColour(HueColour(Hue::Warning));
         p->SetFont(p->GetFont().Bold());
         s->Add(p, 0, wxLEFT | wxRIGHT | wxTOP, dlg.FromDIP(8));
     }
@@ -962,9 +1095,9 @@ public:
             }
             // a change can be only in one file: show just the lines that are there
             if (!b.mine.empty())
-                box->Add(lines(bp, b.mine, wxColour("#C62828"), "- "), 0, wxLEFT | wxTOP, FromDIP(6));
+                box->Add(lines(bp, b.mine, HueColour(Hue::Removed), "- "), 0, wxLEFT | wxTOP, FromDIP(6));
             if (!b.theirs.empty())
-                box->Add(lines(bp, b.theirs, wxColour("#2E7D32"), "+ "), 0, wxLEFT | wxTOP, FromDIP(6));
+                box->Add(lines(bp, b.theirs, HueColour(Hue::Added), "+ "), 0, wxLEFT | wxTOP, FromDIP(6));
             wxString choices[] = {"Keep mine", "Take new", "Keep both"};
             auto* radio = new wxRadioBox(bp, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, 3, choices, 3,
                                          wxRA_SPECIFY_COLS);
@@ -1436,7 +1569,7 @@ public:
                                                                            : U(v.installed)));
             grid->Add(new wxStaticText(this, wxID_ANY, U(v.testedText())));
             auto* state = new wxStaticText(this, wxID_ANY, v.installed.empty() ? "" : v.differs() ? "differs" : "ok");
-            if (v.differs()) state->SetForegroundColour(wxColour("#B26A00"));
+            if (v.differs()) state->SetForegroundColour(HueColour(Hue::Warning));
             grid->Add(state);
         }
         s->Add(grid, 0, wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(16));
@@ -1820,7 +1953,7 @@ public:
         m_desc = new wxStaticText(this, wxID_ANY, "");
         right->Add(m_desc, 0, wxBOTTOM, FromDIP(4));
         m_owner = new wxStaticText(this, wxID_ANY, "");
-        m_owner->SetForegroundColour(wxColour("#B26A00"));
+        m_owner->SetForegroundColour(HueColour(Hue::Warning));
         right->Add(m_owner, 0, wxBOTTOM, FromDIP(4));
         m_editor = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(640, 420)),
                                   wxTE_MULTILINE | wxTE_DONTWRAP);
@@ -2299,12 +2432,20 @@ public:
         ShowTopic(0);
     }
 
+    // The topic shown.
+    int Topic() const { return m_index->GetSelection(); }
+
     // Shows help topic number topic (index into helpTopics()).
     void ShowTopic(int topic) {
         const auto& topics = silk::helpTopics();
         if (topic < 0 || static_cast<size_t>(topic) >= topics.size()) return;
         m_index->SetSelection(topic);
-        m_page->SetPage(wxString::FromUTF8(topics[static_cast<size_t>(topic)].html));
+        // wxHtmlWindow draws black on white unless told otherwise
+        auto html = [](wxSystemColour c) { return wxSystemSettings::GetColour(c).GetAsString(wxC2S_HTML_SYNTAX); };
+        m_page->SetHTMLBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
+        m_page->SetPage("<body bgcolor=\"" + html(wxSYS_COLOUR_WINDOW) + "\" text=\"" + html(wxSYS_COLOUR_WINDOWTEXT) +
+                        "\" link=\"" + HueColour(Hue::Hunk).GetAsString(wxC2S_HTML_SYNTAX) + "\">" +
+                        wxString::FromUTF8(topics[static_cast<size_t>(topic)].html) + "</body>");
     }
 
 private:
@@ -2314,6 +2455,7 @@ private:
 
 void SilkFrame::ShowHelp() {
     if (!m_help) m_help = new HelpDialog(this);
+    else static_cast<HelpDialog*>(m_help)->ShowTopic(static_cast<HelpDialog*>(m_help)->Topic());   // colours may have changed
     m_help->Show();
     m_help->Raise();
 }
@@ -2460,6 +2602,7 @@ SilkFrame::SilkFrame()
     m_cancel->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnCancel(); });
     clear->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         m_pendingLog.clear();
+        m_logSpans.clear();
         m_log->Clear();
     });
 
@@ -2494,9 +2637,11 @@ void SilkFrame::LoadConfig() {
     silk::Settings s = silk::loadSettings();
     m_refreshDefault = s.refreshFirst;
     g_monoSize = s.logFontSize;
+    m_darkMode = s.darkMode;
+    ApplyDarkMode(m_darkMode);   // before any window is made
     for (const auto& t : s.tools) {
         wxColour c(U(t.colour));
-        m_tools.push_back({t.id, t.enabled, c.IsOk() ? c : DefaultColour(t.id)});
+        m_tools.push_back({t.id, t.enabled, c.IsOk() ? AdaptColour(t.id, c, g_dark) : DefaultColour(t.id)});
     }
 }
 
@@ -2506,6 +2651,7 @@ void SilkFrame::SaveConfig() {
         s.tools.push_back({t.id, t.enabled, S(t.colour.GetAsString(wxC2S_HTML_SYNTAX))});
     s.refreshFirst = m_refreshFirst ? m_refreshFirst->GetValue() : m_refreshDefault;
     s.logFontSize = g_monoSize;
+    s.darkMode = m_darkMode;
     if (!silk::saveSettings(s)) Log("Could not save settings to " + U(silk::configPath()) + "\n", LogError);
 }
 
@@ -3341,24 +3487,27 @@ void SilkFrame::SetLogFontSize(int points) {
     size.SetFontFamily(wxFONTFAMILY_TELETYPE);
     size.SetFontFaceName(mono.GetFaceName());
     m_log->SetStyle(0, m_log->GetLastPosition(), size);
-    for (auto& seg : m_pendingLog) {   // text not shown yet
-        wxFont f = MonoFont();
-        if (seg.attr.HasFontWeight()) f.SetWeight(seg.attr.GetFontWeight());
-        seg.attr.SetFont(f);
-    }
-    m_log->Refresh();
+    m_log->Refresh();   // text not shown yet gets its style when it is (FlushLog)
 }
 
 void SilkFrame::OnPreferences() {
-    PrefsDialog dlg(this, m_tools, g_monoSize);
+    PrefsDialog dlg(this, m_tools, g_monoSize, m_darkMode);
     if (dlg.ShowModal() != wxID_OK) return;
     m_tools = dlg.Result();
+    if (dlg.DarkMode() != m_darkMode) {
+        m_darkMode = dlg.DarkMode();
+        ApplyDarkMode(m_darkMode);
+        for (PkgList* list : {m_updates, m_search, m_installed, m_distro}) list->Recolour();
+        Refresh();
+    }
+    RestyleLog();   // dark mode or the tool colours may have changed
     {
         std::string order;
         for (const auto& t : m_tools)
             order += std::string(" ") + silk::toolName(t.id) + (t.enabled ? "" : "(off)");
         silk::activity::write("ACTION", "Preferences changed: tools" + order + ", log font " +
-                                            std::to_string(dlg.FontSize()));
+                                            std::to_string(dlg.FontSize()) +
+                                            (m_darkMode ? ", dark mode" : ", light mode"));
     }
     SetLogFontSize(dlg.FontSize());
     SaveConfig();
@@ -3671,38 +3820,60 @@ void SilkFrame::Log(const wxString& text, int kind, ToolId tool) {
     if (kind == LogCommand && tool != ToolId::Pkgtools) entry = std::string(silk::toolName(tool)) + ": " + entry;
     silk::activity::write(kinds[kind], entry);
 
+    if (kind != LogCommand) tool = ToolId::Pkgtools;   // only commands have the tool's colour
+    if (!m_pendingLog.empty() && m_pendingLog.back().kind == kind && m_pendingLog.back().tool == tool)
+        m_pendingLog.back().text += text;
+    else m_pendingLog.push_back({kind, tool, text});
+}
+
+wxTextAttr SilkFrame::LogAttr(int kind, ToolId tool) const {
     // The font must be part of every style: a style without one makes GTK
     // fall back to the default proportional font.
     wxTextAttr attr;
     attr.SetFont(MonoFont());
-    int key = kind * 16 + static_cast<int>(tool);
     switch (kind) {
     case LogCommand: {
         attr.SetFontWeight(wxFONTWEIGHT_BOLD);
         wxColour c = ColourFor(tool);
-        if (c.IsOk()) attr.SetTextColour(c);
+        attr.SetTextColour(c.IsOk() ? c : m_log->GetForegroundColour());
         break;
     }
-    case LogInfo: attr.SetTextColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT)); break;
+    case LogInfo: attr.SetTextColour(GreyText(m_log->GetBackgroundColour())); break;
     case LogError:
-        attr.SetTextColour(*wxRED);
+        attr.SetTextColour(HueColour(Hue::Error));
         attr.SetFontWeight(wxFONTWEIGHT_BOLD);
         break;
-    case LogWarning: attr.SetTextColour(wxColour("#B26A00")); break;
-    default: attr.SetTextColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT)); break;
+    case LogWarning: attr.SetTextColour(HueColour(Hue::Warning)); break;
+    default: attr.SetTextColour(m_log->GetForegroundColour()); break;
     }
+    // GTK keeps a background with the text: it must be the current one
+    attr.SetBackgroundColour(m_log->GetBackgroundColour());
     if (kind != LogCommand && kind != LogError) attr.SetFontWeight(wxFONTWEIGHT_NORMAL);
-    if (!m_pendingLog.empty() && m_pendingLog.back().key == key) m_pendingLog.back().text += text;
-    else m_pendingLog.push_back({key, attr, text});
+    return attr;
+}
+
+void SilkFrame::RestyleLog() {
+    m_log->Freeze();
+    for (const auto& span : m_logSpans) m_log->SetStyle(span.start, span.end, LogAttr(span.kind, span.tool));
+    m_log->Thaw();
 }
 
 void SilkFrame::FlushLog() {
     if (m_pendingLog.empty()) return;
     m_log->Freeze();
-    if (m_log->GetLastPosition() > 2000000) m_log->Remove(0, 500000);
+    if (m_log->GetLastPosition() > 2000000) {
+        const long cut = 500000;
+        m_log->Remove(0, cut);
+        std::vector<LogSpan> kept;
+        for (auto span : m_logSpans)
+            if (span.end > cut) kept.push_back({std::max(0L, span.start - cut), span.end - cut, span.kind, span.tool});
+        m_logSpans = std::move(kept);
+    }
     for (const auto& seg : m_pendingLog) {
-        m_log->SetDefaultStyle(seg.attr);
+        long start = m_log->GetLastPosition();
+        m_log->SetDefaultStyle(LogAttr(seg.kind, seg.tool));
         m_log->AppendText(seg.text);
+        m_logSpans.push_back({start, m_log->GetLastPosition(), seg.kind, seg.tool});
     }
     m_pendingLog.clear();
     m_log->Thaw();

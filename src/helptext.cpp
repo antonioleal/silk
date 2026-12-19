@@ -168,6 +168,8 @@ marks enabled tools that are missing.</li>
 <li><b>Colours</b>: the colour of each tool in the lists and the log;
 <b>Default colours</b> restores them.</li>
 <li><b>Log</b>: the font size of the log (6 to 24 points).</li>
+<li><b>Dark mode</b>: light text on a dark background, using the dark variant of the GTK theme (when
+the theme has one). The default tool colours change with it; colours you chose stay.</li>
 </ul>
 <p>The enabled tools are numbered in this order; the terminal mode's
 <tt>-1</tt> ... <tt>-4</tt> options use these numbers. The settings are stored in

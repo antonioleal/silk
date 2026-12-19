@@ -42,8 +42,8 @@ installed packages use a package's shared libraries (this covers Slackware's own
 packages, which declare no dependencies), and Silk warns before removing a
 package whose libraries are in use.
 
-The tools that are used, their order and their colours are set in
-*File > Preferences*.
+The tools that are used, their order and their colours, the log font size and
+dark mode are set in *File > Preferences*.
 
 **Some screenshots**
 
