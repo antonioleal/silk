@@ -258,7 +258,8 @@ it, e.g. from the Search tab or the dependency tree;</li>
 <p>Plugins and modules (files outside the program and library directories) only fail
 when they are used, and bundled programs in <tt>/opt</tt> often have some for optional
 features; they are hidden unless <b>Show plugins and modules</b> is ticked. Click a column heading
-to sort by it; click it again to reverse the order.</p>
+to sort by it; click it again to reverse the order. Click a package (or select it and press
+Enter) to open its information. The window does not block the main window.</p>
 <p>After every install, upgrade or removal Silk runs this check by itself and warns in
 the log about programs and libraries that need a missing library. The same scan tells
 which installed packages use each package's libraries and which packages each one's

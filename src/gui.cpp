@@ -883,6 +883,9 @@ public:
     void OpenPackageInfo(const std::string& name, const PkgRow* row, PkgInfoSourcePtr source,
                          PkgInfoDialog* from, const wxString& tab = wxString(), const wxRect& where = wxRect());
     std::vector<wxWeakRef<PkgInfoDialog>> m_infoWindows;   // the ones open (null once closed)
+    // File > Missing libraries: opens the window (not modal), or raises it.
+    void ShowMissingLibs();
+    wxWeakRef<wxDialog> m_libsWindow;   // null when not open
 
 private:
     // ---- configuration
@@ -1813,14 +1816,11 @@ std::function<void()> MakeSortable(wxListCtrl* list) {
 // Package information: opens another package, named, from one of its lists.
 using OpenPackageFn = std::function<void(const std::string& name)>;
 
-// Makes the rows of list open the package named in their first column when
-// it is installed: on a mouse click, Enter or a double-click. Moving
-// through the list with the arrow keys does not open anything.
-void LinkPackages(wxListCtrl* list, const silk::InstalledMap& installed, OpenPackageFn open) {
-    auto go = [list, &installed, open](long item) {
-        if (item < 0) return;
-        std::string name = S(list->GetItemText(item, 0));
-        if (installed.count(name)) open(name);   // others have no information to show
+// Calls activate with a row of list on a mouse click on it, Enter or a
+// double-click. Moving through the list with the arrow keys does not.
+void LinkRows(wxListCtrl* list, std::function<void(long item)> activate) {
+    auto go = [activate](long item) {
+        if (item >= 0) activate(item);
     };
     // A press of the button on the rows comes first and is noted; the
     // selection it makes then opens the package. Selections made with the
@@ -1854,6 +1854,15 @@ void LinkPackages(wxListCtrl* list, const silk::InstalledMap& installed, OpenPac
         go(e.GetIndex());
     });
     list->Bind(wxEVT_LIST_ITEM_ACTIVATED, [go](wxListEvent& e) { go(e.GetIndex()); });
+}
+
+// Makes the rows of list open the package named in their first column when
+// it is installed (see LinkRows).
+void LinkPackages(wxListCtrl* list, const silk::InstalledMap& installed, OpenPackageFn open) {
+    LinkRows(list, [list, &installed, open](long item) {
+        std::string name = S(list->GetItemText(item, 0));
+        if (installed.count(name)) open(name);   // others have no information to show
+    });
 }
 
 // "Needed by" tab of the package information dialog: the packages that need
@@ -2731,7 +2740,8 @@ private:
 // programs often need things that are optional) are hidden unless asked for.
 class MissingLibsDialog : public wxDialog {
 public:
-    explicit MissingLibsDialog(wxWindow* parent)
+    // open is called with the name of a package clicked in the list.
+    MissingLibsDialog(wxWindow* parent, OpenPackageFn open)
         : wxDialog(parent, wxID_ANY, "Missing libraries", wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_target(std::make_shared<AsyncTarget>(this)) {
@@ -2750,6 +2760,11 @@ public:
         m_list->AppendColumn("Needs", wxLIST_FORMAT_LEFT, FromDIP(130));
         m_list->AppendColumn("What to do", wxLIST_FORMAT_LEFT, FromDIP(440));
         m_resort = MakeSortable(m_list);   // click a heading
+        LinkRows(m_list, [this, open](long item) {   // click a package: its information
+            silk::PkgId p;
+            if (!silk::splitPackage(S(m_list->GetItemText(item, 0)), p)) return;
+            CallAfter([open, name = p.name] { open(name); });   // after the click is handled
+        });
         s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
         m_plugins = new wxCheckBox(this, wxID_ANY, "Show plugins and modules");
         s->Add(m_plugins, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
@@ -2768,7 +2783,10 @@ public:
 
         m_plugins->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { Fill(); });
         m_again->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Start(); });
-        close->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { EndModal(wxID_CLOSE); });
+        // Not modal (package information windows opened from it can be used):
+        // Close, Escape and the title bar's close destroy it
+        close->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Destroy(); });
+        Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent&) { Destroy(); });
         SetEscapeId(wxID_CLOSE);
         Start();
     }
@@ -2826,6 +2844,20 @@ private:
     wxStaticText* m_info = nullptr;
     wxButton* m_again = nullptr;
 };
+
+void SilkFrame::ShowMissingLibs() {
+    if (m_libsWindow) {
+        m_libsWindow->Raise();
+        return;
+    }
+    auto* dlg = new MissingLibsDialog(this, [this](const std::string& name) {
+        PkgRow r;
+        r.name = name;
+        ShowPackageInfo(r);
+    });
+    m_libsWindow = dlg;
+    dlg->Show();
+}
 
 bool SilkFrame::ToolEnabled(ToolId id) const {
     for (const auto& t : m_tools)
@@ -2966,10 +2998,7 @@ SilkFrame::SilkFrame()
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { ReviewNewConfigs(); }, ID_NEWCONFIGS);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { CleanCaches(); }, ID_CLEANCACHES);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { EditToolConfig(); }, ID_TOOLCONFIG);
-    Bind(wxEVT_MENU, [this](wxCommandEvent&) {
-        MissingLibsDialog dlg(this);
-        dlg.ShowModal();
-    }, ID_LIBCHECK);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { ShowMissingLibs(); }, ID_LIBCHECK);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { ShowHelp(); }, wxID_HELP);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { Close(); }, wxID_EXIT);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) {
@@ -3953,6 +3982,13 @@ void SilkFrame::OnPreferences() {
             }
         m_infoWindows.clear();
         for (const auto& r : reopen) OpenPackageInfo(r.name, nullptr, r.source, nullptr, r.tab, r.where);
+        if (m_libsWindow) {   // and the missing libraries (it checks again)
+            wxRect where = m_libsWindow->GetRect();
+            m_libsWindow->Destroy();
+            m_libsWindow = nullptr;
+            ShowMissingLibs();
+            if (m_libsWindow) m_libsWindow->SetSize(where);
+        }
     }
     RestyleLog();   // dark mode or the tool colours may have changed
     {
