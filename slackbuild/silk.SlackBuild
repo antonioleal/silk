@@ -26,11 +26,11 @@
 # parent directory); nothing is downloaded. The version comes from
 # CMakeLists.txt.
 
-cd $(dirname $0) ; CWD=$(pwd)
-SRCDIR=$(cd $CWD/.. && pwd)
+cd "$(dirname "$0")" ; CWD=$(pwd)
+SRCDIR=$(cd "$CWD/.." && pwd)
 
 PRGNAM=silk
-VERSION=${VERSION:-$(sed -n 's/^project(silk VERSION \([^ ]*\) .*/\1/p' $SRCDIR/CMakeLists.txt)}
+VERSION=${VERSION:-$(sed -n 's/^project(silk VERSION \([^ ]*\) .*/\1/p' "$SRCDIR/CMakeLists.txt")}
 BUILD=${BUILD:-1}
 TAG=${TAG:-_SBo}
 PKGTYPE=${PKGTYPE:-tgz}
@@ -70,7 +70,7 @@ cd $TMP
 rm -rf $PRGNAM-$VERSION
 mkdir $PRGNAM-$VERSION
 # a copy of the source, without build directories and git data
-( cd $SRCDIR && tar cf - --exclude=./build --exclude='./build-*' --exclude=./.git . ) | tar xf - --no-same-owner -C $PRGNAM-$VERSION
+( cd "$SRCDIR" && tar cf - --exclude=./build --exclude='./build-*' --exclude=./.git . ) | tar xf - --no-same-owner -C $PRGNAM-$VERSION
 cd $PRGNAM-$VERSION
 chown -R root:root .
 find -L . \
@@ -96,11 +96,11 @@ find $PKG -print0 | xargs -0 file | grep -e "executable" -e "shared object" | gr
 
 mkdir -p $PKG/usr/doc/$PRGNAM-$VERSION
 cp -a README.md $PKG/usr/doc/$PRGNAM-$VERSION
-cat $CWD/$PRGNAM.SlackBuild > $PKG/usr/doc/$PRGNAM-$VERSION/$PRGNAM.SlackBuild
+cat "$CWD/$PRGNAM.SlackBuild" > $PKG/usr/doc/$PRGNAM-$VERSION/$PRGNAM.SlackBuild
 
 mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
-cat $CWD/doinst.sh > $PKG/install/doinst.sh
+cat "$CWD/slack-desc" > $PKG/install/slack-desc
+cat "$CWD/doinst.sh" > $PKG/install/doinst.sh
 
 cd $PKG
 /sbin/makepkg -l y -c n $OUTPUT/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.$PKGTYPE
