@@ -102,6 +102,7 @@ information (see <i>Package information</i>); this works in every list of packag
 <tr><td><b>Select all / Select none</b></td><td>tick or untick every row shown</td></tr>
 <tr><td><b>Ctrl + A</b></td><td>tick every row shown, as <b>Select all</b> does, and highlight
 them (Space then unticks them all)</td></tr>
+<tr><td><b>Ctrl + Shift + A</b></td><td>untick every row shown, as <b>Select none</b> does</td></tr>
 </table>
 <p>Only the rows you can see are acted on: a ticked package hidden by a filter is not
 installed or removed.</p>

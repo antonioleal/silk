@@ -274,10 +274,15 @@ public:
             ToggleSelected();
         });
         // Ctrl + A: tick every row shown (as the Select all button does) and
-        // highlight them, so that Space then unticks them all.
+        // highlight them, so that Space then unticks them all. Ctrl + Shift + A:
+        // untick every row shown (as Select none does).
         Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent& e) {
-            if (e.GetKeyCode() != 'A' || !e.ControlDown() || e.ShiftDown() || e.AltDown()) {
+            if (e.GetKeyCode() != 'A' || !e.ControlDown() || e.AltDown()) {
                 e.Skip();
+                return;
+            }
+            if (e.ShiftDown()) {
+                CheckAll(false);
                 return;
             }
             CheckAll(true);
