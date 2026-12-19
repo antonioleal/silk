@@ -3287,14 +3287,12 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
             auto it = index.find(r.name);
             if (it != index.end()) r.description = it->second.description;
         }
-        if (r.tool == ToolId::Slackpkg && (r.description.empty() || r.description.rfind("repository: ", 0) == 0)) {
+        if (r.tool == ToolId::Slackpkg && r.description.empty()) {
             auto it = m_slackDescriptions.find(r.name);   // slackpkg's search gives none
-            if (it != m_slackDescriptions.end() && !it->second.empty()) {
-                // in the form of the other tools: "name (description)"
-                std::string d = r.name + " (" + it->second + ")";
-                r.description = r.description.empty() ? d : d + ", " + r.description;
-            }
+            if (it != m_slackDescriptions.end()) r.description = it->second;
         }
+        // as the Slackware tab: the description without the name in front
+        r.description = silk::descriptionText(r.description);
     };
     m_search->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
     auto* apply = new wxButton(p, wxID_ANY, "Install selected");

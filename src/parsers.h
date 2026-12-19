@@ -93,6 +93,11 @@ struct DistroPkg {
 // text: one DistroPkg per package, a patches/ build replacing the original.
 std::vector<DistroPkg> parsePackagesTxt(const std::vector<std::string>& lines);
 
+// A short description without the name in front, as the Slackware tab shows
+// it: "tigervnc (VNC server and client)" -> "VNC server and client". Text
+// that is not "name (description)" is kept as it is.
+std::string descriptionText(const std::string& d);
+
 // The release on this system: slackpkg's PACKAGES.TXT, or else slapt-get's
 // package_data; empty when neither has been downloaded.
 std::vector<DistroPkg> readDistribution();

@@ -211,6 +211,15 @@ int main(int argc, char** argv) {
         CHECK(r[0].name == "openssl" && r[0].installed == "1.1.1w-x86_64-1_slack15.0");
         CHECK(r[0].available == "1.1.1zb-x86_64-1_slack15.0");
         CHECK(r[1].name == "bash" && r[1].op == "upgrade");
+        // with slackpkg+: the repository is not put in the description
+        Lines plus = {"[ Repository               ] [ Package                                  ]",
+                      "  patches                      zstd-1.6.0-x86_64-1_slack15.0.txz         ",
+                      "  extra                        tigervnc-1.16.2-x86_64-5_slack15.0.txz    ",
+                      "Total package(s): 2"};
+        auto u = parseSlackpkgList(plus, inst, "upgrade");
+        auto n = parseSlackpkgList(plus, inst, "install");
+        CHECK(u.size() == 2 && u[0].name == "zstd" && u[0].description.empty());
+        CHECK(n.size() == 2 && n[1].name == "tigervnc" && n[1].description == "new package");
     }
     {   // slackpkg search
         Lines out = {"The list below shows all packages with name matching \"ssl\".", "",
@@ -238,10 +247,10 @@ int main(int argc, char** argv) {
         auto r = parseSlackpkgSearch(out);
         CHECK(r.size() == 4);
         CHECK(r[0].name == "zstd" && r[0].op == "upgrade" && r[0].installed == "1.5.2-x86_64-1" &&
-              r[0].available == "1.6.0-x86_64-1_slack15.0" && r[0].description == "repository: patches");
+              r[0].available == "1.6.0-x86_64-1_slack15.0" && r[0].description.empty());
         CHECK(r[1].name == "libressl" && r[1].op == "install" && r[1].installed.empty());
         CHECK(r[2].name == "openssl" && r[2].installed == "1.1.1zh-x86_64-1_slack15.0" &&
-              r[2].description == "repository: patches");
+              r[2].description.empty());   // no repository in the description
         CHECK(r[3].name == "bash" && r[3].installed == "5.1.016-x86_64-1");
     }
     {   // real capture: slapt-get lists the original 15.0 build and the patched one
@@ -597,6 +606,13 @@ int main(int argc, char** argv) {
                                           "REQUIRES=\"libass lua %README%\"", "MAINTAINER=\"x\""});
         CHECK(info.version == "3.0.24" && info.deps.size() == 2 && info.readme);
 
+        // descriptions without the name in front, as the Slackware tab shows them
+        CHECK(descriptionText("tigervnc (VNC server and client)") == "VNC server and client");
+        CHECK(descriptionText("perl-Foo (a (nested) one)") == "a (nested) one");
+        CHECK(descriptionText("Blu-Ray Disc playback library") == "Blu-Ray Disc playback library");
+        CHECK(descriptionText("two words (x)") == "two words (x)");
+        CHECK(descriptionText("a: b") == "a: b");
+        CHECK(descriptionText("") == "");
         // categories and descriptions from both data files
         auto idx = parseSlackBuildsTxt({"SLACKBUILD NAME: 3D-ICE", "SLACKBUILD LOCATION: ./academic/3D-ICE",
                                         "SLACKBUILD SHORT DESCRIPTION: 3D-ICE (thermal simulator)",

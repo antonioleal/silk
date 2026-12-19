@@ -258,6 +258,14 @@ std::vector<DistroPkg> parsePackagesTxt(const std::vector<std::string>& lines) {
     return out;
 }
 
+std::string descriptionText(const std::string& d) {
+    size_t open = d.find(" ("), close = d.rfind(')');
+    if (open == std::string::npos || open == 0 || close != d.size() - 1 || close < open + 2 ||
+        d.find_first_of(" \t") < open)   // one word, the name, before the parenthesis
+        return d;
+    return trim(d.substr(open + 2, close - open - 2));
+}
+
 std::vector<DistroPkg> readDistribution() {
     auto v = parsePackagesTxt(readLines("/var/lib/slackpkg/PACKAGES.TXT"));
     if (!v.empty()) return v;
@@ -554,8 +562,7 @@ std::vector<PkgRow> parseSlackpkgList(const Lines& out, const InstalledMap& inst
         r.id = r.name = p.name;
         r.available = versionOf(id);
         r.installed = installedVersion(inst, p.name);
-        if (op == "install") r.description = "new package";
-        if (!repo.empty()) r.description += (r.description.empty() ? "" : ", ") + std::string("repository: ") + repo;
+        if (op == "install") r.description = "new package";   // the slackpkg+ repository is left out
         r.op = op;
         rows.push_back(r);
     }
@@ -637,7 +644,7 @@ std::vector<PkgRow> parseSlackpkgSearch(const Lines& out) {
             else pendingArrow = true;
         }
         // slackpkg gives no description: the window takes it from the package list
-        if (!repo.empty()) r.description = "repository: " + repo;
+        // (the slackpkg+ repository is left out)
         rows.push_back(r);
     }
     return rows;
