@@ -1721,6 +1721,24 @@ private:
     std::vector<size_t> m_shown;
 };
 
+// Package information: opens another package, named, from one of its lists.
+using OpenPackageFn = std::function<void(const std::string& name)>;
+
+// Makes the rows of list open the package named in their first column when
+// it is installed: on a mouse click, Enter or a double-click. Moving
+// through the list with the arrow keys does not open anything.
+void LinkPackages(wxListCtrl* list, const silk::InstalledMap& installed, OpenPackageFn open) {
+    auto go = [list, &installed, open](long item) {
+        if (item < 0) return;
+        std::string name = S(list->GetItemText(item, 0));
+        if (installed.count(name)) open(name);   // others have no information to show
+    };
+    list->Bind(wxEVT_LIST_ITEM_SELECTED, [go](wxListEvent& e) {
+        if (wxGetMouseState().LeftIsDown()) go(e.GetIndex());   // a click, not the keyboard
+    });
+    list->Bind(wxEVT_LIST_ITEM_ACTIVATED, [go](wxListEvent& e) { go(e.GetIndex()); });
+}
+
 // "Needed by" tab of the package information dialog: the packages that need
 // a given package. Two sources: the declared dependencies of SlackBuilds and
 // slapt-get packages ("reverse dependencies", directly or through others),
@@ -1731,7 +1749,7 @@ private:
 class RevDepsPanel : public wxPanel {
 public:
     RevDepsPanel(wxWindow* parent, const std::string& target, const silk::InstalledMap& installed,
-                 const silk::ReverseIndex& index, const silk::LibIndex& libs)
+                 const silk::ReverseIndex& index, const silk::LibIndex& libs, OpenPackageFn open)
         : wxPanel(parent), m_target(target), m_installed(installed), m_index(index) {
         // the shared-library users, one entry per package
         auto id = installed.find(target);
@@ -1758,12 +1776,13 @@ public:
         m_list->AppendColumn("Needs it", wxLIST_FORMAT_LEFT, FromDIP(190));
         m_list->AppendColumn("Installed", wxLIST_FORMAT_LEFT, FromDIP(170));
         m_list->AppendColumn("Source", wxLIST_FORMAT_LEFT, FromDIP(110));
+        LinkPackages(m_list, installed, open);
         s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
         auto* note = new wxStaticText(this, wxID_ANY,
                                       "\"shared library\": installed packages whose programs or libraries use this "
                                       "package's shared libraries (found from the programs themselves, so Slackware's "
                                       "own packages are covered too). The others are declared by SlackBuilds and "
-                                      "third-party packages.");
+                                      "third-party packages. Click an installed package to see its information.");
         note->Wrap(FromDIP(640));
         note->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
         s->Add(note, 0, wxALL, FromDIP(6));
@@ -1858,7 +1877,7 @@ private:
 class NeedsPanel : public wxPanel {
 public:
     NeedsPanel(wxWindow* parent, const std::string& name, const std::string& id, const silk::InstalledMap& installed,
-               const silk::ReverseIndex& index, const silk::LibIndex& libs)
+               const silk::ReverseIndex& index, const silk::LibIndex& libs, OpenPackageFn open)
         : wxPanel(parent) {
         auto* s = new wxBoxSizer(wxVERTICAL);
         auto heading = [&](const wxString& text) {
@@ -1871,6 +1890,7 @@ public:
                                      wxLC_REPORT | wxLC_HRULES | wxLC_SINGLE_SEL);
             for (const auto& c : cols) l->AppendColumn(c.first, wxLIST_FORMAT_LEFT, FromDIP(c.second));
             l->SetMinSize(FromDIP(wxSize(-1, 80)));   // not its contents': the two lists share the height
+            LinkPackages(l, installed, open);
             s->Add(l, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(6));
             return l;
         };
@@ -1948,7 +1968,7 @@ public:
                                       "Declared: what its SlackBuild (REQUIRES) or slapt-get package says it needs; "
                                       "slapt-get's alternatives (a | b) are all listed. Shared libraries: found "
                                       "from its programs and libraries themselves, so Slackware's own packages are "
-                                      "covered too.");
+                                      "covered too. Click an installed package to see its information.");
         note->Wrap(FromDIP(640));
         note->SetForegroundColour(grey);
         s->Add(note, 0, wxALL, FromDIP(6));
@@ -1968,7 +1988,8 @@ private:
 class PkgInfoDialog : public wxDialog {
 public:
     PkgInfoDialog(wxWindow* parent, silk::PkgInfo info, const wxString& origin, const wxString& series,
-                  const silk::InstalledMap& installed, const silk::LibIndex& libs)
+                  const silk::InstalledMap& installed, const silk::ReverseIndex& index, const silk::LibIndex& libs,
+                  bool canGoBack)
         : wxDialog(parent, wxID_ANY, "Package information - " + U(info.name), wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_info(std::move(info)) {
@@ -2068,51 +2089,107 @@ public:
             book->AddPage(hist, wxString::Format("History (%zu)", i.history.size()));
         }
 
-        // Packages that need this one, and what it needs (one index for both)
-        {
-            wxBusyCursor busy;
-            m_index = silk::readReverseIndex();
-        }
-        auto* needed = new RevDepsPanel(book, i.name, installed, m_index, libs);
+        // Packages that need this one, and what it needs; a click on one opens it
+        OpenPackageFn open = [this](const std::string& name) {
+            m_open = name;
+            CallAfter([this] { EndModal(wxID_OPEN); });   // not from inside the list's event
+        };
+        auto* needed = new RevDepsPanel(book, i.name, installed, index, libs, open);
         book->AddPage(needed, wxString::Format("Needed by (%zu)", needed->InstalledUsers()));
         auto inst = installed.find(i.name);
-        auto* needs = new NeedsPanel(book, i.name, inst == installed.end() ? "" : inst->second, installed, m_index,
-                                     libs);
+        auto* needs = new NeedsPanel(book, i.name, inst == installed.end() ? "" : inst->second, installed, index,
+                                     libs, open);
         book->AddPage(needs, wxString::Format("Needs (%zu)", needs->Packages()));
+        m_book = book;
 
         s->Add(book, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
-        s->Add(CreateStdDialogButtonSizer(wxCLOSE), 0, wxEXPAND | wxALL, FromDIP(12));
+        auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+        if (canGoBack) {
+            auto* back = new wxButton(this, wxID_BACKWARD, "Back");
+            back->SetToolTip("The package shown before this one");
+            buttons->Add(back, 0, wxALIGN_CENTER_VERTICAL);
+            Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { EndModal(wxID_BACKWARD); }, wxID_BACKWARD);
+        }
+        buttons->AddStretchSpacer();
+        buttons->Add(CreateStdDialogButtonSizer(wxCLOSE), 0);
+        s->Add(buttons, 0, wxEXPAND | wxALL, FromDIP(12));
         SetSizer(s);
         SetSize(FromDIP(wxSize(760, 640)));
         CentreOnParent();
         Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { EndModal(wxID_CLOSE); }, wxID_CLOSE);
     }
 
+    // After ShowModal() returned wxID_OPEN: the package to show next.
+    const std::string& PackageToOpen() const { return m_open; }
+    // The tab shown, by its name without the count ("Needs"), and showing
+    // the tab of that name. Packages have different tabs (not all have an
+    // install script or a history), so the number would not do.
+    wxString Tab() const {
+        int sel = m_book->GetSelection();
+        return sel < 0 ? wxString() : m_book->GetPageText(static_cast<size_t>(sel)).BeforeFirst('(').Trim();
+    }
+    void SetTab(const wxString& tab) {
+        for (size_t p = 0; p < m_book->GetPageCount(); ++p)
+            if (m_book->GetPageText(p).BeforeFirst('(').Trim() == tab) m_book->SetSelection(p);
+    }
+
 private:
     silk::PkgInfo m_info;
-    silk::ReverseIndex m_index;   // dependencies, for Needed by and Needs
+    wxNotebook* m_book = nullptr;
+    std::string m_open;   // the package clicked in Needed by or Needs
 };
 
 void SilkFrame::ShowPackageInfo(const PkgRow& row) {
-    auto it = m_installedMap.find(row.name);
-    if (it == m_installedMap.end()) {
+    if (!m_installedMap.count(row.name)) {
         wxMessageBox(U(row.name) + " is not installed.", "Package information", wxOK | wxICON_INFORMATION, this);
         return;
     }
-    silk::PkgInfo info;
-    if (!silk::readPackageInfo(it->second, info)) {
-        wxMessageBox("No information found for " + U(it->second) + ".", "Package information",
-                     wxOK | wxICON_WARNING, this);
-        return;
-    }
-    PkgRow installed = row;
-    installed.installed = silk::versionOf(it->second);
-    wxString origin = U(OriginOf(row.name, info.build));   // before info is moved
-    wxString series = U(SeriesOf(installed));
     LibIndexPtr libs = LibIndexNow();
-    wxBusyCursor busy;
-    PkgInfoDialog dlg(this, std::move(info), origin, series, m_installedMap, *libs);
-    dlg.ShowModal();
+    silk::ReverseIndex index;   // read once for every package shown from here
+    {
+        wxBusyCursor busy;
+        index = silk::readReverseIndex();
+    }
+    // A click on a package in Needed by or Needs shows that one instead, in
+    // the same place and tab; Back returns along the way.
+    std::vector<std::string> before;   // the packages shown before, for Back
+    std::string name = row.name;
+    wxString tab;   // the tab to show
+    wxRect where;
+    for (;;) {
+        auto it = m_installedMap.find(name);
+        silk::PkgInfo info;
+        if (it == m_installedMap.end() || !silk::readPackageInfo(it->second, info)) {
+            wxMessageBox("No information found for " + U(it == m_installedMap.end() ? name : it->second) + ".",
+                         "Package information", wxOK | wxICON_WARNING, this);
+            return;
+        }
+        PkgRow shown = row;
+        if (name != row.name) {   // the series is judged from the row: make one for this package
+            shown = PkgRow();
+            shown.name = name;
+        }
+        shown.installed = silk::versionOf(it->second);
+        wxString origin = U(OriginOf(name, info.build));   // before info is moved
+        wxString series = U(SeriesOf(shown));
+        auto busy = std::make_unique<wxBusyCursor>();   // while the dialog is built
+        PkgInfoDialog dlg(this, std::move(info), origin, series, m_installedMap, index, *libs, !before.empty());
+        if (where.width > 0) dlg.SetSize(where);
+        dlg.SetTab(tab);
+        busy.reset();
+        int result = dlg.ShowModal();
+        where = dlg.GetRect();
+        tab = dlg.Tab();
+        if (result == wxID_OPEN) {
+            before.push_back(name);
+            name = dlg.PackageToOpen();
+        } else if (result == wxID_BACKWARD && !before.empty()) {
+            name = before.back();
+            before.pop_back();
+        } else {
+            return;
+        }
+    }
 }
 
 void SilkFrame::RunConfigJob(const std::string& action, const std::vector<std::string>& paths, ConfigDone done) {

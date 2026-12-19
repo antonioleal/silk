@@ -153,6 +153,9 @@ libraries</i>: the installed packages that provide the libraries its programs an
 libraries use, and, first and in orange, any library nothing provides, with what would
 fix it.</li>
 </ul>
+<p>In <b>Needed by</b> and <b>Needs</b>, click an installed package (or select it and
+press Enter) to see its information in the same window, on the same tab; <b>Back</b>
+returns to the package shown before.</p>
 )"},
         {"Log and progress", R"(
 <h2>The log at the bottom</h2>
