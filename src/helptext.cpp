@@ -154,9 +154,11 @@ libraries use, and, first and in orange, any library nothing provides, with what
 fix it.</li>
 </ul>
 <p>In <b>Needed by</b> and <b>Needs</b>, click an installed package (or select it and
-press Enter) to see its information in the same window, on the same tab; <b>Back</b>
-returns to the package shown before. Click a column heading to sort by it; click it
-again to reverse the order.</p>
+press Enter) to open its information in a new window, on the same tab, a little below
+and to the right. Several windows can be open at once, and the main window can still be
+used; a package already open is brought to the front instead. <b>Close</b> or Escape
+closes one window. A window shows the packages as they were when it was opened. Click a
+column heading to sort by it; click it again to reverse the order.</p>
 )"},
         {"Log and progress", R"(
 <h2>The log at the bottom</h2>

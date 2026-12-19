@@ -34,6 +34,8 @@
 #include <wx/hyperlink.h>
 #include <wx/html/htmlwin.h>
 #include <wx/mstream.h>
+#include <wx/display.h>
+#include <wx/weakref.h>
 
 #include <algorithm>
 #include <csignal>
@@ -786,6 +788,18 @@ struct AsyncTarget {
 // background thread; done is called on the GUI thread with the result,
 // unless target was detached meanwhile.
 using LibIndexPtr = std::shared_ptr<const silk::LibIndex>;
+
+// What package information windows show besides the package itself: the
+// installed packages, the dependencies and the shared libraries, as they
+// were when the window was opened. Shared by a window and the ones opened
+// from it, and kept while any of them is open.
+struct PkgInfoSource {
+    silk::InstalledMap installed;
+    silk::ReverseIndex index;
+    LibIndexPtr libs;
+};
+using PkgInfoSourcePtr = std::shared_ptr<const PkgInfoSource>;
+class PkgInfoDialog;
 void BuildLibIndexInBackground(std::shared_ptr<AsyncTarget> target, std::function<void(LibIndexPtr)> done) {
     std::thread([target, done] {
         LibIndexPtr index = std::make_shared<silk::LibIndex>(silk::buildLibIndex());
@@ -858,8 +872,17 @@ public:
     void ShowHelp();
     // True when the tool is enabled in the Preferences (installed or not).
     bool ToolEnabled(ToolId id) const;
-    // Opens the package information dialog for an installed package.
+    // Opens the package information window for an installed package (or
+    // raises the one already open). Several can be open at once, and they do
+    // not block the main window.
     void ShowPackageInfo(const PkgRow& row);
+    // Opens the window for the package name, with the data in source. With
+    // from (the window where the package was clicked), the new one is placed
+    // a little below and right of it, the same size and on the same tab;
+    // without it, centred on the main window, on tab (if given).
+    void OpenPackageInfo(const std::string& name, const PkgRow* row, PkgInfoSourcePtr source,
+                         PkgInfoDialog* from, const wxString& tab = wxString(), const wxRect& where = wxRect());
+    std::vector<wxWeakRef<PkgInfoDialog>> m_infoWindows;   // the ones open (null once closed)
 
 private:
     // ---- configuration
@@ -1799,8 +1822,36 @@ void LinkPackages(wxListCtrl* list, const silk::InstalledMap& installed, OpenPac
         std::string name = S(list->GetItemText(item, 0));
         if (installed.count(name)) open(name);   // others have no information to show
     };
-    list->Bind(wxEVT_LIST_ITEM_SELECTED, [go](wxListEvent& e) {
-        if (wxGetMouseState().LeftIsDown()) go(e.GetIndex());   // a click, not the keyboard
+    // A press of the button on the rows comes first and is noted; the
+    // selection it makes then opens the package. Selections made with the
+    // keyboard are not noted. Clicking the row that is already selected
+    // changes nothing, so the release opens that one.
+    struct Click {
+        bool pressed = false;
+        long selected = -1;   // the selected row when the button was pressed
+    };
+    auto click = std::make_shared<Click>();
+    for (wxWindow* child : list->GetChildren()) {   // the rows' window and the header
+        child->Bind(wxEVT_LEFT_DOWN, [list, click](wxMouseEvent& e) {
+            click->pressed = true;
+            click->selected = list->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
+            e.Skip();
+        });
+        child->Bind(wxEVT_LEFT_UP, [list, child, click, go](wxMouseEvent& e) {
+            e.Skip();
+            if (!click->pressed) return;
+            click->pressed = false;
+            long sel = click->selected;
+            if (sel < 0 || list->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED) != sel) return;
+            wxRect r;   // in the list's coordinates, below the header
+            if (list->GetItemRect(sel, r) && r.Contains(list->ScreenToClient(child->ClientToScreen(e.GetPosition()))))
+                go(sel);
+        });
+    }
+    list->Bind(wxEVT_LIST_ITEM_SELECTED, [click, go](wxListEvent& e) {
+        if (!click->pressed) return;   // the keyboard
+        click->pressed = false;
+        go(e.GetIndex());
     });
     list->Bind(wxEVT_LIST_ITEM_ACTIVATED, [go](wxListEvent& e) { go(e.GetIndex()); });
 }
@@ -2057,12 +2108,15 @@ private:
 // needs.
 class PkgInfoDialog : public wxDialog {
 public:
+    // open is called with a package clicked in Needed by or Needs.
     PkgInfoDialog(wxWindow* parent, silk::PkgInfo info, const wxString& origin, const wxString& series,
-                  const silk::InstalledMap& installed, const silk::ReverseIndex& index, const silk::LibIndex& libs,
-                  bool canGoBack)
+                  PkgInfoSourcePtr source, std::function<void(const std::string&, PkgInfoDialog*)> open)
         : wxDialog(parent, wxID_ANY, "Package information - " + U(info.name), wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-          m_info(std::move(info)) {
+          m_info(std::move(info)), m_source(std::move(source)) {
+        const silk::InstalledMap& installed = m_source->installed;
+        const silk::ReverseIndex& index = m_source->index;
+        const silk::LibIndex& libs = *m_source->libs;
         const silk::PkgInfo& i = m_info;
         auto* s = new wxBoxSizer(wxVERTICAL);
 
@@ -2159,38 +2213,35 @@ public:
             book->AddPage(hist, wxString::Format("History (%zu)", i.history.size()));
         }
 
-        // Packages that need this one, and what it needs; a click on one opens it
-        OpenPackageFn open = [this](const std::string& name) {
-            m_open = name;
-            CallAfter([this] { EndModal(wxID_OPEN); });   // not from inside the list's event
+        // Packages that need this one, and what it needs; a click on one opens
+        // it in a new window (after the click has been handled)
+        OpenPackageFn openOne = [this, open](const std::string& name) {
+            wxWeakRef<PkgInfoDialog> self(this);
+            CallAfter([self, open, name] {
+                if (self) open(name, self.get());
+            });
         };
-        auto* needed = new RevDepsPanel(book, i.name, installed, index, libs, open);
+        auto* needed = new RevDepsPanel(book, i.name, installed, index, libs, openOne);
         book->AddPage(needed, wxString::Format("Needed by (%zu)", needed->InstalledUsers()));
         auto inst = installed.find(i.name);
         auto* needs = new NeedsPanel(book, i.name, inst == installed.end() ? "" : inst->second, installed, index,
-                                     libs, open);
+                                     libs, openOne);
         book->AddPage(needs, wxString::Format("Needs (%zu)", needs->Packages()));
         m_book = book;
 
         s->Add(book, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
-        auto* buttons = new wxBoxSizer(wxHORIZONTAL);
-        if (canGoBack) {
-            auto* back = new wxButton(this, wxID_BACKWARD, "Back");
-            back->SetToolTip("The package shown before this one");
-            buttons->Add(back, 0, wxALIGN_CENTER_VERTICAL);
-            Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { EndModal(wxID_BACKWARD); }, wxID_BACKWARD);
-        }
-        buttons->AddStretchSpacer();
-        buttons->Add(CreateStdDialogButtonSizer(wxCLOSE), 0);
-        s->Add(buttons, 0, wxEXPAND | wxALL, FromDIP(12));
+        s->Add(CreateStdDialogButtonSizer(wxCLOSE), 0, wxEXPAND | wxALL, FromDIP(12));
         SetSizer(s);
         SetSize(FromDIP(wxSize(760, 640)));
         CentreOnParent();
-        Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { EndModal(wxID_CLOSE); }, wxID_CLOSE);
+        // Not modal: Close, Escape and the title bar's close destroy it
+        SetEscapeId(wxID_CLOSE);
+        Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Destroy(); }, wxID_CLOSE);
+        Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent&) { Destroy(); });
     }
 
-    // After ShowModal() returned wxID_OPEN: the package to show next.
-    const std::string& PackageToOpen() const { return m_open; }
+    const std::string& Package() const { return m_info.name; }
+    const PkgInfoSourcePtr& Source() const { return m_source; }
     // The tab shown, by its name without the count ("Needs"), and showing
     // the tab of that name. Packages have different tabs (not all have an
     // install script or a history), so the number would not do.
@@ -2205,8 +2256,8 @@ public:
 
 private:
     silk::PkgInfo m_info;
+    PkgInfoSourcePtr m_source;   // what the tabs show, kept while the window is open
     wxNotebook* m_book = nullptr;
-    std::string m_open;   // the package clicked in Needed by or Needs
 };
 
 void SilkFrame::ShowPackageInfo(const PkgRow& row) {
@@ -2214,52 +2265,83 @@ void SilkFrame::ShowPackageInfo(const PkgRow& row) {
         wxMessageBox(U(row.name) + " is not installed.", "Package information", wxOK | wxICON_INFORMATION, this);
         return;
     }
-    LibIndexPtr libs = LibIndexNow();
-    silk::ReverseIndex index;   // read once for every package shown from here
+    for (const auto& w : m_infoWindows)   // already open: bring it forward
+        if (w && w->Package() == row.name) {
+            w->Raise();
+            w->SetFocus();
+            return;
+        }
+    auto source = std::make_shared<PkgInfoSource>();
     {
         wxBusyCursor busy;
-        index = silk::readReverseIndex();
+        source->installed = m_installedMap;
+        source->index = silk::readReverseIndex();
     }
-    // A click on a package in Needed by or Needs shows that one instead, in
-    // the same place and tab; Back returns along the way.
-    std::vector<std::string> before;   // the packages shown before, for Back
-    std::string name = row.name;
-    wxString tab;   // the tab to show
-    wxRect where;
-    for (;;) {
-        auto it = m_installedMap.find(name);
-        silk::PkgInfo info;
-        if (it == m_installedMap.end() || !silk::readPackageInfo(it->second, info)) {
-            wxMessageBox("No information found for " + U(it == m_installedMap.end() ? name : it->second) + ".",
-                         "Package information", wxOK | wxICON_WARNING, this);
+    source->libs = LibIndexNow();
+    OpenPackageInfo(row.name, &row, source, nullptr);
+}
+
+void SilkFrame::OpenPackageInfo(const std::string& name, const PkgRow* row, PkgInfoSourcePtr source,
+                                PkgInfoDialog* from, const wxString& tab, const wxRect& where) {
+    m_infoWindows.erase(std::remove_if(m_infoWindows.begin(), m_infoWindows.end(),
+                                       [](const wxWeakRef<PkgInfoDialog>& w) { return !w; }),
+                        m_infoWindows.end());
+    for (const auto& w : m_infoWindows)   // already open: bring it forward
+        if (w && w->Package() == name) {
+            w->Raise();
+            w->SetFocus();
             return;
         }
-        PkgRow shown = row;
-        if (name != row.name) {   // the series is judged from the row: make one for this package
-            shown = PkgRow();
-            shown.name = name;
-        }
-        shown.installed = silk::versionOf(it->second);
-        wxString origin = U(OriginOf(name, info.build));   // before info is moved
-        wxString series = U(SeriesOf(shown));
-        auto busy = std::make_unique<wxBusyCursor>();   // while the dialog is built
-        PkgInfoDialog dlg(this, std::move(info), origin, series, m_installedMap, index, *libs, !before.empty());
-        if (where.width > 0) dlg.SetSize(where);
-        dlg.SetTab(tab);
-        busy.reset();
-        int result = dlg.ShowModal();
-        where = dlg.GetRect();
-        tab = dlg.Tab();
-        if (result == wxID_OPEN) {
-            before.push_back(name);
-            name = dlg.PackageToOpen();
-        } else if (result == wxID_BACKWARD && !before.empty()) {
-            name = before.back();
-            before.pop_back();
-        } else {
-            return;
-        }
+    auto it = source->installed.find(name);
+    silk::PkgInfo info;
+    if (it == source->installed.end() || !silk::readPackageInfo(it->second, info)) {
+        wxMessageBox("No information found for " + U(it == source->installed.end() ? name : it->second) +
+                         ". It may have been removed.",
+                     "Package information", wxOK | wxICON_WARNING, from ? static_cast<wxWindow*>(from) : this);
+        return;
     }
+    PkgRow shown;   // the series is judged from the row: the one clicked, or one made for the package
+    if (row && row->name == name) shown = *row;
+    shown.name = name;
+    shown.installed = silk::versionOf(it->second);
+    wxString origin = U(OriginOf(name, info.build));   // before info is moved
+    wxString series = U(SeriesOf(shown));
+    wxBusyCursor busy;
+    auto* dlg = new PkgInfoDialog(
+        this, std::move(info), origin, series, source,
+        [this, source](const std::string& next, PkgInfoDialog* clickedIn) {
+            OpenPackageInfo(next, nullptr, source, clickedIn);
+        });
+    if (from) {   // the size and tab of the window it was opened from
+        dlg->SetSize(from->GetRect());
+        dlg->SetTab(from->Tab());
+    } else {
+        if (where.width > 0) dlg->SetSize(where);
+        if (!tab.empty()) dlg->SetTab(tab);
+    }
+    // A new window does not cover another exactly: below and right of the
+    // one it was opened from, and further while that place is taken
+    // (starting again at the top left of the screen at its edge).
+    if (where.width == 0) {
+        wxRect r = dlg->GetRect();
+        int d = wxDisplay::GetFromWindow(from ? static_cast<wxWindow*>(from) : this);
+        wxRect area = wxDisplay(d == wxNOT_FOUND ? 0u : static_cast<unsigned>(d)).GetClientArea();
+        auto taken = [this](const wxPoint& p) {
+            for (const auto& w : m_infoWindows)
+                if (w && w->GetPosition() == p) return true;
+            return false;
+        };
+        bool step = from != nullptr;
+        for (int tries = 0; tries < 30 && (step || taken(r.GetPosition())); ++tries) {
+            step = false;
+            r.Offset(FromDIP(wxPoint(32, 32)));
+            if (r.GetRight() > area.GetRight()) r.x = area.x;
+            if (r.GetBottom() > area.GetBottom()) r.y = area.y;
+        }
+        dlg->SetSize(r);
+    }
+    m_infoWindows.emplace_back(dlg);
+    dlg->Show();
 }
 
 void SilkFrame::RunConfigJob(const std::string& action, const std::vector<std::string>& paths, ConfigDone done) {
@@ -3855,6 +3937,22 @@ void SilkFrame::OnPreferences() {
         ApplyDarkMode(m_darkMode);
         for (PkgList* list : {m_updates, m_search, m_installed, m_distro}) list->Recolour();
         Refresh();
+        // Package information windows: made again in the new colours, in
+        // the same place and on the same tab
+        struct Reopen {
+            std::string name;
+            PkgInfoSourcePtr source;
+            wxString tab;
+            wxRect where;
+        };
+        std::vector<Reopen> reopen;
+        for (const auto& w : m_infoWindows)
+            if (w) {
+                reopen.push_back({w->Package(), w->Source(), w->Tab(), w->GetRect()});
+                w->Destroy();
+            }
+        m_infoWindows.clear();
+        for (const auto& r : reopen) OpenPackageInfo(r.name, nullptr, r.source, nullptr, r.tab, r.where);
     }
     RestyleLog();   // dark mode or the tool colours may have changed
     {
