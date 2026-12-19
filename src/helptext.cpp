@@ -92,8 +92,8 @@ packages need what you are removing.</li>
 Shift + arrow keys or Shift + click); if they are all ticked, untick them</td></tr>
 <tr><td><b>Shift + click</b></td><td>tick (or untick) every row from the last one you
 clicked to this one</td></tr>
-<tr><td><b>Right-click a package</b></td><td>open its information (see <i>Package
-information</i>)</td></tr>
+<tr><td><b>Right-click a package</b>, or the <b>Menu</b> key (Shift + F10)</td><td>open its
+information (see <i>Package information</i>); this works in every list of packages</td></tr>
 <tr><td><b>Click a column title</b></td><td>sort by that column; click again to reverse</td></tr>
 <tr><td><b>Select all / Select none</b></td><td>tick or untick every row shown</td></tr>
 </table>
@@ -153,8 +153,8 @@ libraries</i>: the installed packages that provide the libraries its programs an
 libraries use, and, first and in orange, any library nothing provides, with what would
 fix it.</li>
 </ul>
-<p>In <b>Needed by</b> and <b>Needs</b>, click an installed package (or select it and
-press Enter) to open its information in a new window, on the same tab, a little below
+<p>In <b>Needed by</b> and <b>Needs</b>, right-click an installed package (or double-click
+it, or select it and press Enter) to open its information in a new window, on the same tab, a little below
 and to the right. Several windows can be open at once, and the main window can still be
 used; a package already open is brought to the front instead. <b>Close</b> or Escape
 closes one window. A window shows the packages as they were when it was opened. Click a
@@ -258,8 +258,8 @@ it, e.g. from the Search tab or the dependency tree;</li>
 <p>Plugins and modules (files outside the program and library directories) only fail
 when they are used, and bundled programs in <tt>/opt</tt> often have some for optional
 features; they are hidden unless <b>Show plugins and modules</b> is ticked. Click a column heading
-to sort by it; click it again to reverse the order. Click a package (or select it and press
-Enter) to open its information. The window does not block the main window.</p>
+to sort by it; click it again to reverse the order. Right-click a package (or double-click
+it, or select it and press Enter) to open its information. The window does not block the main window.</p>
 <p>After every install, upgrade or removal Silk runs this check by itself and warns in
 the log about programs and libraries that need a missing library. The same scan tells
 which installed packages use each package's libraries and which packages each one's

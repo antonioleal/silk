@@ -211,6 +211,28 @@ wxString FieldText(const PkgRow& r, Field f) {
     return {};
 }
 
+// The row a keyboard command acts on: the focused one, or else the first
+// selected one; -1 when there is none.
+long CurrentRow(wxListCtrl* list) {
+    long item = list->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_FOCUSED);
+    if (item < 0) item = list->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
+    return item;
+}
+
+// Calls open with a row of list when the keyboard's Menu key or Shift + F10
+// is pressed on the list (the context menu commands of the keyboard; a
+// right-click is the list's own event).
+void OnMenuKey(wxListCtrl* list, std::function<void(long item)> open) {
+    list->Bind(wxEVT_CONTEXT_MENU, [list, open](wxContextMenuEvent& e) {
+        if (e.GetPosition() != wxDefaultPosition) {   // the mouse: wxEVT_LIST_ITEM_RIGHT_CLICK does it
+            e.Skip();
+            return;
+        }
+        long item = CurrentRow(list);
+        if (item >= 0) open(item);
+    });
+}
+
 // A report-mode list with check boxes, sorting and filtering.
 class PkgList : public wxListCtrl {
 public:
@@ -226,6 +248,11 @@ public:
         Bind(wxEVT_LIST_ITEM_RIGHT_CLICK, [this](wxListEvent& e) {
             long item = e.GetIndex();
             if (item < 0 || !onInfo) return;
+            size_t idx = static_cast<size_t>(GetItemData(item));
+            if (idx < m_rows.size()) onInfo(m_rows[idx]);
+        });
+        OnMenuKey(this, [this](long item) {   // the keyboard's way to a right-click
+            if (!onInfo) return;
             size_t idx = static_cast<size_t>(GetItemData(item));
             if (idx < m_rows.size()) onInfo(m_rows[idx]);
         });
@@ -1816,44 +1843,16 @@ std::function<void()> MakeSortable(wxListCtrl* list) {
 // Package information: opens another package, named, from one of its lists.
 using OpenPackageFn = std::function<void(const std::string& name)>;
 
-// Calls activate with a row of list on a mouse click on it, Enter or a
-// double-click. Moving through the list with the arrow keys does not.
+// Calls activate with a row of list on a right-click on it, a double-click,
+// Enter, or the Menu key (as in the main window's lists, where a right-click
+// opens a package's information). A plain click only selects the row.
 void LinkRows(wxListCtrl* list, std::function<void(long item)> activate) {
     auto go = [activate](long item) {
         if (item >= 0) activate(item);
     };
-    // A press of the button on the rows comes first and is noted; the
-    // selection it makes then opens the package. Selections made with the
-    // keyboard are not noted. Clicking the row that is already selected
-    // changes nothing, so the release opens that one.
-    struct Click {
-        bool pressed = false;
-        long selected = -1;   // the selected row when the button was pressed
-    };
-    auto click = std::make_shared<Click>();
-    for (wxWindow* child : list->GetChildren()) {   // the rows' window and the header
-        child->Bind(wxEVT_LEFT_DOWN, [list, click](wxMouseEvent& e) {
-            click->pressed = true;
-            click->selected = list->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
-            e.Skip();
-        });
-        child->Bind(wxEVT_LEFT_UP, [list, child, click, go](wxMouseEvent& e) {
-            e.Skip();
-            if (!click->pressed) return;
-            click->pressed = false;
-            long sel = click->selected;
-            if (sel < 0 || list->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED) != sel) return;
-            wxRect r;   // in the list's coordinates, below the header
-            if (list->GetItemRect(sel, r) && r.Contains(list->ScreenToClient(child->ClientToScreen(e.GetPosition()))))
-                go(sel);
-        });
-    }
-    list->Bind(wxEVT_LIST_ITEM_SELECTED, [click, go](wxListEvent& e) {
-        if (!click->pressed) return;   // the keyboard
-        click->pressed = false;
-        go(e.GetIndex());
-    });
+    list->Bind(wxEVT_LIST_ITEM_RIGHT_CLICK, [go](wxListEvent& e) { go(e.GetIndex()); });
     list->Bind(wxEVT_LIST_ITEM_ACTIVATED, [go](wxListEvent& e) { go(e.GetIndex()); });
+    OnMenuKey(list, go);
 }
 
 // Makes the rows of list open the package named in their first column when
@@ -1909,7 +1908,8 @@ public:
                                       "\"shared library\": installed packages whose programs or libraries use this "
                                       "package's shared libraries (found from the programs themselves, so Slackware's "
                                       "own packages are covered too). The others are declared by SlackBuilds and "
-                                      "third-party packages. Click an installed package to see its information.");
+                                      "third-party packages. Right-click an installed package (or double-click it) to see its "
+                                      "information.");
         note->Wrap(FromDIP(640));
         note->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
         s->Add(note, 0, wxALL, FromDIP(6));
@@ -2098,7 +2098,7 @@ public:
                                       "Declared: what its SlackBuild (REQUIRES) or slapt-get package says it needs; "
                                       "slapt-get's alternatives (a | b) are all listed. Shared libraries: found "
                                       "from its programs and libraries themselves, so Slackware's own packages are "
-                                      "covered too. Click an installed package to see its information.");
+                                      "covered too. Right-click an installed package (or double-click it) to see its information.");
         note->Wrap(FromDIP(640));
         note->SetForegroundColour(grey);
         s->Add(note, 0, wxALL, FromDIP(6));
