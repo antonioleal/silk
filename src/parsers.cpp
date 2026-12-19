@@ -395,10 +395,7 @@ std::vector<PkgRow> parseSlaptGetSearch(const Lines& out, const InstalledMap& in
     for (auto& r : rows) {
         if (r.installed.empty()) r.op = "install";
         else if (compareFullVersions(r.available, r.installed) > 0) r.op = "upgrade";
-        else {
-            r.op = "install";
-            if (r.available == r.installed) r.description = "(installed) " + r.description;
-        }
+        else r.op = "install";   // the version columns show that it is installed
     }
     return rows;
 }
@@ -524,7 +521,8 @@ std::vector<PkgRow> parseSbopkgSearch(const Lines& out, const InstalledMap& inst
         r.id = r.name = m[2];
         r.available = m[3];
         r.installed = installedVersion(inst, r.name);
-        r.description = "category: " + m[1].str();
+        // the description is not in this output: the window takes it from the
+        // repository's index (as the category)
         r.op = r.installed.empty() ? "install" : "upgrade";
         rows.push_back(r);
     }
@@ -631,15 +629,15 @@ std::vector<PkgRow> parseSlackpkgSearch(const Lines& out) {
             r.op = "install";
         } else if (status == "installed") {
             r.installed = r.available = versionOf(stripPkgExt(first));
-            r.op = "install";
-            r.description = "up to date";
+            r.op = "install";   // the version columns show that it is up to date
         } else {
             r.installed = versionOf(stripPkgExt(first));
             r.op = "upgrade";
             if (!right.empty()) r.available = versionOf(stripPkgExt(right));
             else pendingArrow = true;
         }
-        if (!repo.empty()) r.description += (r.description.empty() ? "" : ", ") + std::string("repository: ") + repo;
+        // slackpkg gives no description: the window takes it from the package list
+        if (!repo.empty()) r.description = "repository: " + repo;
         rows.push_back(r);
     }
     return rows;

@@ -36,15 +36,21 @@ SlackBuild parseInfoFile(const std::string& name, const std::vector<std::string>
 SlackBuildRepo readSlaptSrcRepo();
 SlackBuildRepo readSbopkgRepo();
 
-// SlackBuild name -> category ("games", "system", ...) from the "SLACKBUILD
-// LOCATION:" lines of a SLACKBUILDS.TXT ("./games/0ad") or of slapt-src's
-// slackbuilds_data ("games/0ad/").
-std::map<std::string, std::string> parseSlackBuildLocations(const std::vector<std::string>& lines);
+// What the repository's index says about one SlackBuild.
+struct SlackBuildEntry {
+    std::string category;      // "games", "system", ...
+    std::string description;   // the short description: "vlc (VLC media player)"
+};
 
-// The category of every SlackBuild in sbopkg's copy of the repository
-// (its SLACKBUILDS.TXT) or slapt-src's (slackbuilds_data), sbopkg's first.
-// Kept, and read again when either file changes.
-const std::map<std::string, std::string>& slackBuildCategories();
+// SlackBuild name -> entry, from a SLACKBUILDS.TXT or slapt-src's
+// slackbuilds_data: the "SLACKBUILD LOCATION:" lines ("./games/0ad" or
+// "games/0ad/") and "SLACKBUILD SHORT DESCRIPTION:" lines.
+std::map<std::string, SlackBuildEntry> parseSlackBuildsTxt(const std::vector<std::string>& lines);
+
+// Every SlackBuild in sbopkg's copy of the repository (its SLACKBUILDS.TXT)
+// or slapt-src's (slackbuilds_data), sbopkg's first. Kept, and read again
+// when either file changes.
+const std::map<std::string, SlackBuildEntry>& slackBuildIndex();
 
 // The package a SlackBuild script makes, as "version-arch-build"
 // ("2.3.1-x86_64-1_SBo"): the version given; the arch the script sets

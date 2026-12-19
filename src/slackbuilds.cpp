@@ -116,26 +116,30 @@ std::string sbopkgRepoDir() {
 }
 } // namespace
 
-std::map<std::string, std::string> parseSlackBuildLocations(const std::vector<std::string>& lines) {
-    std::map<std::string, std::string> out;
-    std::string name;
+std::map<std::string, SlackBuildEntry> parseSlackBuildsTxt(const std::vector<std::string>& lines) {
+    std::map<std::string, SlackBuildEntry> out;
+    SlackBuildEntry* cur = nullptr;
     for (const auto& raw : lines) {
         std::string l = trim(raw);
         if (l.rfind("SLACKBUILD NAME:", 0) == 0) {
-            name = trim(l.substr(16));
-        } else if (l.rfind("SLACKBUILD LOCATION:", 0) == 0 && !name.empty()) {
+            std::string name = trim(l.substr(16));
+            cur = name.empty() ? nullptr : &out[name];
+        } else if (!cur) {
+            continue;
+        } else if (l.rfind("SLACKBUILD LOCATION:", 0) == 0) {
             std::string loc = trim(l.substr(20));
             if (loc.rfind("./", 0) == 0) loc.erase(0, 2);
             std::string cat = loc.substr(0, loc.find('/'));
-            if (!cat.empty() && cat != loc) out[name] = cat;   // a category, then the name
-            name.clear();
+            if (cat != loc) cur->category = cat;   // a category, then the name
+        } else if (l.rfind("SLACKBUILD SHORT DESCRIPTION:", 0) == 0) {
+            cur->description = trim(l.substr(29));
         }
     }
     return out;
 }
 
-const std::map<std::string, std::string>& slackBuildCategories() {
-    static std::map<std::string, std::string> cache;
+const std::map<std::string, SlackBuildEntry>& slackBuildIndex() {
+    static std::map<std::string, SlackBuildEntry> cache;
     static std::string stamp;   // the files and their times when read
     std::string builddir = "/usr/src/slapt-src";
     for (const auto& l : readLines("/etc/slapt-get/slapt-srcrc"))
@@ -149,7 +153,7 @@ const std::map<std::string, std::string>& slackBuildCategories() {
     if (now != stamp) {
         cache.clear();
         for (const auto& f : files)   // sbopkg's first: insert keeps the first one found
-            for (auto& kv : parseSlackBuildLocations(readLines(f))) cache.insert(std::move(kv));
+            for (auto& kv : parseSlackBuildsTxt(readLines(f))) cache.insert(std::move(kv));
         stamp = now;
     }
     return cache;

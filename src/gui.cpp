@@ -1099,6 +1099,9 @@ private:
 
     silk::InstalledMap m_installedMap;   // what is installed now
     silk::SeriesMap m_series;   // Slackware series of the official packages
+    // Short descriptions of the Slackware packages (from the package list of
+    // the Slackware tab), for slackpkg's search, which gives none.
+    std::map<std::string, std::string> m_slackDescriptions;
     // The series of a row, only for Slackware's own packages.
     std::string SeriesOf(const PkgRow& r) const;
     // The SlackBuilds.org category of a row ("games", "system"), only for
@@ -3279,6 +3282,19 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
             if (!full.empty()) r.available = full;
         }
         r.series = GroupOf(r);
+        if (r.description.empty() && (r.tool == ToolId::Sbopkg || r.tool == ToolId::SlaptSrc)) {
+            const auto& index = silk::slackBuildIndex();   // sbopkg's search gives none
+            auto it = index.find(r.name);
+            if (it != index.end()) r.description = it->second.description;
+        }
+        if (r.tool == ToolId::Slackpkg && (r.description.empty() || r.description.rfind("repository: ", 0) == 0)) {
+            auto it = m_slackDescriptions.find(r.name);   // slackpkg's search gives none
+            if (it != m_slackDescriptions.end() && !it->second.empty()) {
+                // in the form of the other tools: "name (description)"
+                std::string d = r.name + " (" + it->second + ")";
+                r.description = r.description.empty() ? d : d + ", " + r.description;
+            }
+        }
     };
     m_search->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
     auto* apply = new wxButton(p, wxID_ANY, "Install selected");
@@ -3477,6 +3493,7 @@ void SilkFrame::BuildDistroRows() {
         r.op = r.installed.empty() ? "install" : "upgrade";
         rows.push_back(r);
         series.insert(d.series);
+        if (!d.description.empty()) m_slackDescriptions[d.name] = d.description;
     }
     FillSeriesChoice(m_seriesChoice, "All series", series);
 
@@ -3953,9 +3970,9 @@ std::string SilkFrame::CategoryOf(const PkgRow& r) const {
             sbo = true;
     }
     if (!sbo) return "";
-    const auto& cats = silk::slackBuildCategories();
-    auto it = cats.find(r.name);   // the exact name: a package of another name is another program
-    return it == cats.end() ? "" : it->second;
+    const auto& index = silk::slackBuildIndex();
+    auto it = index.find(r.name);   // the exact name: a package of another name is another program
+    return it == index.end() ? "" : it->second.category;
 }
 
 std::string SilkFrame::GroupOf(const PkgRow& r) const {

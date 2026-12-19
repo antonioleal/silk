@@ -200,6 +200,7 @@ int main(int argc, char** argv) {
         CHECK(r.size() == 2);
         CHECK(r[0].name == "Ardour" && r[0].available == "9.10.0" && r[0].op == "upgrade");
         CHECK(r[1].name == "ardour-lv2" && r[1].op == "install");
+        CHECK(r[0].description.empty());   // filled from the repository's index by the window
     }
     {   // slackpkg upgrade-all (batch, answer n)
         Lines out = {"Looking for packages to upgrade. Please wait... DONE", "",
@@ -240,7 +241,7 @@ int main(int argc, char** argv) {
               r[0].available == "1.6.0-x86_64-1_slack15.0" && r[0].description == "repository: patches");
         CHECK(r[1].name == "libressl" && r[1].op == "install" && r[1].installed.empty());
         CHECK(r[2].name == "openssl" && r[2].installed == "1.1.1zh-x86_64-1_slack15.0" &&
-              r[2].description == "up to date, repository: patches");
+              r[2].description == "repository: patches");
         CHECK(r[3].name == "bash" && r[3].installed == "5.1.016-x86_64-1");
     }
     {   // real capture: slapt-get lists the original 15.0 build and the patched one
@@ -252,7 +253,7 @@ int main(int argc, char** argv) {
         auto r = parseSlaptGetSearch(out, i2);
         CHECK(r.size() == 2);
         CHECK(r[0].name == "brotli" && r[0].available == "1.2.1-x86_64-1_slack15.0" && r[0].op == "install");
-        CHECK(r[0].description.rfind("(installed)", 0) == 0);
+        CHECK(r[0].description == "brotli (Brotli compression format)");   // no "(installed)": see the versions
         CHECK(r[1].name == "curl" && r[1].available == "8.17.0-x86_64-1_slack15.0" && r[1].op == "upgrade");
     }
     {   // real capture: sbopkg -c with "Note:" lines and only newer-than-repo packages
@@ -596,12 +597,16 @@ int main(int argc, char** argv) {
                                           "REQUIRES=\"libass lua %README%\"", "MAINTAINER=\"x\""});
         CHECK(info.version == "3.0.24" && info.deps.size() == 2 && info.readme);
 
-        // categories from the LOCATION lines of both data files
-        auto cats = parseSlackBuildLocations({"SLACKBUILD NAME: 3D-ICE", "SLACKBUILD LOCATION: ./academic/3D-ICE",
-                                              "SLACKBUILD NAME: 0ad", "SLACKBUILD SOURCEURL: http://x/",
-                                              "SLACKBUILD LOCATION: games/0ad/", "SLACKBUILD NAME: odd",
-                                              "SLACKBUILD LOCATION: odd"});
-        CHECK(cats.size() == 2 && cats["3D-ICE"] == "academic" && cats["0ad"] == "games");
+        // categories and descriptions from both data files
+        auto idx = parseSlackBuildsTxt({"SLACKBUILD NAME: 3D-ICE", "SLACKBUILD LOCATION: ./academic/3D-ICE",
+                                        "SLACKBUILD SHORT DESCRIPTION: 3D-ICE (thermal simulator)",
+                                        "SLACKBUILD NAME: 0ad", "SLACKBUILD SOURCEURL: http://x/",
+                                        "SLACKBUILD LOCATION: games/0ad/", "SLACKBUILD VERSION: 0.27.0",
+                                        "SLACKBUILD SHORT DESCRIPTION: 0ad (RTS Game of Ancient Warfare)",
+                                        "SLACKBUILD NAME: odd", "SLACKBUILD LOCATION: odd"});
+        CHECK(idx.size() == 3 && idx["3D-ICE"].category == "academic" && idx["0ad"].category == "games");
+        CHECK(idx["3D-ICE"].description == "3D-ICE (thermal simulator)");
+        CHECK(idx["0ad"].description == "0ad (RTS Game of Ancient Warfare)" && idx["odd"].category.empty());
 
         // what a SlackBuild script makes: arch, build and tag
         std::vector<std::string> script = {"PRGNAM=sslh", "VERSION=${VERSION:-2.3.1}", "BUILD=${BUILD:-2}",
