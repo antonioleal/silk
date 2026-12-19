@@ -899,6 +899,8 @@ public:
     void ShowHelp();
     // True when the tool is enabled in the Preferences (installed or not).
     bool ToolEnabled(ToolId id) const;
+    // The colour of a tool in the lists and the log (wxNullColour if none).
+    wxColour ColourFor(ToolId id) const;
     // Opens the package information window for an installed package (or
     // raises the one already open). Several can be open at once, and they do
     // not block the main window.
@@ -920,8 +922,6 @@ private:
     void LoadConfig();
     // Writes the current settings back to silk.conf.
     void SaveConfig();
-    // The colour of a tool in the lists and the log (wxNullColour if none).
-    wxColour ColourFor(ToolId id) const;
     // The enabled tools that are installed, in order. An enabled tool that
     // is missing is mentioned in the log once per session.
     std::vector<ToolId> ActiveTools();
@@ -2376,10 +2376,22 @@ public:
           m_frame(frame), m_files(silk::toolConfigFiles()) {
         auto* s = new wxBoxSizer(wxVERTICAL);
         auto* main = new wxBoxSizer(wxHORIZONTAL);
-        m_choice = new wxListBox(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(230, -1)));
-        for (const auto& f : m_files)
-            m_choice->Append(wxString::Format("%s: %s", silk::toolName(f.tool),
-                                              U(f.path.substr(f.path.rfind('/') + 1))));
+        // The files, each in its tool's colour (as in the lists and the log)
+        m_choice = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(230, -1)),
+                                  wxLC_REPORT | wxLC_NO_HEADER | wxLC_SINGLE_SEL);
+        m_choice->AppendColumn("");
+        for (size_t i = 0; i < m_files.size(); ++i) {
+            const auto& f = m_files[i];
+            long item = m_choice->InsertItem(static_cast<long>(i),
+                                             wxString::Format("%s: %s", silk::toolName(f.tool),
+                                                              U(f.path.substr(f.path.rfind('/') + 1))));
+            wxColour c = frame->ColourFor(f.tool);
+            if (c.IsOk()) m_choice->SetItemTextColour(item, c);
+        }
+        m_choice->Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {   // the one column fills the width
+            m_choice->SetColumnWidth(0, m_choice->GetClientSize().x);
+            e.Skip();
+        });
         main->Add(m_choice, 0, wxEXPAND | wxRIGHT, FromDIP(10));
 
         auto* right = new wxBoxSizer(wxVERTICAL);
@@ -2413,11 +2425,11 @@ public:
         SetSizerAndFit(s);
         CentreOnParent();
 
-        m_choice->Bind(wxEVT_LISTBOX, [this](wxCommandEvent&) {
-            int sel = m_choice->GetSelection();
+        m_choice->Bind(wxEVT_LIST_ITEM_SELECTED, [this](wxListEvent& e) {
+            int sel = static_cast<int>(e.GetIndex());
             if (sel == m_current) return;
             if (!ConfirmDiscard()) {
-                m_choice->SetSelection(m_current);
+                CallAfter([this] { Select(m_current); });   // back to the file being edited
                 return;
             }
             Load(sel);
@@ -2445,8 +2457,8 @@ public:
             m_editor->Disable();
             UpdateButtons();
         } else {
-            m_choice->SetSelection(0);
-            Load(0);
+            Load(0);     // sets m_current first, so the selection below loads nothing again
+            Select(0);
         }
     }
 
@@ -2579,7 +2591,14 @@ private:
     bool m_editable = false;
     bool m_needsFix = false;
     bool m_pending = false;
-    wxListBox* m_choice = nullptr;
+    wxListCtrl* m_choice = nullptr;
+    // Selects the file number i in the list on the left.
+    void Select(int i) {
+        if (i < 0) return;
+        m_choice->SetItemState(i, wxLIST_STATE_SELECTED | wxLIST_STATE_FOCUSED,
+                               wxLIST_STATE_SELECTED | wxLIST_STATE_FOCUSED);
+        m_choice->EnsureVisible(i);
+    }
     wxStaticText* m_title = nullptr;
     wxStaticText* m_desc = nullptr;
     wxStaticText* m_owner = nullptr;

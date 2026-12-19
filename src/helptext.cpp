@@ -202,7 +202,8 @@ default tool colours change with it; colours you chose stay.</li>
 <p>Edit the package managers' configuration files in /etc: slapt-getrc, slapt-srcrc,
 sbopkg.conf and its blacklist, slackpkg.conf, mirrors and its blacklist.</p>
 <ul>
-<li>Choose a file on the left and edit it on the right.</li>
+<li>Choose a file on the left (each in its tool's colour, as set in Preferences) and edit it
+on the right.</li>
 <li><b>Save...</b> shows your changes (removed lines red, added green) and any
 problem found: no or several slackpkg mirrors enabled, a missing SOURCE line, a shell
 syntax error. Nothing is written until you answer Yes.</li>
