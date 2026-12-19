@@ -9,11 +9,14 @@ receives it, named `<tool>-<version>`. The tests (`silk-tests`) run every
 |-------------------------|------------------------------------------------|
 | `search-<term>.txt`     | the tool's search                              |
 | `upgrades.txt`, `upgrades-*.txt` | the update check (slapt-get, slackpkg) |
+| `newpkgs.txt`, `newpkgs-*.txt` | the new packages check (slackpkg install-new) |
 | `updates.txt`           | sbopkg -c                                      |
 | `simulate-<name>.txt`   | simulated install of `<name>` (slapt-get, slapt-src) |
 
 The 0.11.11 / 0.3.9 / 0.38.3 / 15.0.10 samples come from the Slackware 15.0
 system Silk was developed on (sbopkg's progress bar lines are left out).
+The slackpkg 16.0.1 samples come from Slackware -current (December 2026),
+taken from Silk's activity log.
 
 ## Supporting a new version
 

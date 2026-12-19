@@ -316,7 +316,7 @@ std::vector<std::string> testedVersions(ToolId tool) {
     case ToolId::SlaptGet: return {"0.11.11"};
     case ToolId::SlaptSrc: return {"0.3.9"};
     case ToolId::Sbopkg: return {"0.38.3"};
-    case ToolId::Slackpkg: return {"15.0.10"};
+    case ToolId::Slackpkg: return {"15.0.10", "16.0.1"};
     case ToolId::Pkgtools: break;
     }
     return {};

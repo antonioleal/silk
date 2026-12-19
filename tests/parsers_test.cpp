@@ -62,6 +62,8 @@ static std::vector<std::string> summarize(const std::string& tool, const std::st
     } else if (stem.rfind("upgrades", 0) == 0) {
         if (tool == "slapt-get") rows(parseSlaptGetUpgrades(out));
         else if (tool == "slackpkg") rows(parseSlackpkgList(out, none, "upgrade"));
+    } else if (stem.rfind("newpkgs", 0) == 0 && tool == "slackpkg") {
+        rows(parseSlackpkgList(out, none, "install"));
     } else if (stem == "updates" && tool == "sbopkg") {
         rows(parseSbopkgUpdates(out));
     } else if (stem.rfind("simulate", 0) == 0) {

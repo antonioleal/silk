@@ -479,7 +479,7 @@ bool buildPlan(const std::string& toolStr, const std::string& action,
             return v;
         };
         // After an install/upgrade slackpkg asks what to do with .new config
-        // files. In batch mode (slackpkg 15.0.10) it uses the default answer,
+        // files. In batch mode (slackpkg 15.0.10, 16.0.1) it uses the default answer,
         // which is not a valid choice, so the old files are kept; the "K"
         // below covers versions that read the answer from stdin instead.
         plan.feed = "K\n";

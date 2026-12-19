@@ -1,0 +1,12 @@
+
+Looking for solibs in package list. Please wait... DONE
+
+Looking for NEW packages to install. Please wait... DONE
+
+dragon-media-backend-0.90.1-x86_64-1.txz
+kissfft-131.2.0-x86_64-1.txz
+
+Total package(s): 2
+
+Do you wish to install selected packages (Y/n)? n
+

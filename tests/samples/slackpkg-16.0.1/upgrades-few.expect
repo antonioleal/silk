@@ -1,0 +1,10 @@
+hwdata | installed - | available 0.414-noarch-1 | upgrade
+krita | installed - | available 6.0.5.1-x86_64-1 | upgrade
+libffi | installed - | available 3.8.3-x86_64-1 | upgrade
+localed | installed - | available 0.3.3-x86_64-1 | upgrade
+mozilla-nss | installed - | available 3.135-x86_64-1 | upgrade
+mpg123 | installed - | available 1.34.1-x86_64-1 | upgrade
+pango | installed - | available 1.58.3-x86_64-1 | upgrade
+python-idna | installed - | available 3.21-x86_64-1 | upgrade
+stb | installed - | available 20261119_6b5799b-x86_64-1 | upgrade
+xfce4-screenshooter | installed - | available 1.11.4-x86_64-1 | upgrade

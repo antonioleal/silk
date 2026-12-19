@@ -1,0 +1,10 @@
+
+Looking for tigervnc in package list. Please wait... DONE
+
+The list below shows all packages with name matching "tigervnc".
+
+[uninstalled] - tigervnc-1.16.2-x86_64-8
+
+You can search specific files using "slackpkg file-search file".
+
+
