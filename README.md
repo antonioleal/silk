@@ -115,10 +115,10 @@ please add your user to sudoers.
 The settings are stored in `~/.config/silk.conf` and are shared by both modes:
 
     [Tools]
-    Order=slapt-get,slapt-src,sbopkg,slackpkg
-    [Tools/slapt-get]
+    Order=slackpkg,slapt-get,slapt-src,sbopkg
+    [Tools/slackpkg]
     Enabled=1
-    Colour=#00838F
+    Colour=#1565C0
     ...
 
 By default every installed tool is enabled. The enabled tools are numbered

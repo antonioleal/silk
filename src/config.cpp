@@ -92,7 +92,7 @@ Settings loadSettings() {
     Settings s;
 
     std::set<ToolId> seen;
-    std::stringstream order(get(ini, "Tools", "Order", "slapt-get,slapt-src,sbopkg,slackpkg"));
+    std::stringstream order(get(ini, "Tools", "Order", "slackpkg,slapt-get,slapt-src,sbopkg"));
     std::string name;
     while (std::getline(order, name, ',')) {
         ToolId id;
@@ -114,9 +114,9 @@ Settings loadSettings() {
     std::string rf = get(ini, "Options", "RefreshFirst", "1");
     s.refreshFirst = (rf == "1" || rf == "true" || rf == "yes");
     try {
-        s.logFontSize = std::stoi(get(ini, "Options", "LogFontSize", "9"));
+        s.logFontSize = std::stoi(get(ini, "Options", "LogFontSize", "10"));
     } catch (...) {
-        s.logFontSize = 9;
+        s.logFontSize = 10;
     }
     s.logFontSize = std::max(6, std::min(24, s.logFontSize));
     std::string dm = get(ini, "Options", "DarkMode", "0");

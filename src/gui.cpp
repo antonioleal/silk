@@ -59,7 +59,7 @@ wxString U(const std::string& s) { return wxString::FromUTF8(s.c_str()); }
 std::string S(const wxString& s) { return std::string(s.utf8_str()); }
 
 // Monospace font for the log, diffs and scripts; size set in Preferences.
-int g_monoSize = 9;
+int g_monoSize = 10;
 wxFont MonoFont() { return wxFontInfo(g_monoSize).Family(wxFONTFAMILY_TELETYPE); }
 
 // ---- light and dark mode

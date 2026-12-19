@@ -21,7 +21,7 @@ struct ToolSetting {
 struct Settings {
     std::vector<ToolSetting> tools;   // the four managers, in execution order
     bool refreshFirst = true;         // GUI: refresh repository data before checking updates
-    int logFontSize = 9;              // GUI: points, for the log and other monospace text (6-24)
+    int logFontSize = 10;             // GUI: points, for the log and other monospace text (6-24)
     bool darkMode = false;            // GUI: use the dark variant of the GTK theme
 };
 
