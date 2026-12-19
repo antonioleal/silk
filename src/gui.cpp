@@ -2809,7 +2809,15 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
                             {"Description", Field::Description, 330}},
                            [this](ToolId id) { return ColourFor(id); });
     m_search->onChanged = [this] { UpdateCounts(); };
-    m_search->annotate = [this](PkgRow& r) { r.series = SeriesOf(r); };
+    m_search->annotate = [this](PkgRow& r) {
+        // The SlackBuild tools give only the version: complete it with the
+        // arch and build the script makes, as the binary tools give them.
+        if ((r.tool == ToolId::Sbopkg || r.tool == ToolId::SlaptSrc) && r.available.find('-') == std::string::npos) {
+            std::string full = silk::sbopkgPackageVersion(r.name, r.available);
+            if (!full.empty()) r.available = full;
+        }
+        r.series = SeriesOf(r);
+    };
     m_search->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
     auto* apply = new wxButton(p, wxID_ANY, "Install selected");
 

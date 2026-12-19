@@ -595,6 +595,24 @@ int main(int argc, char** argv) {
         auto info = parseInfoFile("vlc", {"PRGNAM=\"vlc\"", "VERSION=\"3.0.24\"",
                                           "REQUIRES=\"libass lua %README%\"", "MAINTAINER=\"x\""});
         CHECK(info.version == "3.0.24" && info.deps.size() == 2 && info.readme);
+
+        // what a SlackBuild script makes: arch, build and tag
+        std::vector<std::string> script = {"PRGNAM=sslh", "VERSION=${VERSION:-2.3.1}", "BUILD=${BUILD:-2}",
+                                           "TAG=${TAG:-_SBo}\t", "if [ -z \"$ARCH\" ]; then",
+                                           "  case \"$( uname -m )\" in", "    i?86) ARCH=i586 ;;",
+                                           "       *) ARCH=$( uname -m ) ;;", "  esac", "fi"};
+        CHECK(slackBuildPackageVersion(script, "2.3.1", "x86_64") == "2.3.1-x86_64-2_SBo");
+        CHECK(slackBuildPackageVersion(script, "2.3.1", "i686") == "2.3.1-i586-2_SBo");
+        CHECK(slackBuildPackageVersion(script, "2.3.1", "armv7l") == "2.3.1-arm-2_SBo");
+        CHECK(slackBuildPackageVersion({"ARCH=noarch", "BUILD=\"${BUILD:-3}\"", "TAG=${TAG:-\"_SBo\"}"}, "1.0",
+                                       "x86_64") == "1.0-noarch-3_SBo");
+        CHECK(slackBuildPackageVersion({"ARCH=x86_64"}, "1.0", "i686") == "1.0-x86_64-1_SBo");   // fixed arch, defaults
+        // only top-level assignments count; comments after the value are ignored
+        CHECK(slackBuildPackageVersion({"ARCH=i586\t# hardcoded for 32bit", "  BUILD=\"$ARCH-slackware-linux\" \\",
+                                        "    x86_64) ARCH=x86_64 ;;", "      ARCH=i686"},
+                                       "1.0", "x86_64") == "1.0-i586-1_SBo");
+        CHECK(slackBuildPackageVersion({"ARCH=${ARCH:-$(uname -m)}", "BUILD=${BUILD:-1}\"$VERSION\" \\"}, "1.0",
+                                       "x86_64") == "1.0-x86_64-1_SBo");
     }
 
     {   // caches

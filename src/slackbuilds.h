@@ -36,6 +36,20 @@ SlackBuild parseInfoFile(const std::string& name, const std::vector<std::string>
 SlackBuildRepo readSlaptSrcRepo();
 SlackBuildRepo readSbopkgRepo();
 
+// The package a SlackBuild script makes, as "version-arch-build"
+// ("2.3.1-x86_64-1_SBo"): the version given; the arch the script sets
+// (noarch, or a fixed one), otherwise this machine's as SlackBuilds name it
+// (machine is what uname -m says: i?86 -> i586, arm* -> arm); the build from
+// the defaults of BUILD and TAG ("1" and "_SBo").
+std::string slackBuildPackageVersion(const std::vector<std::string>& script, const std::string& version,
+                                     const std::string& machine);
+
+// The same for SlackBuild name at version, from its script in sbopkg's copy
+// of the repository. The search tools only give the version; this gives
+// what will be installed. Empty when the script is not there or the copy
+// has another version.
+std::string sbopkgPackageVersion(const std::string& name, const std::string& version);
+
 // One dependency in the tree.
 struct DepNode {
     std::string name;

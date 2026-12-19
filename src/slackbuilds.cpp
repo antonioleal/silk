@@ -9,6 +9,7 @@
 #include <functional>
 #include <set>
 #include <sstream>
+#include <sys/utsname.h>
 
 namespace silk {
 
@@ -35,8 +36,9 @@ void splitRequires(const std::string& text, SlackBuild& sb) {
     }
 }
 
-// Value of a shell variable in a config file: VAR=value or
-// VAR=${VAR:-default} (sbopkg.conf uses the latter).
+// Value of a shell variable in a config file or script: VAR=value or
+// VAR=${VAR:-default} (sbopkg.conf and SlackBuilds use the latter), quoted
+// or not. The last assignment counts.
 std::string shellValue(const std::vector<std::string>& lines, const std::string& var, const std::string& def) {
     std::string value = def;
     for (const auto& raw : lines) {
@@ -44,9 +46,13 @@ std::string shellValue(const std::vector<std::string>& lines, const std::string&
         if (l.rfind("export ", 0) == 0) l = trim(l.substr(7));
         if (l.rfind(var + "=", 0) != 0) continue;
         std::string v = l.substr(var.size() + 1);
+        auto unquote = [](std::string& s) {
+            if (s.size() >= 2 && (s[0] == '"' || s[0] == '\'') && s.back() == s[0]) s = s.substr(1, s.size() - 2);
+        };
+        unquote(v);   // "${VAR:-default}"
         size_t dflt = v.find(":-");
         if (v.rfind("${", 0) == 0 && dflt != std::string::npos) v = v.substr(dflt + 2, v.find('}') - dflt - 2);
-        if (v.size() >= 2 && (v[0] == '"' || v[0] == '\'')) v = v.substr(1, v.size() - 2);
+        unquote(v);   // ${VAR:-"default"}
         value = v;
     }
     return value;
@@ -100,10 +106,17 @@ SlackBuildRepo readSlaptSrcRepo() {
     return parseSlaptSrcData(readLines(builddir + "/slackbuilds_data"));
 }
 
-SlackBuildRepo readSbopkgRepo() {
+namespace {
+// sbopkg's copy of the repository: REPO_ROOT/REPO_NAME/REPO_BRANCH.
+std::string sbopkgRepoDir() {
     auto conf = readLines("/etc/sbopkg/sbopkg.conf");
-    std::string dir = shellValue(conf, "REPO_ROOT", "/var/lib/sbopkg") + "/" +
-                      shellValue(conf, "REPO_NAME", "SBo") + "/" + shellValue(conf, "REPO_BRANCH", "15.0");
+    return shellValue(conf, "REPO_ROOT", "/var/lib/sbopkg") + "/" + shellValue(conf, "REPO_NAME", "SBo") + "/" +
+           shellValue(conf, "REPO_BRANCH", "15.0");
+}
+} // namespace
+
+SlackBuildRepo readSbopkgRepo() {
+    std::string dir = sbopkgRepoDir();
     SlackBuildRepo repo;
     std::error_code ec;
     // <repo>/<category>/<name>/<name>.info
@@ -117,6 +130,65 @@ SlackBuildRepo readSbopkgRepo() {
         }
     }
     return repo;
+}
+
+namespace {
+// The value a SlackBuild script gives var at its top level: the last
+// unindented "VAR=..." line (indented ones are in an if or case, or are
+// arguments of a command), its default when it is ${VAR:-default}, without
+// quotes or a comment after it. Empty when there is none or it is not a
+// plain word (a command, another variable).
+std::string scriptValue(const std::vector<std::string>& script, const std::string& var) {
+    std::string value;
+    for (const auto& l : script) {
+        if (l.rfind(var + "=", 0) != 0) continue;
+        std::string v = l.substr(var.size() + 1);
+        v = v.substr(0, v.find_first_of(" \t"));   // the word ends at a space: a comment may follow
+        auto unquote = [](std::string& s) {
+            if (s.size() >= 2 && (s[0] == '"' || s[0] == '\'') && s.back() == s[0]) s = s.substr(1, s.size() - 2);
+        };
+        unquote(v);
+        size_t dflt = v.find(":-");
+        if (v.rfind("${", 0) == 0 && dflt != std::string::npos && v.back() == '}')
+            v = v.substr(dflt + 2, v.size() - dflt - 3);
+        unquote(v);
+        value = v;
+    }
+    bool plain = !value.empty() && value.find_first_not_of("abcdefghijklmnopqrstuvwxyz"
+                                                           "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.+") == std::string::npos;
+    return plain ? value : "";
+}
+} // namespace
+
+std::string slackBuildPackageVersion(const std::vector<std::string>& script, const std::string& version,
+                                     const std::string& machine) {
+    std::string arch = scriptValue(script, "ARCH");
+    if (arch.empty()) {   // not fixed by the script: this machine's
+        if (machine.size() == 4 && machine[0] == 'i' && machine.substr(2) == "86") arch = "i586";
+        else if (machine.rfind("arm", 0) == 0) arch = "arm";
+        else arch = machine;
+    }
+    std::string build = scriptValue(script, "BUILD"), tag = scriptValue(script, "TAG");
+    return version + "-" + arch + "-" + (build.empty() ? "1" : build) + (tag.empty() ? "_SBo" : tag);
+}
+
+std::string sbopkgPackageVersion(const std::string& name, const std::string& version) {
+    static const std::string machine = [] {
+        struct utsname u;
+        return uname(&u) == 0 ? std::string(u.machine) : std::string("x86_64");
+    }();
+    std::string dir = sbopkgRepoDir();
+    std::error_code ec;
+    // <repo>/<category>/<name>/<name>.SlackBuild
+    for (fs::directory_iterator cat(dir, ec), end; !ec && cat != end; cat.increment(ec)) {
+        fs::path pkg = cat->path() / name;
+        auto info = readLines((pkg / (name + ".info")).string());
+        if (info.empty()) continue;
+        if (parseInfoFile(name, info).version != version) return "";
+        auto script = readLines((pkg / (name + ".SlackBuild")).string());
+        return script.empty() ? "" : slackBuildPackageVersion(script, version, machine);
+    }
+    return "";
 }
 
 std::vector<DepNode> walkDependencies(const SlackBuildRepo& repo, const std::vector<std::string>& requested,
