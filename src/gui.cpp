@@ -357,9 +357,19 @@ private:
         CheckItems(items, on);
     }
 
+    // Highlights the shown items lo to hi (and no others), with item focus
+    // as the current one.
+    void SelectRange(long lo, long hi, long focus) {
+        for (long i = GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED); i >= 0;
+             i = GetNextItem(i, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED))
+            if (i < lo || i > hi) SetItemState(i, 0, wxLIST_STATE_SELECTED);
+        for (long i = lo; i <= hi; ++i) SetItemState(i, wxLIST_STATE_SELECTED, wxLIST_STATE_SELECTED);
+        SetItemState(focus, wxLIST_STATE_FOCUSED, wxLIST_STATE_FOCUSED);
+    }
+
     // Shift+click: tick (or untick) every row between the last row clicked
-    // and this one, in the order shown. The new state is the opposite of the
-    // clicked row's current state.
+    // and this one, in the order shown, and highlight them. The new state is
+    // the opposite of the clicked row's current state.
     void OnLeftDown(wxMouseEvent& e) {
         int flags = 0;
         long item = HitTest(e.GetPosition(), flags);
@@ -374,6 +384,7 @@ private:
         for (long i = lo; i <= hi; ++i) items.push_back(i);
         m_anchor = item;
         CheckItems(items, on);
+        SelectRange(lo, hi, item);
         // not skipped: the click is fully handled
     }
     // A click on a column heading: sort by that column, or reverse the order
