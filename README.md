@@ -89,7 +89,7 @@ Usage: `silk command [options] [programs]`
 | `b`, `build`   | download packages / build SlackBuilds                        |
 | `i`, `install` | install packages / build and install SlackBuilds             |
 | `c`, `clean`   | clean caches                                                 |
-| `r`, `remove`  | remove packages (warns when others use their libraries)      |
+| `r`, `remove`  | remove packages with removepkg, once (warns when others use their libraries); with `-[1-4]` through those tools |
 | `l`, `list`    | list packages                                                |
 | `info`         | show details of installed packages (`-f` also lists files)   |
 | `libs`         | list programs needing a missing library (`-p` also plugins)  |

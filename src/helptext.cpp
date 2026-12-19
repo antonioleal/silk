@@ -316,7 +316,8 @@ sudo when you are not root), so their own questions can be answered as usual.</p
 <tr><td><tt>b</tt>, <tt>build</tt></td><td>download packages / build SlackBuilds</td></tr>
 <tr><td><tt>i</tt>, <tt>install</tt></td><td>install packages / build and install SlackBuilds</td></tr>
 <tr><td><tt>c</tt>, <tt>clean</tt></td><td>clean caches (shows their size and asks)</td></tr>
-<tr><td><tt>r</tt>, <tt>remove</tt></td><td>remove packages</td></tr>
+<tr><td><tt>r</tt>, <tt>remove</tt></td><td>remove packages with removepkg, once; with
+<tt>-[1-4]</tt>, through those tools</td></tr>
 <tr><td><tt>l</tt>, <tt>list</tt></td><td>list packages</td></tr>
 <tr><td><tt>info</tt></td><td>details of installed packages (no root needed)</td></tr>
 <tr><td><tt>libs</tt></td><td>programs and libraries that need a missing shared library, and

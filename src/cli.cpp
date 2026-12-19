@@ -421,7 +421,8 @@ void printHelp(const Settings& s) {
                  "    i, install programs       install packages / build and install SlackBuilds\n"
                  "    c, clean                  clean caches (downloads, build directories);\n"
                  "                              shows their size and asks first, unless -y\n"
-                 "    r, remove  programs       remove packages; warns first when installed packages\n"
+                 "    r, remove  programs       remove packages (removepkg, once; with -[1-4] through\n"
+                 "                              those tools); warns first when installed packages\n"
                  "                              use their shared libraries\n"
                  "    l, list                   list packages\n"
                  "    info programs             show details of installed packages: version, size,\n"
@@ -679,6 +680,15 @@ int runCli(int argc, char** argv) {
 
     int result = 0;
     const time_t started = time(nullptr);
+    if (a.cmd == Cmd::Remove && a.sequence.empty()) {
+        // Removing is the same whichever tool installed the package: removepkg,
+        // once (through every tool it ran again for nothing, and slapt-get asked).
+        // -[1-4] still removes through the tools chosen.
+        Runner r;
+        result = r.run(cat({"/sbin/removepkg"}, a.programs));
+        std::cout << std::endl;
+        selected.clear();
+    }
     for (ToolId t : selected) {
         if (g_interrupted) break;
         if (!toolAvailable(t)) {
