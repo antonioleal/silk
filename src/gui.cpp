@@ -193,10 +193,22 @@ public:
             size_t idx = static_cast<size_t>(GetItemData(item));
             if (idx < m_rows.size()) onInfo(m_rows[idx]);
         });
-        Bind(wxEVT_LIST_ITEM_ACTIVATED, [this](wxListEvent& e) {
+        Bind(wxEVT_LIST_ITEM_ACTIVATED, [this](wxListEvent& e) {   // double-click
             long i = e.GetIndex();
             CheckItem(i, !IsItemChecked(i));
             SetChecked(i, IsItemChecked(i));
+        });
+        // Space or Enter: tick the selected rows (several with Shift + arrows
+        // or Shift + click). The list passes key presses here first; others
+        // (and Ctrl + Space, which selects or deselects a row) go on to it.
+        Bind(wxEVT_CHAR, [this](wxKeyEvent& e) {
+            int key = e.GetKeyCode();
+            if ((key != WXK_SPACE && key != WXK_RETURN && key != WXK_NUMPAD_ENTER) || e.ControlDown() ||
+                e.AltDown()) {
+                e.Skip();
+                return;
+            }
+            ToggleSelected();
         });
         // Mouse clicks on the rows go to the generic list's inner window.
         for (wxWindow* child : GetChildren())
@@ -318,6 +330,33 @@ private:
         if (onChanged) onChanged();
     }
 
+    // Ticks (on true) or unticks the shown items, recording it in their rows.
+    void CheckItems(const std::vector<long>& items, bool on) {
+        m_rebuilding = true;   // our own CheckItem calls must not re-enter SetChecked
+        for (long i : items) {
+            CheckItem(i, on);
+            size_t idx = static_cast<size_t>(GetItemData(i));
+            if (idx < m_rows.size()) m_rows[idx].checked = on;
+        }
+        m_rebuilding = false;
+        if (onChanged) onChanged();
+    }
+
+    // Space or Enter: ticks the selected rows (the focused one when none is
+    // selected), or unticks them when they are all ticked already.
+    void ToggleSelected() {
+        std::vector<long> items;
+        for (long i = GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED); i >= 0;
+             i = GetNextItem(i, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED))
+            items.push_back(i);
+        long focused = GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_FOCUSED);
+        if (items.empty() && focused >= 0) items.push_back(focused);
+        if (items.empty()) return;
+        bool on = std::any_of(items.begin(), items.end(), [this](long i) { return !IsItemChecked(i); });
+        m_anchor = focused >= 0 ? focused : items.back();
+        CheckItems(items, on);
+    }
+
     // Shift+click: tick (or untick) every row between the last row clicked
     // and this one, in the order shown. The new state is the opposite of the
     // clicked row's current state.
@@ -331,15 +370,10 @@ private:
         }
         bool on = !IsItemChecked(item);
         long lo = std::min(m_anchor, item), hi = std::max(m_anchor, item);
-        m_rebuilding = true;   // our own CheckItem calls must not re-enter SetChecked
-        for (long i = lo; i <= hi; ++i) {
-            CheckItem(i, on);
-            size_t idx = static_cast<size_t>(GetItemData(i));
-            if (idx < m_rows.size()) m_rows[idx].checked = on;
-        }
-        m_rebuilding = false;
+        std::vector<long> items;
+        for (long i = lo; i <= hi; ++i) items.push_back(i);
         m_anchor = item;
-        if (onChanged) onChanged();
+        CheckItems(items, on);
         // not skipped: the click is fully handled
     }
     // A click on a column heading: sort by that column, or reverse the order

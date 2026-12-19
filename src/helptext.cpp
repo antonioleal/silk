@@ -87,7 +87,9 @@ packages need what you are removing.</li>
 <h2>Working with the lists</h2>
 <table border="1" cellpadding="4" cellspacing="0">
 <tr><td><b>Click a check box</b></td><td>tick or untick the package</td></tr>
-<tr><td><b>Double-click a row</b> (or Enter)</td><td>tick or untick it</td></tr>
+<tr><td><b>Double-click a row</b></td><td>tick or untick it</td></tr>
+<tr><td><b>Space</b> or <b>Enter</b></td><td>tick the selected rows (select several with
+Shift + arrow keys or Shift + click); if they are all ticked, untick them</td></tr>
 <tr><td><b>Shift + click</b></td><td>tick (or untick) every row from the last one you
 clicked to this one</td></tr>
 <tr><td><b>Right-click a package</b></td><td>open its information (see <i>Package
