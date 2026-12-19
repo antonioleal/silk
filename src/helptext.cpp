@@ -48,7 +48,9 @@ packages.</p>
 <li>Type a name (letters, digits and <tt>. _ + -</tt>) and press <b>Enter</b> or
 <b>Search</b>. Every enabled package manager is searched.</li>
 <li>Rows show the tool, the version offered, the installed version (if any) and a
-description.</li>
+description. For SlackBuilds the version offered is given in full, with architecture,
+build and tag (e.g. <tt>1.5.5-x86_64-1_SBo</tt>), as the installed one is, so the two
+can be compared.</li>
 <li>Tick packages and press <b>Install selected</b>. A package that is installed
 already is upgraded when a newer version is offered.</li>
 </ul>
@@ -87,7 +89,9 @@ packages need what you are removing.</li>
 <h2>Working with the lists</h2>
 <table border="1" cellpadding="4" cellspacing="0">
 <tr><td><b>Click a check box</b></td><td>tick or untick the package</td></tr>
-<tr><td><b>Double-click a row</b></td><td>tick or untick it</td></tr>
+<tr><td><b>Double-click a row</b></td><td>tick or untick it (in the lists of the main window;
+in the lists of the package information and Missing libraries windows it opens the
+package's information)</td></tr>
 <tr><td><b>Space</b> or <b>Enter</b></td><td>tick the selected rows (select several with
 Shift + arrow keys or Shift + click); if they are all ticked, untick them</td></tr>
 <tr><td><b>Shift + click</b></td><td>tick (or untick) every row from the last one you
@@ -129,9 +133,10 @@ upgraded or new configuration files (.new) were installed, Silk tells you.</p>
 )"},
         {"Package information", R"(
 <h2>Package information</h2>
-<p><b>Right-click</b> an installed package in any list. The window shows its version,
-architecture, build and origin, install date, size, series and where it was installed
-from, and these tabs:</p>
+<p><b>Right-click</b> an installed package in any list, or select it and press the
+<b>Menu</b> key (Shift + F10). Each package opens in a window of its own, which does not
+block the main window. It shows the package's version, architecture, build and origin,
+install date, size, series and where it was installed from, and these tabs:</p>
 <ul>
 <li><b>Description</b>: links can be clicked.</li>
 <li><b>Files</b>: every file of the package; type in the filter to find one.</li>
@@ -154,11 +159,12 @@ libraries use, and, first and in orange, any library nothing provides, with what
 fix it.</li>
 </ul>
 <p>In <b>Needed by</b> and <b>Needs</b>, right-click an installed package (or double-click
-it, or select it and press Enter) to open its information in a new window, on the same tab, a little below
-and to the right. Several windows can be open at once, and the main window can still be
-used; a package already open is brought to the front instead. <b>Close</b> or Escape
-closes one window. A window shows the packages as they were when it was opened. Click a
-column heading to sort by it; click it again to reverse the order.</p>
+it, or select it and press Enter) to open its information in a new window, on the same
+tab, a little below and to the right. Several windows can be open at once, and the main
+window can still be used; a package already open is brought to the front instead.
+<b>Close</b> or Escape closes one window. A window shows the packages as they were when
+it was opened. Click a column heading to sort by it; click it again to reverse the
+order.</p>
 )"},
         {"Log and progress", R"(
 <h2>The log at the bottom</h2>
@@ -183,8 +189,9 @@ marks enabled tools that are missing.</li>
 <li><b>Colours</b>: the colour of each tool in the lists and the log;
 <b>Default colours</b> restores them.</li>
 <li><b>Log</b>: the font size of the log (6 to 24 points).</li>
-<li><b>Dark mode</b>: light text on a dark background, using the dark variant of the GTK theme (when
-the theme has one). The default tool colours change with it; colours you chose stay.</li>
+<li><b>Dark mode</b>: light text on a dark background, using the dark variant of the GTK
+theme (when the theme has one) and of the icon theme, so that icons stay visible. The
+default tool colours change with it; colours you chose stay.</li>
 </ul>
 <p>The enabled tools are numbered in this order; the terminal mode's
 <tt>-1</tt> ... <tt>-4</tt> options use these numbers. The settings are stored in
@@ -257,9 +264,10 @@ it, e.g. from the Search tab or the dependency tree;</li>
 </ul>
 <p>Plugins and modules (files outside the program and library directories) only fail
 when they are used, and bundled programs in <tt>/opt</tt> often have some for optional
-features; they are hidden unless <b>Show plugins and modules</b> is ticked. Click a column heading
-to sort by it; click it again to reverse the order. Right-click a package (or double-click
-it, or select it and press Enter) to open its information. The window does not block the main window.</p>
+features; they are hidden unless <b>Show plugins and modules</b> is ticked. Click a
+column heading to sort by it; click it again to reverse the order. Right-click a package
+(or double-click it, or select it and press Enter) to open its information. The window
+does not block the main window.</p>
 <p>After every install, upgrade or removal Silk runs this check by itself and warns in
 the log about programs and libraries that need a missing library. The same scan tells
 which installed packages use each package's libraries and which packages each one's
@@ -297,8 +305,10 @@ sudo when you are not root), so their own questions can be answered as usual.</p
 what would fix it (no root needed; <tt>-p</tt> also plugins)</td></tr>
 </table>
 <p>Options: <tt>-y</tt> do not ask; <tt>-1</tt> ... <tt>-4</tt> which tools to run and in
-which order (e.g. <tt>silk u -31</tt>); <tt>-f</tt> with info, also list the files;
-<tt>--help</tt> shows all of this and the current numbering of the tools.</p>
+which order (e.g. <tt>silk u -31</tt>); <tt>-f</tt> or <tt>--files</tt> with info, also
+list the files; <tt>-p</tt> or <tt>--plugins</tt> with libs, also plugins and modules;
+<tt>-h</tt> or <tt>--help</tt> shows all of this and the current numbering of the tools;
+<tt>--version</tt> shows the version.</p>
 )"},
         {"Activity log and problems", R"(
 <h2>Activity log</h2>
