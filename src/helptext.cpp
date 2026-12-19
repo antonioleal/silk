@@ -39,8 +39,12 @@ disappears.</li>
 <li>Tick the ones you want and press <b>Upgrade selected</b>. Silk asks first; see
 <i>Installing, upgrading, removing</i>.</li>
 </ul>
-<p>The Series column shows the Slackware series (a, ap, kde, ...) of Slackware's own
-packages.</p>
+<p>The <b>Series / Category</b> column shows the Slackware series (a, ap, kde, ...) of
+Slackware's own packages, and the SlackBuilds.org category (audio, games, system, ...)
+of SlackBuilds: the rows of sbopkg and slapt-src, and installed packages built by an SBo
+script (build tag <tt>_SBo</tt>). The categories come from sbopkg's and slapt-src's
+copies of the repository. Other packages have neither. The Search &amp; Install and
+Installed tabs have the same column.</p>
 )"},
         {"Search & Install tab", R"(
 <h2>Search &amp; Install</h2>
@@ -78,8 +82,13 @@ says it was not found, check for updates once with one of them enabled.</p>
 <h2>Installed</h2>
 <ul>
 <li>All installed packages, with version, origin (Slackware, SlackBuilds.org, ...)
-and series.</li>
-<li><b>Filter</b>: type part of a name, description or series (e.g. <tt>kde</tt>).</li>
+and series or category (see <i>Updates tab</i>).</li>
+<li><b>Series</b>: show one Slackware series only. <b>Category</b>: show one
+SlackBuilds.org category only, or <i>(other)</i>: the packages that have neither a
+series nor a category, such as third-party packages and your own builds. Choosing a
+value in one sets the other back to <i>All</i>.</li>
+<li><b>Filter</b>: type part of a name, description, series or category (e.g.
+<tt>kde</tt>, <tt>games</tt>).</li>
 <li><b>Reload</b>: read the list again (Silk also does this after every change).</li>
 <li>Tick packages and press <b>Remove selected</b>. Silk warns when other installed
 packages need what you are removing.</li>
@@ -139,7 +148,8 @@ upgraded or new configuration files (.new) were installed, Silk tells you.</p>
 <p><b>Right-click</b> an installed package in any list, or select it and press the
 <b>Menu</b> key (Shift + F10). Each package opens in a window of its own, which does not
 block the main window. It shows the package's version, architecture, build and origin,
-install date, size, series and where it was installed from, and these tabs:</p>
+install date, size, series or category and where it was installed from, and these
+tabs:</p>
 <ul>
 <li><b>Description</b>: links can be clicked.</li>
 <li><b>Files</b>: every file of the package; type in the filter to find one.</li>

@@ -596,6 +596,13 @@ int main(int argc, char** argv) {
                                           "REQUIRES=\"libass lua %README%\"", "MAINTAINER=\"x\""});
         CHECK(info.version == "3.0.24" && info.deps.size() == 2 && info.readme);
 
+        // categories from the LOCATION lines of both data files
+        auto cats = parseSlackBuildLocations({"SLACKBUILD NAME: 3D-ICE", "SLACKBUILD LOCATION: ./academic/3D-ICE",
+                                              "SLACKBUILD NAME: 0ad", "SLACKBUILD SOURCEURL: http://x/",
+                                              "SLACKBUILD LOCATION: games/0ad/", "SLACKBUILD NAME: odd",
+                                              "SLACKBUILD LOCATION: odd"});
+        CHECK(cats.size() == 2 && cats["3D-ICE"] == "academic" && cats["0ad"] == "games");
+
         // what a SlackBuild script makes: arch, build and tag
         std::vector<std::string> script = {"PRGNAM=sslh", "VERSION=${VERSION:-2.3.1}", "BUILD=${BUILD:-2}",
                                            "TAG=${TAG:-_SBo}\t", "if [ -z \"$ARCH\" ]; then",

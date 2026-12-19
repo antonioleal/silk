@@ -9,6 +9,7 @@
 #include <functional>
 #include <set>
 #include <sstream>
+#include <sys/stat.h>
 #include <sys/utsname.h>
 
 namespace silk {
@@ -114,6 +115,45 @@ std::string sbopkgRepoDir() {
            shellValue(conf, "REPO_BRANCH", "15.0");
 }
 } // namespace
+
+std::map<std::string, std::string> parseSlackBuildLocations(const std::vector<std::string>& lines) {
+    std::map<std::string, std::string> out;
+    std::string name;
+    for (const auto& raw : lines) {
+        std::string l = trim(raw);
+        if (l.rfind("SLACKBUILD NAME:", 0) == 0) {
+            name = trim(l.substr(16));
+        } else if (l.rfind("SLACKBUILD LOCATION:", 0) == 0 && !name.empty()) {
+            std::string loc = trim(l.substr(20));
+            if (loc.rfind("./", 0) == 0) loc.erase(0, 2);
+            std::string cat = loc.substr(0, loc.find('/'));
+            if (!cat.empty() && cat != loc) out[name] = cat;   // a category, then the name
+            name.clear();
+        }
+    }
+    return out;
+}
+
+const std::map<std::string, std::string>& slackBuildCategories() {
+    static std::map<std::string, std::string> cache;
+    static std::string stamp;   // the files and their times when read
+    std::string builddir = "/usr/src/slapt-src";
+    for (const auto& l : readLines("/etc/slapt-get/slapt-srcrc"))
+        if (trim(l).rfind("BUILDDIR=", 0) == 0) builddir = trim(trim(l).substr(9));
+    const std::string files[] = {sbopkgRepoDir() + "/SLACKBUILDS.TXT", builddir + "/slackbuilds_data"};
+    std::string now;
+    for (const auto& f : files) {
+        struct stat st {};
+        now += f + ":" + (stat(f.c_str(), &st) == 0 ? std::to_string(st.st_mtime) : std::string("-")) + ";";
+    }
+    if (now != stamp) {
+        cache.clear();
+        for (const auto& f : files)   // sbopkg's first: insert keeps the first one found
+            for (auto& kv : parseSlackBuildLocations(readLines(f))) cache.insert(std::move(kv));
+        stamp = now;
+    }
+    return cache;
+}
 
 SlackBuildRepo readSbopkgRepo() {
     std::string dir = sbopkgRepoDir();

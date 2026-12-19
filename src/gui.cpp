@@ -1053,6 +1053,10 @@ private:
     PkgList* m_installed = nullptr;
     PkgList* m_distro = nullptr;
     wxChoice* m_seriesChoice = nullptr;
+    // The Installed tab's filters: a Slackware series, or a SlackBuilds.org
+    // category (choosing one sets the other back to All).
+    wxChoice* m_installedSeries = nullptr;
+    wxChoice* m_installedCategory = nullptr;
     wxCheckBox* m_onlyMissing = nullptr;
     wxSearchCtrl* m_distroFilter = nullptr;
     wxStaticText* m_distroInfo = nullptr;
@@ -1097,6 +1101,13 @@ private:
     silk::SeriesMap m_series;   // Slackware series of the official packages
     // The series of a row, only for Slackware's own packages.
     std::string SeriesOf(const PkgRow& r) const;
+    // The SlackBuilds.org category of a row ("games", "system"), only for
+    // SlackBuilds: rows of sbopkg and slapt-src, and packages built by an
+    // SBo script (build tag _SBo).
+    std::string CategoryOf(const PkgRow& r) const;
+    // What the "Series / Category" column shows: the series, or else the
+    // category.
+    std::string GroupOf(const PkgRow& r) const;
     // The origin shown in the Installed tab: originOf(build), except that a
     // plain numeric build of a package Slackware does not ship is "other".
     std::string OriginOf(const std::string& name, const std::string& build) const;
@@ -2164,7 +2175,7 @@ public:
         add("Architecture", U(i.arch));
         add("Size", U(i.uncompressedSize) + " (package " + U(i.compressedSize) + ")");
         add("Build", U(i.build) + "  (" + origin + ")");
-        add("Series", series);
+        add("Series / Category", series);
         grid->AddGrowableCol(1);
         grid->AddGrowableCol(3);
         s->Add(grid, 0, wxEXPAND | wxALL, FromDIP(12));
@@ -2332,7 +2343,7 @@ void SilkFrame::OpenPackageInfo(const std::string& name, const PkgRow* row, PkgI
     shown.name = name;
     shown.installed = silk::versionOf(it->second);
     wxString origin = U(OriginOf(name, info.build));   // before info is moved
-    wxString series = U(SeriesOf(shown));
+    wxString series = U(GroupOf(shown));
     wxBusyCursor busy;
     auto* dlg = new PkgInfoDialog(
         this, std::move(info), origin, series, source,
@@ -3215,13 +3226,13 @@ wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
     m_updates = new PkgList(p,
                             {{"Package", Field::Name, 220},
                              {"Tool", Field::Tool, 90},
-                             {"Series", Field::Series, 70},
+                             {"Series / Category", Field::Series, 130},
                              {"Installed", Field::Installed, 210},
                              {"Available", Field::Available, 210},
                              {"Notes", Field::Description, 200}},
                             [this](ToolId id) { return ColourFor(id); });
     m_updates->onChanged = [this] { UpdateCounts(); };
-    m_updates->annotate = [this](PkgRow& r) { r.series = SeriesOf(r); };
+    m_updates->annotate = [this](PkgRow& r) { r.series = GroupOf(r); };
     m_updates->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
     auto* apply = new wxButton(p, wxID_ANY, "Upgrade selected");
 
@@ -3254,7 +3265,7 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
     m_search = new PkgList(p,
                            {{"Package", Field::Name, 200},
                             {"Tool", Field::Tool, 90},
-                            {"Series", Field::Series, 70},
+                            {"Series / Category", Field::Series, 130},
                             {"Available", Field::Available, 190},
                             {"Installed", Field::Installed, 190},
                             {"Description", Field::Description, 330}},
@@ -3267,7 +3278,7 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
             std::string full = silk::sbopkgPackageVersion(r.name, r.available);
             if (!full.empty()) r.available = full;
         }
-        r.series = SeriesOf(r);
+        r.series = GroupOf(r);
     };
     m_search->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
     auto* apply = new wxButton(p, wxID_ANY, "Install selected");
@@ -3284,6 +3295,36 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
     return p;
 }
 
+// Fills a series choice: all, then the series (the core ones first, then
+// extra, pasture, testing and patches), then the SlackBuilds.org categories,
+// then the entry last, if given. The entry chosen before stays chosen when
+// it is still there.
+void FillSeriesChoice(wxChoice* choice, const wxString& all, const std::set<std::string>& series,
+                      const std::set<std::string>& categories = {}, const wxString& last = wxString()) {
+    auto rank = [](const std::string& s) {
+        if (s == "extra") return 1;
+        if (s == "pasture") return 2;
+        if (s == "testing") return 3;
+        if (s == "patches") return 4;
+        return 0;
+    };
+    std::vector<std::string> ordered(series.begin(), series.end());
+    std::stable_sort(ordered.begin(), ordered.end(),
+                     [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
+    wxString current = choice->GetStringSelection();
+    choice->Clear();
+    choice->Append(all);
+    for (const auto& s : ordered) choice->Append(U(s));
+    for (const auto& c : categories) choice->Append(U(c));
+    if (!last.empty()) choice->Append(last);
+    int sel = choice->FindString(current, true);
+    choice->SetSelection(sel == wxNOT_FOUND ? 0 : sel);
+}
+
+// The last entry of the Installed tab's category choice: the packages that
+// have neither a series nor a category (third-party packages, own builds).
+const char* const kNoGroup = "(other)";
+
 wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
     auto* p = new wxPanel(parent);
     auto* s = new wxBoxSizer(wxVERTICAL);
@@ -3293,6 +3334,16 @@ wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
     m_filterBox->ShowCancelButton(true);
     auto* reload = new wxButton(p, wxID_ANY, "Reload");
     m_installedInfo = new wxStaticText(p, wxID_ANY, "");
+    m_installedSeries = new wxChoice(p, wxID_ANY);   // both filled by ReloadInstalled
+    m_installedSeries->Append("All");
+    m_installedSeries->SetSelection(0);
+    m_installedCategory = new wxChoice(p, wxID_ANY);
+    m_installedCategory->Append("All");
+    m_installedCategory->SetSelection(0);
+    top->Add(new wxStaticText(p, wxID_ANY, "Series:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    top->Add(m_installedSeries, 0, wxRIGHT, FromDIP(10));
+    top->Add(new wxStaticText(p, wxID_ANY, "Category:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    top->Add(m_installedCategory, 0, wxRIGHT, FromDIP(10));
     top->Add(m_filterBox, 0, wxRIGHT, FromDIP(6));
     top->Add(reload, 0);
     top->AddStretchSpacer();
@@ -3302,10 +3353,20 @@ wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
                               {{"Package", Field::Name, 260},
                                {"Version", Field::Installed, 260},
                                {"Origin", Field::Description, 200},
-                               {"Series", Field::Series, 90}},
+                               {"Series / Category", Field::Series, 140}},
                               [](ToolId) { return wxNullColour; });
     m_installed->onChanged = [this] { UpdateCounts(); };
-    m_installed->annotate = [this](PkgRow& r) { r.series = SeriesOf(r); };
+    m_installed->annotate = [this](PkgRow& r) { r.series = GroupOf(r); };
+    m_installed->extraFilter = [this](const PkgRow& r) {   // the series or the category chosen
+        // r.series is the series or the category; their names differ
+        for (wxChoice* c : {m_installedSeries, m_installedCategory}) {
+            int sel = c->GetSelection();
+            if (sel <= 0) continue;
+            wxString chosen = c->GetString(static_cast<unsigned>(sel));
+            return chosen == kNoGroup ? r.series.empty() : U(r.series) == chosen;
+        }
+        return true;
+    };
     m_installed->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
     auto* apply = new wxButton(p, wxID_ANY, "Remove selected");
 
@@ -3314,6 +3375,14 @@ wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
     s->Add(MakeSelectButtons(p, m_installed, apply), 0, wxEXPAND | wxALL, FromDIP(6));
     p->SetSizer(s);
 
+    m_installedSeries->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
+        m_installedCategory->SetSelection(0);   // one filter at a time
+        m_installed->Rebuild();
+    });
+    m_installedCategory->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
+        m_installedSeries->SetSelection(0);
+        m_installed->Rebuild();
+    });
     m_filterBox->Bind(wxEVT_TEXT, [this](wxCommandEvent&) { m_installed->SetFilter(m_filterBox->GetValue()); });
     m_filterBox->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [this](wxCommandEvent&) { m_filterBox->Clear(); });
     reload->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ReloadInstalled(); });
@@ -3409,23 +3478,7 @@ void SilkFrame::BuildDistroRows() {
         rows.push_back(r);
         series.insert(d.series);
     }
-    // core series first, then extra, pasture, testing, patches
-    auto rank = [](const std::string& s) {
-        if (s == "extra") return 1;
-        if (s == "pasture") return 2;
-        if (s == "testing") return 3;
-        if (s == "patches") return 4;
-        return 0;
-    };
-    std::vector<std::string> ordered(series.begin(), series.end());
-    std::stable_sort(ordered.begin(), ordered.end(),
-                     [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
-    wxString current = m_seriesChoice->GetStringSelection();
-    m_seriesChoice->Clear();
-    m_seriesChoice->Append("All series");
-    for (const auto& s : ordered) m_seriesChoice->Append(U(s));
-    int sel = m_seriesChoice->FindString(current);
-    m_seriesChoice->SetSelection(sel == wxNOT_FOUND ? 0 : sel);
+    FillSeriesChoice(m_seriesChoice, "All series", series);
 
     if (pkgs.empty())
         m_distroNote->SetLabel("The Slackware package list was not found. Check for updates once with slackpkg "
@@ -3892,6 +3945,24 @@ std::string SilkFrame::SeriesOf(const PkgRow& r) const {
     return it == m_series.end() ? "" : it->second;
 }
 
+std::string SilkFrame::CategoryOf(const PkgRow& r) const {
+    bool sbo = r.tool == ToolId::Sbopkg || r.tool == ToolId::SlaptSrc;
+    for (const std::string* ver : {&r.installed, &r.available}) {
+        silk::PkgId p;
+        if (!sbo && !ver->empty() && silk::splitPackage("x-" + *ver, p) && silk::originOf(p.build) == "SlackBuilds.org")
+            sbo = true;
+    }
+    if (!sbo) return "";
+    const auto& cats = silk::slackBuildCategories();
+    auto it = cats.find(r.name);   // the exact name: a package of another name is another program
+    return it == cats.end() ? "" : it->second;
+}
+
+std::string SilkFrame::GroupOf(const PkgRow& r) const {
+    std::string g = SeriesOf(r);
+    return g.empty() ? CategoryOf(r) : g;
+}
+
 // A plain numeric build tag is not proof: only packages Slackware ships are
 // Slackware's (brave-browser-...-1 is not).
 std::string SilkFrame::OriginOf(const std::string& name, const std::string& build) const {
@@ -3917,6 +3988,16 @@ void SilkFrame::ReloadInstalled() {
         r.op = "remove";
         rows.push_back(r);
     }
+    // the series and categories of the installed packages, for the choice
+    std::set<std::string> series, categories;
+    bool others = false;
+    for (const auto& r : rows) {
+        if (std::string sr = SeriesOf(r); !sr.empty()) series.insert(sr);
+        else if (std::string c = CategoryOf(r); !c.empty()) categories.insert(c);
+        else others = true;
+    }
+    FillSeriesChoice(m_installedSeries, "All", series);
+    FillSeriesChoice(m_installedCategory, "All", {}, categories, others ? wxString(kNoGroup) : wxString());
     m_installed->SetRows(std::move(rows));
     BuildDistroRows();
 }
