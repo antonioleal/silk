@@ -507,7 +507,9 @@ bool buildPlan(const std::string& toolStr, const std::string& action,
             // file is never replaced without its backup.
             for (const auto& n : args) {
                 const std::string cur = n.substr(0, n.size() - 4);
-                if (exists(cur)) plan.steps.push_back({"/bin/cp", "-p", cur, cur + ".orig"});
+                // --remove-destination: an existing .orig (even a symlink) is
+                // removed first, so the copy never writes through a link
+                if (exists(cur)) plan.steps.push_back({"/bin/cp", "-p", "--remove-destination", cur, cur + ".orig"});
                 plan.steps.push_back({"/bin/mv", "-f", n, cur});
             }
             plan.stopOnError = true;
