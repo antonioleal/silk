@@ -109,6 +109,10 @@ LibCheckResult checkLibraries(const LibCheckPaths& paths = LibCheckPaths());
 // providerId (a full id), ordered by package and file.
 std::vector<LibUser> libraryUsers(const LibIndex& index, const std::string& providerId);
 
+// The libraries that the files of package userId (a full id) use from
+// other installed packages, ordered by provider, library and file.
+std::vector<LibUser> librariesUsed(const LibIndex& index, const std::string& userId);
+
 // What removing the packages ids (full ids) would break: the files of the
 // packages that stay installed that use a library of a removed package, and
 // for which no remaining package has a copy in a library directory.

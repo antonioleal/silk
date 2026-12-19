@@ -43,6 +43,21 @@ void indexSlackBuilds(ReverseIndex& index, const SlackBuildRepo& repo);
 // package_data.
 ReverseIndex readReverseIndex();
 
+// One package the target needs, directly or through others.
+struct Dependency {
+    std::string name;
+    std::string via;          // the package that requires it on the way (the target when direct)
+    int depth = 1;            // 1 = the target requires it directly
+    std::string installed;    // installed version-arch-build, empty when not installed
+    std::string source;       // "SlackBuild" or "slapt-get"
+};
+
+// Everything target declares it needs, directly or through its
+// dependencies, nearest first. slapt-get's alternatives ("a|b") all count,
+// so one of them may be listed as not installed.
+std::vector<Dependency> dependencies(const ReverseIndex& index, const std::string& target,
+                                     const InstalledMap& installed);
+
 // Everything that needs target, nearest first. With onlyInstalled, only
 // installed packages are listed and followed: an installed package can only
 // depend on the target through other installed packages.

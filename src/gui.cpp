@@ -1731,12 +1731,8 @@ private:
 class RevDepsPanel : public wxPanel {
 public:
     RevDepsPanel(wxWindow* parent, const std::string& target, const silk::InstalledMap& installed,
-                 const silk::LibIndex& libs)
-        : wxPanel(parent), m_target(target), m_installed(installed) {
-        {
-            wxBusyCursor busy;
-            m_index = silk::readReverseIndex();
-        }
+                 const silk::ReverseIndex& index, const silk::LibIndex& libs)
+        : wxPanel(parent), m_target(target), m_installed(installed), m_index(index) {
         // the shared-library users, one entry per package
         auto id = installed.find(target);
         if (id != installed.end())
@@ -1846,15 +1842,129 @@ private:
 
     std::string m_target;
     silk::InstalledMap m_installed;
-    silk::ReverseIndex m_index;
+    const silk::ReverseIndex& m_index;   // the dialog's
     wxStaticText* m_summary = nullptr;
     wxCheckBox* m_only = nullptr;
     wxListCtrl* m_list = nullptr;
     size_t m_installedUsers = 0;
 };
 
+// "Needs" tab of the package information dialog: what a package needs, in
+// two parts. Declared: the dependencies its SlackBuild or slapt-get package
+// declares, directly or through others. Shared libraries: the installed
+// packages that provide the libraries its programs and libraries use (this
+// also covers Slackware's own packages, which declare nothing), and the
+// libraries nothing provides. Packages() gives the count for the tab title.
+class NeedsPanel : public wxPanel {
+public:
+    NeedsPanel(wxWindow* parent, const std::string& name, const std::string& id, const silk::InstalledMap& installed,
+               const silk::ReverseIndex& index, const silk::LibIndex& libs)
+        : wxPanel(parent) {
+        auto* s = new wxBoxSizer(wxVERTICAL);
+        auto heading = [&](const wxString& text) {
+            auto* h = new wxStaticText(this, wxID_ANY, text);
+            h->SetFont(h->GetFont().Bold());
+            s->Add(h, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(6));
+        };
+        auto list = [&](std::initializer_list<std::pair<wxString, int>> cols) {
+            auto* l = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                     wxLC_REPORT | wxLC_HRULES | wxLC_SINGLE_SEL);
+            for (const auto& c : cols) l->AppendColumn(c.first, wxLIST_FORMAT_LEFT, FromDIP(c.second));
+            l->SetMinSize(FromDIP(wxSize(-1, 80)));   // not its contents': the two lists share the height
+            s->Add(l, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(6));
+            return l;
+        };
+        std::set<std::string> packages;   // everything it needs, for the count
+        const wxColour grey = wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT);
+
+        // declared dependencies
+        auto deps = silk::dependencies(index, name, installed);
+        size_t missing = 0;
+        for (const auto& d : deps) {
+            packages.insert(d.name);
+            if (d.installed.empty()) ++missing;
+        }
+        heading(deps.empty() ? wxString("Declared dependencies: none")
+                             : wxString::Format("Declared dependencies: %zu, %zu not installed", deps.size(), missing));
+        auto* declared = list({{"Package", 190}, {"Needed", 190}, {"Installed", 170}, {"Source", 110}});
+        for (size_t i = 0; i < deps.size(); ++i) {
+            const auto& d = deps[i];
+            long item = declared->InsertItem(static_cast<long>(i), U(d.name));
+            declared->SetItem(item, 1, d.depth == 1 ? wxString("directly") : "through " + U(d.via));
+            declared->SetItem(item, 2, d.installed.empty() ? wxString("no") : U(d.installed));
+            declared->SetItem(item, 3, U(d.source));
+            if (d.installed.empty()) declared->SetItemTextColour(item, grey);
+        }
+        if (deps.empty()) declared->Hide();   // the heading says it
+
+        // shared libraries, one row per providing package; the missing ones first
+        struct Use {
+            std::string version;
+            std::set<std::string> libraries;
+            bool pluginOnly = true;
+        };
+        std::map<std::string, Use> providers;   // package name -> what it provides
+        for (const auto& u : silk::librariesUsed(libs, id)) {
+            silk::PkgId p;
+            silk::splitPackage(u.provider, p);
+            Use& use = providers[p.name];
+            use.version = silk::versionOf(u.provider);
+            use.libraries.insert(u.library);
+            if (!u.plugin) use.pluginOnly = false;
+            packages.insert(p.name);
+        }
+        std::vector<const silk::MissingLib*> lost;
+        std::set<std::string> lostLibs;
+        for (const auto& m : libs.check.missing)
+            if (m.package == id && lostLibs.insert(m.library).second) lost.push_back(&m);
+        heading(lost.empty() ? wxString::Format("Shared libraries: from %zu package(s)", providers.size())
+                             : wxString::Format("Shared libraries: from %zu package(s); %zu missing", providers.size(),
+                                                lost.size()));
+        auto* shared = list({{"Package", 190}, {"Libraries", 300}, {"Installed", 170}});
+        long row = 0;
+        for (const auto* m : lost) {
+            long item = shared->InsertItem(row++, m->fixName.empty() ? wxString("(not found)") : U(m->fixName));
+            shared->SetItem(item, 1, "missing: " + U(m->library));
+            shared->SetItem(item, 2, U(silk::fixText(*m)));
+            shared->SetItemTextColour(item, HueColour(Hue::Warning));
+        }
+        for (int pass = 0; pass < 2; ++pass)   // plugin-only ones last
+            for (const auto& [pkg, use] : providers) {
+                if (use.pluginOnly != (pass == 1)) continue;
+                wxString text;
+                size_t k = 0;
+                for (const auto& l : use.libraries) {
+                    if (k == 3) break;
+                    text += (k++ ? ", " : "") + U(l);
+                }
+                if (use.libraries.size() > 3) text += wxString::Format(" +%zu", use.libraries.size() - 3);
+                long item = shared->InsertItem(row++, U(pkg));
+                shared->SetItem(item, 1, (use.pluginOnly ? "for plugins: " : "") + text);
+                shared->SetItem(item, 2, U(use.version));
+            }
+        if (row == 0) shared->InsertItem(0, id.empty() ? "(not installed)" : "(no shared libraries from other packages)");
+
+        auto* note = new wxStaticText(this, wxID_ANY,
+                                      "Declared: what its SlackBuild (REQUIRES) or slapt-get package says it needs; "
+                                      "slapt-get's alternatives (a | b) are all listed. Shared libraries: found "
+                                      "from its programs and libraries themselves, so Slackware's own packages are "
+                                      "covered too.");
+        note->Wrap(FromDIP(640));
+        note->SetForegroundColour(grey);
+        s->Add(note, 0, wxALL, FromDIP(6));
+        SetSizer(s);
+        m_packages = packages.size();
+    }
+
+    size_t Packages() const { return m_packages; }
+
+private:
+    size_t m_packages = 0;
+};
+
 // What 0pkginfo shows, laid out: details, description, files, install
-// script, the earlier versions of the package, and what needs it.
+// script, the earlier versions of the package, what needs it and what it
+// needs.
 class PkgInfoDialog : public wxDialog {
 public:
     PkgInfoDialog(wxWindow* parent, silk::PkgInfo info, const wxString& origin, const wxString& series,
@@ -1958,9 +2068,17 @@ public:
             book->AddPage(hist, wxString::Format("History (%zu)", i.history.size()));
         }
 
-        // Packages that need this one
-        auto* needed = new RevDepsPanel(book, i.name, installed, libs);
+        // Packages that need this one, and what it needs (one index for both)
+        {
+            wxBusyCursor busy;
+            m_index = silk::readReverseIndex();
+        }
+        auto* needed = new RevDepsPanel(book, i.name, installed, m_index, libs);
         book->AddPage(needed, wxString::Format("Needed by (%zu)", needed->InstalledUsers()));
+        auto inst = installed.find(i.name);
+        auto* needs = new NeedsPanel(book, i.name, inst == installed.end() ? "" : inst->second, installed, m_index,
+                                     libs);
+        book->AddPage(needs, wxString::Format("Needs (%zu)", needs->Packages()));
 
         s->Add(book, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
         s->Add(CreateStdDialogButtonSizer(wxCLOSE), 0, wxEXPAND | wxALL, FromDIP(12));
@@ -1972,6 +2090,7 @@ public:
 
 private:
     silk::PkgInfo m_info;
+    silk::ReverseIndex m_index;   // dependencies, for Needed by and Needs
 };
 
 void SilkFrame::ShowPackageInfo(const PkgRow& row) {

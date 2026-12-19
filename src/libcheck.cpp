@@ -506,6 +506,17 @@ std::vector<LibUser> libraryUsers(const LibIndex& index, const std::string& prov
     return out;
 }
 
+std::vector<LibUser> librariesUsed(const LibIndex& index, const std::string& userId) {
+    std::vector<LibUser> out;
+    for (const auto& u : index.uses)
+        if (index.packages[index.files[u.file].package] == userId) out.push_back(userOf(index, u));
+    std::sort(out.begin(), out.end(), [](const LibUser& a, const LibUser& b) {
+        if (a.provider != b.provider) return a.provider < b.provider;
+        return a.library != b.library ? a.library < b.library : a.file < b.file;
+    });
+    return out;
+}
+
 std::vector<LibUser> brokenByRemoval(const LibIndex& index, const std::vector<std::string>& ids) {
     std::set<std::size_t> removed;
     for (std::size_t i = 0; i < index.packages.size(); ++i)

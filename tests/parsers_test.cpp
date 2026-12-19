@@ -659,6 +659,18 @@ int main(int argc, char** argv) {
         auto viaGet = reverseDependencies(idx, "openssl-solibs", none, false);
         CHECK(viaGet.size() == 1 && viaGet[0].name == "gslapt" && viaGet[0].source == "slapt-get");
         CHECK(reverseDependencies(idx, "nothing", none, false).empty());
+
+        // the other way: what a package needs, directly and through others
+        auto needs = dependencies(idx, "FreeFem", inst);
+        CHECK(needs.size() == 3);
+        if (needs.size() == 3) {
+            CHECK(needs[0].name == "camd" && needs[0].depth == 1 && needs[0].installed == "2.4.6-x86_64-1_SBo");
+            CHECK(needs[1].name == "hdf5" && needs[1].depth == 1 && needs[1].installed.empty());
+            CHECK(needs[2].name == "suitesparseconfig" && needs[2].depth == 2 && needs[2].via == "camd");
+        }
+        auto gs = dependencies(idx, "gslapt", none);
+        CHECK(gs.size() == 4 && gs[0].source == "slapt-get");   // gtk+3, openssl, openssl-solibs, slapt-get
+        CHECK(dependencies(idx, "suitesparseconfig", none).empty());
     }
 
     {   // configuration files
@@ -918,6 +930,9 @@ int main(int argc, char** argv) {
             CHECK(users[1].file == "/usr/libexec/x/plug" && users[1].plugin);
         }
         CHECK(libraryUsers(ix, prog).empty());
+        auto used = librariesUsed(ix, prog);   // the other way: what prog's files use
+        CHECK(used.size() == 2 && used[0].provider == glibc && used[0].library == "libc.so.6");
+        CHECK(librariesUsed(ix, glibc).empty());
         CHECK(brokenByRemoval(ix, {glibc}).size() == 2);
         CHECK(brokenByRemoval(ix, {glibc, prog}).empty());   // removed together: nothing left to break
         CHECK(brokenByRemoval(ix, {prog}).empty());

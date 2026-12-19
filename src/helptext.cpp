@@ -145,6 +145,13 @@ package's shared libraries. Slackware's own packages declare no dependencies, so
 them the second kind is what counts. By default only installed packages (those are
 affected if you remove it); untick <i>Only installed packages</i> to see all the
 declared ones in the repositories.</li>
+<li><b>Needs</b>: the other way, what this package needs, in two parts.
+<i>Declared dependencies</i>: what its SlackBuild (REQUIRES) or slapt-get package
+declares, directly or through others; those not installed are greyed (slapt-get's
+alternatives, <i>a | b</i>, are all listed, so one of them may be). <i>Shared
+libraries</i>: the installed packages that provide the libraries its programs and
+libraries use, and, first and in orange, any library nothing provides, with what would
+fix it.</li>
 </ul>
 )"},
         {"Log and progress", R"(
@@ -247,8 +254,8 @@ when they are used, and bundled programs in <tt>/opt</tt> often have some for op
 features; they are hidden unless <b>Show plugins and modules</b> is ticked.</p>
 <p>After every install, upgrade or removal Silk runs this check by itself and warns in
 the log about programs and libraries that need a missing library. The same scan tells
-which installed packages use each package's libraries: the <b>Needed by</b> tab of the
-package information and the warning before a removal come from it. In the terminal,
+which installed packages use each package's libraries and which packages each one's
+libraries come from: the <b>Needed by</b> and <b>Needs</b> tabs of the package information and the warning before a removal come from it. In the terminal,
 <tt>silk libs</tt> does this check, and <tt>silk r</tt> warns and asks before removing a
 package whose libraries are in use. Only shared libraries
 are checked: programs that scripts call, Perl or Python modules and data files are

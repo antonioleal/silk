@@ -39,8 +39,9 @@ to install (from slackpkg's file lists) or the package to rebuild. Silk also
 runs this check after every install, upgrade or removal and warns in the log.
 The same scan shows, in the package information's *Needed by* tab, which
 installed packages use a package's shared libraries (this covers Slackware's own
-packages, which declare no dependencies), and Silk warns before removing a
-package whose libraries are in use.
+packages, which declare no dependencies), and in its *Needs* tab which packages
+provide the libraries a package uses, next to the dependencies it declares.
+Silk warns before removing a package whose libraries are in use.
 
 The tools that are used, their order and their colours, the log font size and
 dark mode are set in *File > Preferences*.
