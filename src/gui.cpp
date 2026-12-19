@@ -273,6 +273,19 @@ public:
             }
             ToggleSelected();
         });
+        // Ctrl + A: tick every row shown (as the Select all button does) and
+        // highlight them, so that Space then unticks them all.
+        Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent& e) {
+            if (e.GetKeyCode() != 'A' || !e.ControlDown() || e.ShiftDown() || e.AltDown()) {
+                e.Skip();
+                return;
+            }
+            CheckAll(true);
+            if (GetItemCount() > 0) {
+                long focus = GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_FOCUSED);
+                SelectRange(0, GetItemCount() - 1, focus < 0 ? 0 : focus);
+            }
+        });
         // Mouse clicks on the rows go to the generic list's inner window.
         for (wxWindow* child : GetChildren())
             if (static_cast<void*>(child) == static_cast<void*>(m_mainWin))

@@ -100,6 +100,8 @@ clicked to this one</td></tr>
 information (see <i>Package information</i>); this works in every list of packages</td></tr>
 <tr><td><b>Click a column title</b></td><td>sort by that column; click again to reverse</td></tr>
 <tr><td><b>Select all / Select none</b></td><td>tick or untick every row shown</td></tr>
+<tr><td><b>Ctrl + A</b></td><td>tick every row shown, as <b>Select all</b> does, and highlight
+them (Space then unticks them all)</td></tr>
 </table>
 <p>Only the rows you can see are acted on: a ticked package hidden by a filter is not
 installed or removed.</p>
