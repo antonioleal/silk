@@ -8,9 +8,11 @@ that downloads the release tarball is still to be written: DOWNLOAD and
 MD5SUM in the .info, checked with sbolint and sbopkglint (from the
 sbo-maintainer-tools SlackBuild), then submitted.
 
-## Dark mode: button icons too dark
+## Package information: a "Needs" tab
 
-In dark mode the icons of the OK / Cancel buttons (and probably other stock
-buttons) are too dark to see well. They likely come from the icon theme
-(breeze) chosen for a light background; check whether GTK picks the
-symbolic/dark icon variant when Silk switches to dark mode.
+Right-clicking a package opens its information; add a tab after
+"Needed by", called "Needs", listing the dependencies of that package.
+Possible sources: REQUIRES of its SlackBuild (slackbuilds.h, also for the
+whole tree) and, for any installed package, the shared libraries its
+programs and libraries need and the packages that provide them (the same
+scan as "Needed by", libcheck.h).

@@ -73,6 +73,29 @@ void ForgetSystemColours() {
 #endif
 }
 
+#ifdef __WXGTK__
+// The dark variant of an icon theme ("breeze" -> "breeze-dark"), where the
+// icon themes are installed; empty when there is none. Icons such as those
+// of the OK and Cancel buttons are drawn for one background: on the other
+// one they are hard to see.
+std::string DarkIconTheme(const std::string& theme) {
+    std::vector<std::string> dirs;
+    const char* home = getenv("HOME");
+    const char* dataHome = getenv("XDG_DATA_HOME");
+    if (dataHome && *dataHome) dirs.push_back(std::string(dataHome) + "/icons");
+    else if (home) dirs.push_back(std::string(home) + "/.local/share/icons");
+    if (home) dirs.push_back(std::string(home) + "/.icons");
+    const char* dataDirs = getenv("XDG_DATA_DIRS");
+    std::stringstream ss(dataDirs && *dataDirs ? dataDirs : "/usr/local/share:/usr/share");
+    for (std::string d; std::getline(ss, d, ':');)
+        if (!d.empty()) dirs.push_back(d + "/icons");
+    for (const char* suffix : {"-dark", "-Dark"})
+        for (const auto& d : dirs)
+            if (wxFileName::FileExists(d + "/" + theme + suffix + "/index.theme")) return theme + suffix;
+    return "";
+}
+#endif
+
 // Dark mode (Preferences): asks GTK for the dark variant of the theme, or,
 // when off, for what the desktop asked for, and sets g_dark. Called before
 // the main window is made and when the setting changes.
@@ -87,6 +110,17 @@ void ApplyDarkMode(bool on) {
             g_themeDark = wxSystemSettings::GetAppearance().IsDark();
         }
         g_object_set(gs, "gtk-application-prefer-dark-theme", on ? TRUE : desktopPrefersDark, nullptr);
+        // the icons too, when the icon theme has a dark variant
+        static std::string desktopIcons, darkIcons;
+        if (first) {
+            gchar* icons = nullptr;
+            g_object_get(gs, "gtk-icon-theme-name", &icons, nullptr);
+            desktopIcons = icons ? icons : "";
+            g_free(icons);
+            if (!g_themeDark && !desktopIcons.empty()) darkIcons = DarkIconTheme(desktopIcons);
+        }
+        if (!darkIcons.empty())
+            g_object_set(gs, "gtk-icon-theme-name", (on ? darkIcons : desktopIcons).c_str(), nullptr);
         // That is not enough under KDE: its colour scheme is copied to
         // ~/.config/gtk-3.0/colors.css, which GTK reads with a higher priority
         // than the theme. So the dark variant goes above that too.
