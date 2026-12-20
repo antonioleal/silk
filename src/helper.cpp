@@ -459,6 +459,10 @@ bool buildPlan(const std::string& toolStr, const std::string& action,
         else if (action == "search" && needArgs(1, 1)) plan.steps = {withArgs({bin, "--search"})};
         else if ((action == "install" || action == "upgrade") && needArgs(1, 1000))
             plan.steps = {withArgs({bin, "-y", "--install"})};
+        // the user skipped a missing dependency: slapt-src must not look for
+        // dependencies (-n); Silk lists the ones to build, in build order
+        else if ((action == "install-nodep" || action == "upgrade-nodep") && needArgs(1, 1000))
+            plan.steps = {withArgs({bin, "-y", "-n", "--install"})};
         break;
     case ToolId::Sbopkg:
         if (action == "refresh" && needArgs(0, 0)) plan.steps = {{bin, "-r"}};

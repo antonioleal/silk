@@ -323,6 +323,12 @@ int main(int argc, char** argv) {
         std::string err;
         CHECK(buildPlan("slapt-get", "install", {"foo", "bar"}, p, err));
         CHECK(p.steps.size() == 1 && p.steps[0].back() == "bar");
+        // slapt-src without its own dependency lookup (a dependency was skipped)
+        CHECK(buildPlan("slapt-src", "install-nodep", {"chrpath", "letos"}, p, err));
+        CHECK(p.steps.size() == 1 &&
+              p.steps[0] == std::vector<std::string>({"/usr/bin/slapt-src", "-y", "-n", "--install", "chrpath", "letos"}));
+        CHECK(!buildPlan("slapt-get", "install-nodep", {"foo"}, p, err));   // slapt-src only
+        CHECK(!buildPlan("sbopkg", "install-nodep", {"foo"}, p, err));
         CHECK(!buildPlan("slapt-get", "install", {"foo;rm"}, p, err));
         CHECK(!buildPlan("slapt-get", "install", {"--remove"}, p, err));
         CHECK(!buildPlan("bash", "install", {"foo"}, p, err));

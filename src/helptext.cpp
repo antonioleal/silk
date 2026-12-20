@@ -136,9 +136,16 @@ problems reported by the tools, and, when removing, installed packages that need
 you remove: those that declare it (SlackBuilds, slapt-get packages) and those whose
 programs or libraries use its shared libraries, which also covers Slackware's own
 packages. A library that another installed package also provides does not count.</li>
+<li>Missing SlackBuild dependencies (sbopkg, slapt-src) have a tick box and are ticked:
+untick one to <b>skip</b> it, e.g. when another package already provides what it
+gives (<tt>nodejs24-bin</tt> instead of <tt>nodejs22</tt>). Silk shows in orange what
+will not be built; the build may fail without it. slapt-src is then told not to look
+for dependencies (<tt>-n</tt>), and Silk gives it the ones still ticked.</li>
 <li><b>Dependency tree...</b> (for SlackBuilds) shows all dependencies bottom-up: each
-package after the ones it needs, which is the build order. Missing ones are ticked
-and must be built; tick installed ones to <b>rebuild</b> them as well.</li>
+package after the ones it needs, which is the build order. Missing ones are ticked:
+untick one to skip it. Tick installed ones to <b>rebuild</b> them as well.
+Right-click a package (or press the Menu key) for its information. Opened from here,
+that window stays on top until you close it, as the tree does.</li>
 </ul>
 <p>While a package manager runs, the log at the bottom shows its output and
 <b>Cancel</b> stops it (Silk warns that interrupting an installation can leave a
