@@ -125,7 +125,9 @@ Preferences.</p>
         {"Installing, upgrading, removing", R"(
 <h2>Before and after a change</h2>
 <p>Pressing <b>Install</b>, <b>Upgrade</b> or <b>Remove selected</b> opens a
-confirmation listing the packages. Nothing happens until you answer <b>Yes</b>.</p>
+confirmation listing the packages. Nothing happens until you answer <b>Yes</b>.
+Right-click a package in the list (or press the Menu key) for its information; that
+window stays on top until you close it.</p>
 <ul>
 <li><i>Packages in italics</i> are added by the tools: dependencies that will also be
 installed or built, or other packages slapt-get upgrades on the way. Silk finds them
@@ -144,8 +146,8 @@ for dependencies (<tt>-n</tt>), and Silk gives it the ones still ticked.</li>
 <li><b>Dependency tree...</b> (for SlackBuilds) shows all dependencies bottom-up: each
 package after the ones it needs, which is the build order. Missing ones are ticked:
 untick one to skip it. Tick installed ones to <b>rebuild</b> them as well.
-Right-click a package (or press the Menu key) for its information. Opened from here,
-that window stays on top until you close it, as the tree does.</li>
+Right-click a package (or press the Menu key) for its information, as in the
+confirmation.</li>
 </ul>
 <p>While a package manager runs, the log at the bottom shows its output and
 <b>Cancel</b> stops it (Silk warns that interrupting an installation can leave a

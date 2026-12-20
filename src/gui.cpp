@@ -506,10 +506,12 @@ private:
 // ============================================================== confirmation
 
 // One line of the confirmation list; dependencies are shown in italics.
-// An optional line (a missing SlackBuild dependency) has a tick box: the
-// user may untick it to skip building it; tool and name say which it is.
+// name is the package's (for its information). An optional line (a missing
+// SlackBuild dependency) has a tick box: the user may untick it to skip
+// building it; tool says which tool builds it.
 struct ConfirmItem {
-    ConfirmItem(const wxString& t = wxString(), bool dep = false) : text(t), dependency(dep) {}
+    ConfirmItem(const wxString& t = wxString(), bool dep = false, const std::string& n = std::string())
+        : text(t), dependency(dep), name(n) {}
     wxString text;
     bool dependency = false;
     bool optional = false;
@@ -523,13 +525,17 @@ struct ConfirmItem {
 // With onTree, a "Dependency tree..." button lets the user change the list:
 // onTree may update items and warning and returns true when it did.
 // Optional items get tick boxes; Items() gives their state afterwards.
-// ShowModal() returns wxID_YES or wxID_NO.
+// Right-clicking a package calls onInfo with its name and this dialog (the
+// package information, shown on top of it). ShowModal() returns wxID_YES or
+// wxID_NO.
 class ConfirmDialog : public wxDialog {
 public:
     using TreeFn = std::function<bool(std::vector<ConfirmItem>& items, wxString& warning)>;
+    using InfoFn = std::function<void(const std::string& name, wxWindow* owner)>;
 
     ConfirmDialog(wxWindow* parent, const wxString& title, const wxString& question,
-                  std::vector<ConfirmItem> items, const wxString& warning, TreeFn onTree = nullptr)
+                  std::vector<ConfirmItem> items, const wxString& warning, TreeFn onTree = nullptr,
+                  InfoFn onInfo = nullptr)
         : wxDialog(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_items(std::move(items)), m_warningText(warning), m_onTree(std::move(onTree)) {
@@ -556,6 +562,11 @@ public:
             m_list->Bind(wxEVT_LIST_ITEM_CHECKED, [toggled](wxListEvent& e) { toggled(e, true); });
             m_list->Bind(wxEVT_LIST_ITEM_UNCHECKED, [toggled](wxListEvent& e) { toggled(e, false); });
         }
+        if (onInfo)
+            LinkRows(m_list, [this, onInfo](long item) {
+                size_t i = static_cast<size_t>(item);
+                if (i < m_items.size() && !m_items[i].name.empty()) onInfo(m_items[i].name, this);
+            });
         s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
         m_legend = new wxStaticText(this, wxID_ANY,
                                     "Packages in italics are dependencies: they will also be installed, "
@@ -3847,12 +3858,17 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             const auto& tree = tool == ToolId::SlaptSrc ? srcTree : sboTree;
             const auto& rebuild = tool == ToolId::SlaptSrc ? srcRebuild : sboRebuild;
             for (const auto& n : tree)
-                if (rebuild.count(n.name)) items.push_back({wxString::Format("%s  (%s, rebuild)", U(n.name), name), true});
+                if (rebuild.count(n.name))
+                    items.push_back({wxString::Format("%s  (%s, rebuild)", U(n.name), name), true, n.name});
             if (tool == ToolId::SlaptGet) {
+                auto nameOf = [](const std::string& id) {
+                    silk::PkgId p;
+                    return silk::splitPackage(id, p) ? p.name : id;
+                };
                 for (const auto& id : getSim.install)
-                    items.push_back({wxString::Format("%s  (slapt-get, dependency)", U(id)), true});
+                    items.push_back({wxString::Format("%s  (slapt-get, dependency)", U(id)), true, nameOf(id)});
                 for (const auto& id : getSim.upgrade)
-                    items.push_back({wxString::Format("%s  (slapt-get, upgraded too)", U(id)), true});
+                    items.push_back({wxString::Format("%s  (slapt-get, upgraded too)", U(id)), true, nameOf(id)});
             } else if (tool == ToolId::SlaptSrc)
                 for (const auto& d : srcMissing) items.push_back(missingItem(ToolId::SlaptSrc, d));
             else
@@ -3864,7 +3880,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             const auto& r = rows[k];
             items.push_back({r.tool == ToolId::Pkgtools ? U(r.id)
                                                         : wxString::Format("%s  (%s)", U(r.name), silk::toolName(r.tool)),
-                             false});
+                             false, r.name});
             bool lastOfTool = true;
             for (size_t m = k + 1; m < rows.size(); ++m)
                 if (rows[m].tool == r.tool && rows[m].op != "remove") lastOfTool = false;
@@ -3928,7 +3944,11 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
 
     ConfirmDialog confirm(this, verb + " packages",
                           wxString::Format("%s the following %zu package(s)?", verb, rows.size()), makeItems(),
-                          warning, onTree);
+                          warning, onTree, [this](const std::string& name, wxWindow* owner) {
+                              PkgRow r;
+                              r.name = name;
+                              ShowPackageInfo(r, owner);   // modal on top: the confirmation is modal
+                          });
     {   // what was asked and what the user answered
         std::string what = S(verb) + ":";
         for (const auto& r : rows)
