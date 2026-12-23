@@ -3,6 +3,7 @@
 
 #include <cerrno>
 #include <fcntl.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -117,13 +118,28 @@ std::string stripAnsi(const std::string& s) {
     return out;
 }
 
+// In a forked child: closes every descriptor from 3 up, so the program run
+// gets only stdin, stdout and stderr. Only async-signal-safe calls (the parent
+// may have other threads). close_range() is a system call since Linux 5.9 but
+// not in glibc before 2.34, hence syscall(); older kernels get the loop.
+static void closeFdsFrom3(long maxFd) {
+#ifdef SYS_close_range
+    if (syscall(SYS_close_range, 3U, ~0U, 0U) == 0) return;
+#endif
+    for (long f = 3; f < maxFd; ++f) close(static_cast<int>(f));
+}
+
 int runAndCapture(const std::vector<std::string>& argv, std::vector<std::string>& lines) {
     if (argv.empty()) return -1;
+    // O_CLOEXEC: a program started at the same time by another thread must
+    // not inherit the write end, or the read below would wait for it to end.
     int fd[2];
-    if (pipe(fd) != 0) return -1;
+    if (pipe2(fd, O_CLOEXEC) != 0) return -1;
     std::vector<char*> cargv;
     for (const auto& a : argv) cargv.push_back(const_cast<char*>(a.c_str()));
     cargv.push_back(nullptr);
+    long maxFd = sysconf(_SC_OPEN_MAX);   // for the fallback loop; not safe to ask after fork
+    if (maxFd < 0 || maxFd > 65536) maxFd = 65536;
     pid_t pid = fork();
     if (pid < 0) {
         close(fd[0]);
@@ -135,8 +151,8 @@ int runAndCapture(const std::vector<std::string>& argv, std::vector<std::string>
         if (devnull >= 0) dup2(devnull, STDIN_FILENO);
         dup2(fd[1], STDOUT_FILENO);
         dup2(fd[1], STDERR_FILENO);
-        close(fd[0]);
-        close(fd[1]);
+        for (int f = 0; f <= 2; ++f) fcntl(f, F_SETFD, 0);   // in case the pipe was already 0-2
+        closeFdsFrom3(maxFd);   // also the pipe and /dev/null, now on 0-2
         execv(cargv[0], cargv.data());
         _exit(127);
     }

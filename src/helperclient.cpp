@@ -150,7 +150,7 @@ bool HelperClient::Send(const std::vector<std::string>& fields) {
     std::string s;
     for (size_t i = 0; i < fields.size(); ++i) {
         if (i) s += '\t';
-        for (char c : fields[i]) s += (c == '\t' || c == '\n') ? ' ' : c;
+        for (char c : fields[i]) s += (c == '\t' || c == '\n' || c == '\r') ? ' ' : c;
     }
     s += '\n';
     size_t off = 0;

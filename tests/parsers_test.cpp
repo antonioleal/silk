@@ -19,6 +19,7 @@
 #include "libcheck.h"
 #include <zlib.h>
 #include <fstream>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include "parsers.h"
@@ -1026,6 +1027,19 @@ int main(int argc, char** argv) {
         CHECK(d.tools.size() == 4 && d.tools[0].id == ToolId::Slackpkg && d.tools[1].id == ToolId::SlaptGet &&
               d.tools[2].id == ToolId::SlaptSrc && d.tools[3].id == ToolId::Sbopkg);
         CHECK(d.logFontSize == 10);
+    }
+
+    {   // runAndCapture: the program gets stdin, stdout and stderr only, not
+        // other open descriptors (here one opened without O_CLOEXEC)
+        int leak = open("/dev/null", O_RDONLY);
+        CHECK(leak > 2);
+        Lines out;
+        std::string probe = "[ -e /proc/$$/fd/" + std::to_string(leak) + " ] && echo leaked || echo clean; "
+                            "[ -e /proc/$$/fd/1 ] && echo stdout; echo err >&2";
+        int code = runAndCapture({"/bin/sh", "-c", probe}, out);
+        close(leak);
+        CHECK(code == 0);
+        CHECK(out == (Lines{"clean", "stdout", "err"}));
     }
 
     if (failures) std::printf("%d failure(s)\n", failures);

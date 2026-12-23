@@ -31,9 +31,9 @@ public:
     // password shows up later as the helper ending before "R ready".
     bool Start(std::string& error);
 
-    // Sends one request: the fields are joined with TABs (TABs and line
-    // breaks inside a field become spaces). Returns false when the helper
-    // is no longer there.
+    // Sends one request: the fields are joined with TABs (TABs, line feeds
+    // and carriage returns inside a field become spaces). Returns false when
+    // the helper is no longer there.
     bool Send(const std::vector<std::string>& fields);
 
     struct Shared;   // state shared with the reader thread
