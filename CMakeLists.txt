@@ -45,6 +45,14 @@ include(GNUInstallDirs)
 install(TARGETS silk DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES silk.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES silk.png DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps)
+# The polkit action for the root helper: pkexec shows its message, and it
+# matches only "<bindir>/silk --helper". polkitd reads /usr/share/polkit-1/actions,
+# so it takes effect with the /usr prefix.
+set(SILK_BINARY ${CMAKE_INSTALL_FULL_BINDIR}/silk)
+configure_file(io.github.antonioleal.silk.policy.in
+               ${CMAKE_BINARY_DIR}/generated/io.github.antonioleal.silk.policy @ONLY)
+install(FILES ${CMAKE_BINARY_DIR}/generated/io.github.antonioleal.silk.policy
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions)
 # Menu icons at the usual sizes (16 to 256 px; KDE favourites and panels use the
 # small ones), scaled from silk.png (media/icons/).
 foreach(size 16 22 24 32 48 64 128 256)
