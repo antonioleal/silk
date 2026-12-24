@@ -32,6 +32,12 @@ asks once (through polkit) for the administrator password and starts a small
 root helper that only accepts a fixed set of actions. After each operation Silk
 checks the installed packages and reports anything that did not complete.
 
+*File > Install package managers* installs slackpkg (Slackware's package for
+15.0 or -current) and sbopkg (its release package from GitHub), each checked
+against a checksum built into Silk, and slapt-get and slapt-src (built from
+SlackBuilds.org with sbopkg). The first time Silk starts, it offers to install
+slackpkg and sbopkg when they are missing.
+
 *File > Missing libraries* lists installed programs and libraries that need a
 shared library nothing on the system provides (for example after a library was
 upgraded to a new version), with what would fix each one: the Slackware package

@@ -240,6 +240,27 @@ file is not owned by root or can be written by others, and corrects that without
 changing the contents.</li>
 </ul>
 )"},
+        {"File > Install package managers", R"(
+<h2>Install package managers</h2>
+<p>Installs the package managers Silk works with that are not on the system yet.</p>
+<ul>
+<li><b>slackpkg</b>: Slackware's own package, for Slackware 15.0 or -current, is
+downloaded from mirrors.slackware.com and installed only if it matches the checksum
+built into Silk. Then enable one mirror in /etc/slackpkg/mirrors (File &gt; Tool
+configuration) and run <tt>slackpkg update gpg</tt> as root once.</li>
+<li><b>sbopkg</b>: its release package is downloaded from github.com/sbopkg and
+installed only if it matches the checksum built into Silk.</li>
+<li><b>slapt-get</b> and <b>slapt-src</b>: built and installed with sbopkg from their
+SlackBuilds.org SlackBuilds. slapt-src needs slapt-get, and both need sbopkg, so
+choosing one ticks what it needs.</li>
+<li>Silk lists the steps and asks before it starts. Each step must work before the
+next one runs. An installed manager is enabled in Preferences.</li>
+<li>A new slapt-get needs a package source: check SOURCE= in slapt-getrc (File &gt;
+Tool configuration).</li>
+</ul>
+<p>The first time Silk starts, it offers to install slackpkg and sbopkg when they
+are missing.</p>
+)"},
         {"File > Clean caches", R"(
 <h2>Clean caches</h2>
 <p>Downloaded packages and sources, and build directories, are only needed again to

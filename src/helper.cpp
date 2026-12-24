@@ -8,6 +8,7 @@
 #include "caches.h"
 #include "configfiles.h"
 
+#include <cctype>
 #include <cerrno>
 #include <cstdio>
 #include <sstream>
@@ -20,6 +21,7 @@
 #include <poll.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <sys/utsname.h>
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -362,6 +364,51 @@ bool isSafeNewConfig(const std::string& p) {
 
 } // namespace
 
+const ToolPackage* toolPackage(const std::string& name, const std::string& release, const std::string& arch) {
+    // sbopkg is not on SlackBuilds.org: its own release package. slackpkg is
+    // Slackware's own, one package per release and machine; -current's is
+    // replaced when Slackware rebuilds it, and then its download fails here
+    // until the entry is updated. A new package needs its file name,
+    // address and SHA-256 here.
+    static const ToolPackage kPackages[] = {
+        {"sbopkg", nullptr, nullptr, "sbopkg-0.38.3-noarch-1_wsr.tgz",
+         "https://github.com/sbopkg/sbopkg/releases/download/0.38.3/sbopkg-0.38.3-noarch-1_wsr.tgz",
+         "b8de23f069ee48800e198007ba25df25bfa8f92ff5705e852b1b1cab58523355"},
+        {"slackpkg", "15.0", "x86_64", "slackpkg-15.0.10-noarch-1.txz",
+         "https://mirrors.slackware.com/slackware/slackware64-15.0/slackware64/ap/slackpkg-15.0.10-noarch-1.txz",
+         "817bd8cafb92719a82c47547d461efca8dae043640a3d431a8e89538550ae41f"},
+        {"slackpkg", "15.0", "x86", "slackpkg-15.0.10-noarch-1.txz",
+         "https://mirrors.slackware.com/slackware/slackware-15.0/slackware/ap/slackpkg-15.0.10-noarch-1.txz",
+         "c82b4eb80b3a72bd5fd0e3870fd4619f5516cd103dee13b94242be19513a6186"},
+        {"slackpkg", "current", "x86_64", "slackpkg-16.0.1-noarch-3.txz",
+         "https://mirrors.slackware.com/slackware/slackware64-current/slackware64/ap/slackpkg-16.0.1-noarch-3.txz",
+         "0b3d40bfc95d294307c61932125e7d5745f43602a585d81931aa2e03951745c8"},
+        {"slackpkg", "current", "x86", "slackpkg-16.0.1-noarch-3.txz",
+         "https://mirrors.slackware.com/slackware/slackware-current/slackware/ap/slackpkg-16.0.1-noarch-3.txz",
+         "345102e0ccbd4b89f0dbd02702e28598354239707b5e9b7ad9240fc18924c607"},
+    };
+    for (const auto& p : kPackages)
+        if (name == p.name && (!p.release || release == p.release) && (!p.arch || arch == p.arch)) return &p;
+    return nullptr;
+}
+
+const ToolPackage* toolPackage(const std::string& name) {
+    std::ifstream sv("/etc/slackware-version");
+    std::string line, release;
+    std::getline(sv, line);
+    while (!line.empty() && isspace(static_cast<unsigned char>(line.back()))) line.pop_back();
+    if (line == "Slackware 15.0") release = "15.0";
+    else if (line.size() > 10 && line.compare(0, 10, "Slackware ") == 0 && line.back() == '+') release = "current";
+    struct utsname u;
+    std::string arch;
+    if (uname(&u) == 0) {
+        std::string m = u.machine;
+        if (m == "x86_64") arch = "x86_64";
+        else if (m.size() == 4 && m[0] == 'i' && m.compare(2, 2, "86") == 0) arch = "x86";
+    }
+    return toolPackage(name, release, arch);
+}
+
 bool buildPlan(const std::string& toolStr, const std::string& action,
                const std::vector<std::string>& args, Plan& plan, std::string& err) {
     ToolId tool;
@@ -465,8 +512,12 @@ bool buildPlan(const std::string& toolStr, const std::string& action,
             plan.steps = {withArgs({bin, "-y", "-n", "--install"})};
         break;
     case ToolId::Sbopkg:
-        if (action == "refresh" && needArgs(0, 0)) plan.steps = {{bin, "-r"}};
-        else if (action == "upgrades" && needArgs(0, 0)) plan.steps = {{bin, "-c"}};
+        if (action == "refresh" && needArgs(0, 0)) {
+            plan.steps = {{bin, "-r"}};
+            // A new sbopkg asks once whether to create its directories,
+            // "(C)reate or (A)bort?", and asks again forever on no answer.
+            plan.feed = "C\n";
+        } else if (action == "upgrades" && needArgs(0, 0)) plan.steps = {{bin, "-c"}};
         else if (action == "search" && needArgs(1, 1)) plan.steps = {withArgs({bin, "-g"})};
         else if ((action == "install" || action == "upgrade") && needArgs(1, 1000)) {
             std::string list;
@@ -502,6 +553,24 @@ bool buildPlan(const std::string& toolStr, const std::string& action,
     case ToolId::Pkgtools:
         if (action == "remove" && needArgs(1, 1000)) {
             plan.steps = {withArgs({"/sbin/removepkg"})};
+        } else if (action == "install-tool" && needArgs(1, 1)) {
+            // A package manager Silk can install from a fixed address. The
+            // GUI only names it: the address and the SHA-256 of the file are
+            // fixed here, and nothing is installed unless the file matches.
+            const ToolPackage* tp = toolPackage(args[0]);
+            if (!tp) {
+                err = "no package to install for '" + args[0] + "' on this system";
+                return false;
+            }
+            const std::string dir = "/var/cache/silk", file = dir + "/" + tp->file;
+            plan.steps = {{"/bin/mkdir", "-p", "-m", "0700", dir},
+                          {"/bin/rm", "-f", file},
+                          {"/usr/bin/curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https", "-o", file, tp->url},
+                          {"/bin/sha256sum", "-c", "-"},
+                          {"/sbin/upgradepkg", "--install-new", file},
+                          {"/bin/rm", "-f", file}};
+            plan.feed = std::string(tp->sha256) + "  " + file + "\n";   // read by sha256sum -c -
+            plan.stopOnError = true;
         } else if (action == "config-diff" && needArgs(1, 1)) {
             const std::string cur = args[0].substr(0, args[0].size() - 4);
             plan.steps = {{"/usr/bin/diff", "-u", exists(cur) ? cur : "/dev/null", args[0]}};

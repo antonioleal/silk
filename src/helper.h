@@ -35,6 +35,24 @@ struct Plan {
     std::string readPath;                          // config-read: the .new file to send back, with its current file
 };
 
+// A package manager that Silk installs from a fixed address ("install-tool"):
+// the package file is downloaded, checked against sha256 and installed.
+struct ToolPackage {
+    const char* name;      // "sbopkg"
+    const char* release;   // Slackware release it is for: "15.0", "current", or nullptr for any
+    const char* arch;      // "x86_64", "x86" (32-bit), or nullptr for any
+    const char* file;      // the package file name
+    const char* url;       // https address of the file
+    const char* sha256;    // its SHA-256, in hex
+};
+
+// The ToolPackage for a name on a given release and machine (as above), or
+// nullptr when Silk has none for it.
+const ToolPackage* toolPackage(const std::string& name, const std::string& release, const std::string& arch);
+// The same for this system: the release from /etc/slackware-version
+// ("Slackware 15.0" = "15.0", "Slackware 15.0+" = "current") and the machine.
+const ToolPackage* toolPackage(const std::string& name);
+
 // Turns a request into a plan; this is the list of everything the helper
 // allows. Package names and .new paths are checked here.
 // Input: tool and action names as sent by the GUI ("slapt-get", "install"),

@@ -349,6 +349,33 @@ int main(int argc, char** argv) {
         CHECK(!buildPlan("slapt-get", "search", {}, p, err));
         CHECK(buildPlan("pkgtools", "remove", {"foo-1.0-x86_64-1_SBo"}, p, err));
         CHECK(p.steps[0][0] == "/sbin/removepkg");
+        // install-tool: only a known name; address and checksum come from the helper
+        CHECK(buildPlan("pkgtools", "install-tool", {"sbopkg"}, p, err) && p.stopOnError && p.steps.size() == 6);
+        CHECK(p.steps[2][0] == "/usr/bin/curl" && p.steps[2].back() == toolPackage("sbopkg")->url);
+        CHECK(p.steps[3] == std::vector<std::string>({"/bin/sha256sum", "-c", "-"}));
+        CHECK(p.feed == std::string(toolPackage("sbopkg")->sha256) + "  /var/cache/silk/sbopkg-0.38.3-noarch-1_wsr.tgz\n");
+        CHECK(p.steps[4] == std::vector<std::string>({"/sbin/upgradepkg", "--install-new",
+                                                      "/var/cache/silk/sbopkg-0.38.3-noarch-1_wsr.tgz"}));
+        CHECK(!buildPlan("pkgtools", "install-tool", {"slapt-get"}, p, err));   // built from SBo instead
+        CHECK(!buildPlan("pkgtools", "install-tool", {"https://example.org/x.tgz"}, p, err));
+        CHECK(!buildPlan("pkgtools", "install-tool", {"sbopkg", "x"}, p, err));
+        CHECK(!buildPlan("pkgtools", "install-tool", {}, p, err));
+        CHECK(!buildPlan("sbopkg", "install-tool", {"sbopkg"}, p, err));
+        CHECK(std::string(toolPackage("sbopkg")->sha256).size() == 64);
+        // slackpkg: Slackware's package for the release and machine
+        CHECK(toolPackage("sbopkg", "", "") && toolPackage("sbopkg", "15.0", "aarch64"));
+        CHECK(std::string(toolPackage("slackpkg", "15.0", "x86_64")->url).find("/slackware64-15.0/") != std::string::npos);
+        CHECK(std::string(toolPackage("slackpkg", "15.0", "x86")->url).find("/slackware-15.0/") != std::string::npos);
+        CHECK(std::string(toolPackage("slackpkg", "current", "x86_64")->url).find("/slackware64-current/") != std::string::npos);
+        CHECK(std::string(toolPackage("slackpkg", "current", "x86")->url).find("/slackware-current/") != std::string::npos);
+        CHECK(!toolPackage("slackpkg", "14.2", "x86_64") && !toolPackage("slackpkg", "15.0", "aarch64") &&
+              !toolPackage("slackpkg", "", ""));
+        CHECK(std::string(toolPackage("slackpkg", "current", "x86")->sha256).size() == 64);
+        if (const ToolPackage* tp = toolPackage("slackpkg")) {   // on a Slackware 15.0 or -current machine
+            CHECK(buildPlan("pkgtools", "install-tool", {"slackpkg"}, p, err) && p.steps[2].back() == tp->url);
+            CHECK(p.feed == std::string(tp->sha256) + "  /var/cache/silk/" + tp->file + "\n");
+        }
+        CHECK(buildPlan("sbopkg", "refresh", {}, p, err) && p.feed == "C\n");   // a new sbopkg's first question
         CHECK(buildPlan("sbopkg", "install", {"a", "b"}, p, err));
         CHECK(p.steps[0].back() == "a b");
         CHECK(buildPlan("slackpkg", "upgrade", {"openssl"}, p, err) && p.feed == "K\n");
