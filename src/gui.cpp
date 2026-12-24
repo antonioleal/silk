@@ -1787,7 +1787,7 @@ wxBitmap Logo(int size) {
 }
 
 const char* kLicense =
-    "Copyright 2025-2026 Antonio Leal, Porto Salvo, Portugal\n"
+    "Copyright 2025-2027 Antonio Leal, Porto Salvo, Portugal\n"
     "All rights reserved.\n\n"
     "Redistribution and use of this script, with or without modification, is\n"
     "permitted provided that the following conditions are met:\n\n"
@@ -1831,7 +1831,7 @@ public:
         auto* what = new wxStaticText(this, wxID_ANY, whatText);
         what->Wrap(textWidth);   // wrapped again below, to the width of the license
         side->Add(what, 0, wxBOTTOM, FromDIP(10));
-        side->Add(new wxStaticText(this, wxID_ANY, "Copyright 2025-2026 Antonio Leal, Porto Salvo, Portugal"), 0,
+        side->Add(new wxStaticText(this, wxID_ANY, "Copyright 2025-2027 Antonio Leal, Porto Salvo, Portugal"), 0,
                   wxBOTTOM, FromDIP(4));
         side->Add(new wxHyperlinkCtrl(this, wxID_ANY, "github.com/antonioleal/silk",
                                       "https://github.com/antonioleal/silk"));
