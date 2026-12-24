@@ -991,7 +991,27 @@ public:
         return m_logGtk && (w == m_logGtk || gtk_widget_is_ancestor(w, m_logGtk));
     }
     GtkWidget* m_logGtk = nullptr;
+
+    // The log's vertical scroll position changed. It moved up while the text
+    // and the visible height stayed the same: the user scrolled up, so new
+    // output no longer pulls the view to the end. Back at the end, it does
+    // again. Text growing, the oldest text being cut, Clear and a taller
+    // window move it too, but never that way.
+    void OnLogMoved(GtkAdjustment* a) {
+        if (m_logUpdating) return;   // Freeze shows an empty view for a moment
+        const double value = gtk_adjustment_get_value(a), upper = gtk_adjustment_get_upper(a),
+                     page = gtk_adjustment_get_page_size(a);
+        if (value < m_logValue && upper >= m_logUpper && page == m_logPage) m_logFollow = false;
+        else if (value + page >= upper - 1) m_logFollow = true;
+        m_logValue = value;
+        m_logUpper = upper;
+        m_logPage = page;
+    }
+    double m_logValue = 0, m_logUpper = 0, m_logPage = 0;
 #endif
+    // New log output scrolls to the end (false while the user reads further up).
+    bool m_logFollow = true;
+    bool m_logUpdating = false;   // Silk itself is changing the log text or styles
 
     // ---- used by the dialogs
 
@@ -1135,6 +1155,7 @@ private:
     // Appends the pending log text to the panel and scrolls to the end;
     // keeps the panel below about 2 million characters.
     void FlushLog();
+    void AppendLogInPlace(const wxString& text);
     // Every 100 milliseconds: moves the progress bar while busy and
     // flushes the log.
     void OnTimer(wxTimerEvent&);
@@ -3121,6 +3142,9 @@ gboolean OnLogScroll(GtkWidget*, GdkEvent* event, gpointer data) {
     if (step) frame->ZoomLog(step);
     return TRUE;
 }
+
+// GTK "value-changed" signal of the log's vertical scroll position.
+void OnLogValueChanged(GtkAdjustment* a, gpointer data) { static_cast<SilkFrame*>(data)->OnLogMoved(a); }
 #endif
 
 SilkFrame::SilkFrame()
@@ -3205,6 +3229,14 @@ SilkFrame::SilkFrame()
     // generic "event" signal is emitted before it.
     if (GTK_IS_BIN(m_logGtk) && gtk_bin_get_child(GTK_BIN(m_logGtk)))
         g_signal_connect(gtk_bin_get_child(GTK_BIN(m_logGtk)), "event", G_CALLBACK(OnLogScroll), this);
+    // Without a visible cursor, the arrow keys scroll the log by one line
+    // (with one, they move the cursor and the view only follows it at the
+    // edges); the mouse still selects text to copy.
+    if (GTK_IS_BIN(m_logGtk) && GTK_IS_TEXT_VIEW(gtk_bin_get_child(GTK_BIN(m_logGtk))))
+        gtk_text_view_set_cursor_visible(GTK_TEXT_VIEW(gtk_bin_get_child(GTK_BIN(m_logGtk))), FALSE);
+    if (GTK_IS_SCROLLED_WINDOW(m_logGtk))
+        g_signal_connect(gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(m_logGtk)), "value-changed",
+                         G_CALLBACK(OnLogValueChanged), this);
 #else
     m_log->Bind(wxEVT_MOUSEWHEEL, [this](wxMouseEvent& e) {
         if (!e.ControlDown()) {
@@ -3222,6 +3254,7 @@ SilkFrame::SilkFrame()
         m_pendingLog.clear();
         m_logSpans.clear();
         m_log->Clear();
+        m_logFollow = true;
     });
 
     split->SplitHorizontally(m_book, logPanel, -FromDIP(230));
@@ -4663,15 +4696,41 @@ wxTextAttr SilkFrame::LogAttr(int kind, ToolId tool) const {
 }
 
 void SilkFrame::RestyleLog() {
+    m_logUpdating = true;
     m_log->Freeze();
     for (const auto& span : m_logSpans) m_log->SetStyle(span.start, span.end, LogAttr(span.kind, span.tool));
     m_log->Thaw();
+    m_logUpdating = false;
+}
+
+// Adds text at the end of the log without scrolling it: wxTextCtrl's
+// AppendText moves the insertion point there, and on GTK that scrolls the
+// view to it (when frozen, at Thaw).
+void SilkFrame::AppendLogInPlace(const wxString& text) {
+#ifdef __WXGTK__
+    if (m_logGtk && GTK_IS_BIN(m_logGtk) && GTK_IS_TEXT_VIEW(gtk_bin_get_child(GTK_BIN(m_logGtk)))) {
+        GtkTextBuffer* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(gtk_bin_get_child(GTK_BIN(m_logGtk))));
+        GtkTextIter end;
+        gtk_text_buffer_get_end_iter(buffer, &end);
+        gtk_text_buffer_insert(buffer, &end, text.utf8_str(), -1);
+        return;
+    }
+#endif
+    m_log->AppendText(text);
 }
 
 void SilkFrame::FlushLog() {
     if (m_pendingLog.empty()) return;
-    m_log->Freeze();
-    if (m_log->GetLastPosition() > 2000000) {
+    // Freezing (faster for many pieces) and AppendText both scroll to the end
+    // on GTK, so they are only used while following it; otherwise the text
+    // goes in without moving the part the user is reading.
+    m_logUpdating = true;
+    const bool freeze = m_logFollow;
+    if (freeze) m_log->Freeze();
+    // The oldest text is cut at 2,000,000 characters; not while the user is
+    // reading further up (it would move under them), unless it doubles.
+    const long length = m_log->GetLastPosition();
+    if (length > (m_logFollow ? 2000000 : 4000000)) {
         const long cut = 500000;
         m_log->Remove(0, cut);
         std::vector<LogSpan> kept;
@@ -4681,13 +4740,19 @@ void SilkFrame::FlushLog() {
     }
     for (const auto& seg : m_pendingLog) {
         long start = m_log->GetLastPosition();
-        m_log->SetDefaultStyle(LogAttr(seg.kind, seg.tool));
-        m_log->AppendText(seg.text);
+        if (freeze) {
+            m_log->SetDefaultStyle(LogAttr(seg.kind, seg.tool));
+            m_log->AppendText(seg.text);
+        } else {
+            AppendLogInPlace(seg.text);
+            m_log->SetStyle(start, m_log->GetLastPosition(), LogAttr(seg.kind, seg.tool));
+        }
         m_logSpans.push_back({start, m_log->GetLastPosition(), seg.kind, seg.tool});
     }
     m_pendingLog.clear();
-    m_log->Thaw();
-    m_log->ShowPosition(m_log->GetLastPosition());
+    if (freeze) m_log->Thaw();
+    m_logUpdating = false;
+    if (m_logFollow) m_log->ShowPosition(m_log->GetLastPosition());
 }
 
 void SilkFrame::OnTimer(wxTimerEvent&) {
