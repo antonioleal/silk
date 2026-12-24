@@ -175,8 +175,9 @@ std::vector<PkgRow> parseSlaptSrcList(const Lines& out, const InstalledMap& inst
 // SlackBuild (the same rule as "slapt-src --upgrade-all").
 std::vector<PkgRow> slaptSrcUpgrades(const Lines& out, const InstalledMap& inst);
 
-// "sbopkg -c": blocks marked "POTENTIAL UPDATE" (packages newer than the
-// repository are not offered).
+// "sbopkg -c": blocks marked "POTENTIAL UPDATE", and "UNCLASSIFIED VERSION
+// CHANGE" ones whose repository version compareVersions finds newer
+// (packages newer than the repository are not offered).
 std::vector<PkgRow> parseSbopkgUpdates(const Lines& out);
 
 // "sbopkg -g": "category/name   version".

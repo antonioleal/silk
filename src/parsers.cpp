@@ -482,33 +482,43 @@ std::vector<PkgRow> slaptSrcUpgrades(const Lines& out, const InstalledMap& inst)
 //     POTENTIAL UPDATE
 //     Installed version:  foo-1.0-x86_64-1_SBo
 //     Repo version:  foo-1.1-x86_64-1_SBo
+// sbopkg compares only the digits of the versions, so a change of letters
+// alone (1.5.5a -> 1.5.5c) is an "UNCLASSIFIED VERSION CHANGE"; it is offered
+// when compareVersions finds the repository's version newer, as for slapt-src.
 std::vector<PkgRow> parseSbopkgUpdates(const Lines& out) {
     static const std::regex head(R"(^([A-Za-z0-9_+][A-Za-z0-9._+-]*):\s*$)");
     static const std::regex inst(R"(^\s*Installed version:\s+(\S+))");
     static const std::regex repo(R"(^\s*Repo version:\s+(\S+))");
     std::vector<PkgRow> rows;
     std::string name, installed;
-    bool potential = false;
+    bool potential = false, unclassified = false;
     std::smatch m;
     for (const auto& l : out) {
         if (std::regex_match(l, m, head)) {
             name = m[1];
             installed.clear();
-            potential = false;
+            potential = unclassified = false;
         } else if (name.empty()) {
             continue;
         } else if (l.find("POTENTIAL UPDATE") != std::string::npos) {
             potential = true;
+        } else if (l.find("UNCLASSIFIED VERSION CHANGE") != std::string::npos) {
+            unclassified = true;
         } else if (std::regex_search(l, m, inst)) {
             installed = versionOf(m[1]);
         } else if (std::regex_search(l, m, repo)) {
-            if (potential) {
+            std::string available = versionOf(m[1]);
+            PkgId a, b;
+            bool newer = unclassified && splitPackage("x-" + available, a) && splitPackage("x-" + installed, b) &&
+                         compareVersions(a.version, b.version) > 0;
+            if (potential || newer) {
                 PkgRow r;
                 r.tool = ToolId::Sbopkg;
                 r.id = r.name = name;
                 r.installed = installed;
-                r.available = versionOf(m[1]);
+                r.available = available;
                 r.op = "upgrade";
+                if (newer) r.description = "sbopkg could not classify this version change";
                 rows.push_back(r);
             }
             name.clear();

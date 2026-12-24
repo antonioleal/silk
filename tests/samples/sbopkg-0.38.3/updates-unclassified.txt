@@ -1,0 +1,20 @@
+[ Checking for potential updates ]
+This may take a few moments. Press <ESC> to abort.
+Listing installed SBo repository for Slackware 15.0 packages and flagging
+potential updates...
+
+  Note: repo version not obtainable by standard method, may be inaccurate.
+makc-wallpapers:
+  INSTALLED PACKAGE IS NEWER THAN REPO
+  Installed version:  makc-wallpapers-8564f36_20261127-noarch-1_SBo
+  Repo version:  makc-wallpapers-b2ae4c4_20261129-noarch-1_SBo
+plus42:
+  UNCLASSIFIED VERSION CHANGE
+  Installed version:  plus42-1.5.5a-x86_64-1_SBo
+  Repo version:  plus42-1.5.5c-x86_64-1_SBo
+silk:
+  INSTALLED PACKAGE IS NEWER THAN REPO
+  Installed version:  silk-2.0.4-x86_64-1_SBo
+  Repo version:  silk-2.0.2-x86_64-1_SBo
+
+Potential update list complete.

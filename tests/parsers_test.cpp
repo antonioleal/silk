@@ -65,7 +65,7 @@ static std::vector<std::string> summarize(const std::string& tool, const std::st
         else if (tool == "slackpkg") rows(parseSlackpkgList(out, none, "upgrade"));
     } else if (stem.rfind("newpkgs", 0) == 0 && tool == "slackpkg") {
         rows(parseSlackpkgList(out, none, "install"));
-    } else if (stem == "updates" && tool == "sbopkg") {
+    } else if (stem.rfind("updates", 0) == 0 && tool == "sbopkg") {
         rows(parseSbopkgUpdates(out));
     } else if (stem.rfind("simulate", 0) == 0) {
         if (tool == "slapt-get") {
@@ -196,6 +196,18 @@ int main(int argc, char** argv) {
         CHECK(r.size() == 1);
         CHECK(r[0].name == "Ardour" && r[0].available == "9.10.0-x86_64-1_SBo");
         CHECK(r[0].installed == "9.9.0-x86_64-1_SBo");
+    }
+    {   // sbopkg -c: a change of letters only is unclassified; offered when the repository's is newer
+        Lines out = {"plus42:", "  UNCLASSIFIED VERSION CHANGE",
+                     "  Installed version:  plus42-1.5.5a-x86_64-1_SBo",
+                     "  Repo version:  plus42-1.5.5c-x86_64-1_SBo",
+                     "bar:", "  UNCLASSIFIED VERSION CHANGE",
+                     "  Installed version:  bar-2.0b-x86_64-1_SBo",
+                     "  Repo version:  bar-2.0a-x86_64-1_SBo"};
+        auto r = parseSbopkgUpdates(out);
+        CHECK(r.size() == 1);
+        CHECK(r[0].name == "plus42" && r[0].op == "upgrade" && r[0].installed == "1.5.5a-x86_64-1_SBo" &&
+              r[0].available == "1.5.5c-x86_64-1_SBo" && !r[0].description.empty());
     }
     {   // sbopkg -g
         Lines out = {"Found the following matches for ardour:", "NAME                VERSION",
