@@ -3648,10 +3648,17 @@ void SilkFrame::UpdateCounts() {
     auto fmt = [](PkgList* l) {
         return wxString::Format("%zu packages, %zu selected", l->VisibleCount(), l->CheckedCount());
     };
-    if (m_updatesInfo) m_updatesInfo->SetLabel(fmt(m_updates));
-    if (m_searchInfo && m_search) m_searchInfo->SetLabel(fmt(m_search));
-    if (m_installedInfo && m_installed) m_installedInfo->SetLabel(fmt(m_installed));
-    if (m_distroInfo && m_distro) m_distroInfo->SetLabel(fmt(m_distro));
+    // The label sits at the right of its row, placed for its old text: a
+    // longer one would run past the window's edge until the row is laid out.
+    auto set = [](wxStaticText* label, const wxString& text) {
+        if (label->GetLabel() == text) return;
+        label->SetLabel(text);
+        label->GetParent()->Layout();
+    };
+    if (m_updatesInfo) set(m_updatesInfo, fmt(m_updates));
+    if (m_searchInfo && m_search) set(m_searchInfo, fmt(m_search));
+    if (m_installedInfo && m_installed) set(m_installedInfo, fmt(m_installed));
+    if (m_distroInfo && m_distro) set(m_distroInfo, fmt(m_distro));
 }
 
 void SilkFrame::SetBusy(bool busy) {
