@@ -147,6 +147,12 @@ std::vector<std::string> testedVersions(ToolId tool);
 // empty when it is not installed.
 std::string installedToolVersion(ToolId tool, const InstalledMap& inst);
 
+// slackpkg+ (package "slackpkg+"), which adds third-party repositories to
+// slackpkg: its installed version ("1.8.2"), or empty when it is not
+// installed; and the versions Silk was tested with.
+std::string slackpkgPlusVersion(const InstalledMap& inst);
+std::vector<std::string> slackpkgPlusTested();
+
 // Installed and tested versions of the four package managers.
 std::vector<ToolVersion> toolVersions(const InstalledMap& inst);
 

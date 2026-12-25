@@ -409,7 +409,7 @@ bool printInfo(const std::string& name, bool withFiles, const InstalledMap& inst
 
 void printHelp(const Settings& s) {
     std::cout << "Silk " SILK_VERSION " - a front end to the Slackware package managers\n"
-                 "slapt-get, slapt-src, sbopkg and slackpkg.\n\n"
+                 "slackpkg, sbopkg, slapt-get and slapt-src.\n\n"
                  "Run without arguments to open the graphical interface.\n"
                  "With arguments, Silk works in the terminal only:\n\n"
                  "Usage: silk command [options] [programs]\n\n"

@@ -1835,8 +1835,8 @@ public:
         version->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
         side->Add(version, 0, wxBOTTOM, FromDIP(10));
         const wxString whatText =
-            "A practical front end to the Slackware package managers slapt-get, slapt-src, sbopkg and "
-            "slackpkg. It unifies their syntax and execution, so binary packages and SlackBuilds are "
+            "A practical front end to the Slackware package managers slackpkg, sbopkg, slapt-get and "
+            "slapt-src. It unifies their syntax and execution, so binary packages and SlackBuilds are "
             "handled alike, all just as packages.";
         auto* what = new wxStaticText(this, wxID_ANY, whatText);
         what->Wrap(textWidth);   // wrapped again below, to the width of the license
@@ -1869,15 +1869,27 @@ public:
             auto* state = new wxStaticText(this, wxID_ANY, v.installed.empty() ? "" : v.differs() ? "differs" : "ok");
             if (v.differs()) state->SetForegroundColour(HueColour(Hue::Warning));
             grid->Add(state);
+            // slackpkg+ is part of slackpkg when it is there
+            if (v.tool == ToolId::Slackpkg) {
+                silk::ToolVersion plus{ToolId::Slackpkg, silk::slackpkgPlusVersion(inst), silk::slackpkgPlusTested()};
+                if (plus.installed.empty()) continue;
+                grid->Add(new wxStaticText(this, wxID_ANY, "  with slackpkg+"));
+                grid->Add(new wxStaticText(this, wxID_ANY, U(plus.installed)));
+                grid->Add(new wxStaticText(this, wxID_ANY, U(plus.testedText())));
+                auto* ps = new wxStaticText(this, wxID_ANY, plus.differs() ? "differs" : "ok");
+                if (plus.differs()) ps->SetForegroundColour(HueColour(Hue::Warning));
+                grid->Add(ps);
+            }
         }
         s->Add(grid, 0, wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(16));
 
         s->Add(heading("Credits"), 0, wxLEFT | wxRIGHT, FromDIP(16));
         auto* credits = new wxStaticText(
             this, wxID_ANY,
-            "slapt-get and slapt-src by Jason Woodward\n"
-            "sbopkg by Chess Griffin, Mauro Giachero, slakmagik and Willy Sudiarto Raharjo\n"
             "slackpkg by Roberto F. Batista and Evaldo Gardenali\n"
+            "slackpkg+ by Matteo Rossini and Eric Hameleers\n"
+            "sbopkg by Chess Griffin, Mauro Giachero, slakmagik and Willy Sudiarto Raharjo\n"
+            "slapt-get and slapt-src by Jason Woodward\n"
             "Built with " + wxString(wxVERSION_STRING) + ".");
         s->Add(credits, 0, wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(16));
 
@@ -3524,7 +3536,10 @@ void SilkFrame::UpdateStatusBar() {
         if (t.enabled) {
             ++n;
             s += wxString::Format("%s%d %s%s", n > 1 ? ",  " : "", n, silk::toolName(t.id),
-                                  silk::toolAvailable(t.id) ? "" : " (not installed)");
+                                  !silk::toolAvailable(t.id) ? " (not installed)"
+                                  : t.id == ToolId::Slackpkg && !silk::slackpkgPlusVersion(m_installedMap).empty()
+                                      ? " (with slackpkg+)"
+                                      : "");
         }
     if (!n) s += "none enabled (see File > Preferences)";
     SetStatusText(s);
@@ -4435,6 +4450,7 @@ void SilkFrame::ReloadInstalled() {
     FillSeriesChoice(m_installedCategory, "All", {}, categories, others ? wxString(kNoGroup) : wxString());
     m_installed->SetRows(std::move(rows));
     BuildDistroRows();
+    UpdateStatusBar();   // slackpkg+ may have been installed or removed
 }
 
 void SilkFrame::OnCancel() {
@@ -4475,6 +4491,9 @@ void SilkFrame::LogSession() {
         silk::activity::write("SESSION", std::string(silk::toolName(v.tool)) + " " +
                                              (v.installed.empty() ? "not installed" : v.installed) +
                                              " (tested with " + v.testedText() + ")");
+    if (std::string plus = silk::slackpkgPlusVersion(m_installedMap); !plus.empty())
+        silk::activity::write("SESSION", "slackpkg+ " + plus + " (tested with " +
+                                             silk::ToolVersion{ToolId::Slackpkg, plus, silk::slackpkgPlusTested()}.testedText() + ")");
     silk::activity::write("SESSION", "Settings: " + silk::configPath() + "; installed packages: " +
                                          std::to_string(m_installedMap.size()));
     Log("Activity log: " + U(silk::activity::path()) + "\n", LogInfo);
@@ -4483,6 +4502,17 @@ void SilkFrame::LogSession() {
 // Silk reads the tools' output; a different version may print it
 // differently. Only the version numbers are compared.
 void SilkFrame::WarnToolVersions() {
+    if (std::string plus = silk::slackpkgPlusVersion(m_installedMap); !plus.empty() && ToolEnabled(ToolId::Slackpkg)) {
+        silk::ToolVersion v{ToolId::Slackpkg, plus, silk::slackpkgPlusTested()};
+        Log("slackpkg+ " + U(plus) + " is installed: slackpkg also uses the repositories set in "
+            "/etc/slackpkg/slackpkgplus.conf, which you can edit in File > Tool configuration.\n",
+            LogInfo);
+        if (v.differs())
+            Log(wxString::Format("slackpkg+ %s is installed, but Silk was tested with %s. If slackpkg's results "
+                                 "look wrong, its output may have changed.\n",
+                                 U(plus), U(v.testedText())),
+                LogWarning);
+    }
     for (const auto& v : silk::toolVersions(m_installedMap)) {
         bool enabled = false;
         for (const auto& t : m_tools)

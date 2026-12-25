@@ -27,6 +27,7 @@ const Entry kFiles[] = {
     {ToolId::Slackpkg, "/etc/slackpkg/slackpkg.conf", "slackpkg: options", true},
     {ToolId::Slackpkg, "/etc/slackpkg/mirrors", "slackpkg: the mirror to use (exactly one enabled)", false},
     {ToolId::Slackpkg, "/etc/slackpkg/blacklist", "slackpkg: packages it never upgrades or removes", false},
+    {ToolId::Slackpkg, "/etc/slackpkg/slackpkgplus.conf", "slackpkg+: extra repositories, priorities, options", true},
 };
 
 // The entry of the fixed list for a path, or nullptr when it is not listed.
@@ -100,7 +101,9 @@ std::vector<std::string> checkConfig(const std::string& path, const std::string&
             (void)ignored;
             close(fd);
             std::vector<std::string> out;
-            if (runAndCapture({"/bin/bash", "-n", tmpl}, out) != 0) {
+            // bash -n can report an error and still exit 0 (an unclosed "(" for
+            // example), and says nothing about a file without errors
+            if (runAndCapture({"/bin/bash", "-n", tmpl}, out) != 0 || !out.empty()) {
                 std::string msg = "shell syntax error";
                 for (const auto& o : out) msg += ": " + trim(o.substr(o.find(':') == std::string::npos ? 0 : o.find(':') + 1));
                 problems.push_back(msg);

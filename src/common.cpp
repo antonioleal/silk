@@ -37,8 +37,8 @@ const ToolInfo& info(ToolId id) {
 } // namespace
 
 const std::vector<ToolId>& managerTools() {
-    static const std::vector<ToolId> v = {ToolId::Slackpkg, ToolId::SlaptGet, ToolId::SlaptSrc,
-                                          ToolId::Sbopkg};   // the default order
+    static const std::vector<ToolId> v = {ToolId::Slackpkg, ToolId::Sbopkg, ToolId::SlaptGet,
+                                          ToolId::SlaptSrc};   // the default order
     return v;
 }
 

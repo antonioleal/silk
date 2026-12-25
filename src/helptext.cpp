@@ -226,7 +226,9 @@ default tool colours change with it; colours you chose stay.</li>
         {"File > Tool configuration", R"(
 <h2>Tool configuration</h2>
 <p>Edit the package managers' configuration files in /etc: slapt-getrc, slapt-srcrc,
-sbopkg.conf and its blacklist, slackpkg.conf, mirrors and its blacklist.</p>
+sbopkg.conf and its blacklist, slackpkg.conf, mirrors and its blacklist, and, when
+slackpkg+ is installed, slackpkgplus.conf (its extra repositories and their
+priorities).</p>
 <ul>
 <li>Choose a file on the left (each in its tool's colour, as set in Preferences) and edit it
 on the right.</li>

@@ -92,7 +92,7 @@ Settings loadSettings() {
     Settings s;
 
     std::set<ToolId> seen;
-    std::stringstream order(get(ini, "Tools", "Order", "slackpkg,slapt-get,slapt-src,sbopkg"));
+    std::stringstream order(get(ini, "Tools", "Order", "slackpkg,sbopkg,slapt-get,slapt-src"));
     std::string name;
     while (std::getline(order, name, ',')) {
         ToolId id;

@@ -38,6 +38,12 @@ against a checksum built into Silk, and slapt-get and slapt-src (built from
 SlackBuilds.org with sbopkg). The first time Silk starts, it offers to install
 slackpkg and sbopkg when they are missing.
 
+When slackpkg+ is installed, Silk shows it next to slackpkg (status bar and
+*Help > About*), reads the repository it adds to slackpkg's lists, and lets you
+edit `/etc/slackpkg/slackpkgplus.conf` in *File > Tool configuration*.
+Silk was tested with Eric Hameleers' (alienbob) fork of slackpkg+, versions
+1.8.2 and 1.8.4 (<https://slackware.nl/slackpkgplus/>).
+
 *File > Missing libraries* lists installed programs and libraries that need a
 shared library nothing on the system provides (for example after a library was
 upgraded to a new version), with what would fix each one: the Slackware package
@@ -121,7 +127,7 @@ please add your user to sudoers.
 The settings are stored in `~/.config/silk.conf` and are shared by both modes:
 
     [Tools]
-    Order=slackpkg,slapt-get,slapt-src,sbopkg
+    Order=slackpkg,sbopkg,slapt-get,slapt-src
     [Tools/slackpkg]
     Enabled=1
     Colour=#1565C0

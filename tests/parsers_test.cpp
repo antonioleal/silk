@@ -589,17 +589,19 @@ int main(int argc, char** argv) {
                            {"slackpkg", "slackpkg-15.0.11-noarch-1_slack15.0"}};
         auto v = toolVersions(tv);
         CHECK(v.size() == 4);
-        // in the default order: slackpkg, slapt-get, slapt-src, sbopkg
+        // in the default order: slackpkg, sbopkg, slapt-get, slapt-src
         CHECK(v[0].tool == ToolId::Slackpkg && v[0].installed == "15.0.11" && v[0].differs());
-        CHECK(v[1].tool == ToolId::SlaptGet && v[1].installed == "0.11.11" && !v[1].differs());
-        CHECK(v[2].tool == ToolId::SlaptSrc && v[2].installed == "0.3.9" && !v[2].differs());   // _SBo tag ignored
-        CHECK(v[3].tool == ToolId::Sbopkg && v[3].installed == "0.38.3" && !v[3].differs());    // _wsr tag ignored
+        CHECK(v[1].tool == ToolId::Sbopkg && v[1].installed == "0.38.3" && !v[1].differs());    // _wsr tag ignored
+        CHECK(v[2].tool == ToolId::SlaptGet && v[2].installed == "0.11.11" && !v[2].differs());
+        CHECK(v[3].tool == ToolId::SlaptSrc && v[3].installed == "0.3.9" && !v[3].differs());   // _SBo tag ignored
         CHECK(!toolVersions({})[0].differs());                 // not installed: no warning
         ToolVersion two{ToolId::SlaptGet, "0.12.0", {"0.11.11", "0.12.0"}};
         CHECK(!two.differs() && two.testedText() == "0.11.11, 0.12.0");   // any listed version is fine
         two.installed = "0.13.0";
         CHECK(two.differs());
         CHECK(installedToolVersion(ToolId::SlaptSrc, {{"slapt-src", "slapt-src-0.3.9-x86_64-1_SBo"}}) == "0.3.9");
+        CHECK(slackpkgPlusVersion({{"slackpkg+", "slackpkg+-1.8.2-noarch-1_SBo"}}) == "1.8.2");
+        CHECK(slackpkgPlusVersion({{"slackpkg", "slackpkg-15.0.10-noarch-1"}}).empty());
     }
 
     {   // running a program without a shell
@@ -777,6 +779,9 @@ int main(int argc, char** argv) {
         CHECK(!fromHex("4g", d) && !fromHex("abc", d));
         CHECK(isEditableConfig("/etc/slackpkg/mirrors") && !isEditableConfig("/etc/passwd"));
         CHECK(!isEditableConfig("/etc/slackpkg/../passwd"));
+        CHECK(isEditableConfig("/etc/slackpkg/slackpkgplus.conf"));
+        CHECK(checkConfig("/etc/slackpkg/slackpkgplus.conf", "REPOPLUS=( slackpkgplus )\n").empty());
+        CHECK(!checkConfig("/etc/slackpkg/slackpkgplus.conf", "REPOPLUS=( slackpkgplus\n").empty());   // shell syntax
         auto mirrors = checkConfig("/etc/slackpkg/mirrors",
                                    "# http://a/\nhttp://ftp.gwdg.de/pub/linux/slackware/slackware64-15.0/\n");
         CHECK(mirrors.empty());
@@ -1063,8 +1068,8 @@ int main(int argc, char** argv) {
         if (old) setenv("XDG_CONFIG_HOME", saved.c_str(), 1);
         else unsetenv("XDG_CONFIG_HOME");
         std::filesystem::remove_all(dir);
-        CHECK(d.tools.size() == 4 && d.tools[0].id == ToolId::Slackpkg && d.tools[1].id == ToolId::SlaptGet &&
-              d.tools[2].id == ToolId::SlaptSrc && d.tools[3].id == ToolId::Sbopkg);
+        CHECK(d.tools.size() == 4 && d.tools[0].id == ToolId::Slackpkg && d.tools[1].id == ToolId::Sbopkg &&
+              d.tools[2].id == ToolId::SlaptGet && d.tools[3].id == ToolId::SlaptSrc);
         CHECK(d.logFontSize == 10);
     }
 

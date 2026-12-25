@@ -339,6 +339,17 @@ std::string installedToolVersion(ToolId tool, const InstalledMap& inst) {
     return "";
 }
 
+std::string slackpkgPlusVersion(const InstalledMap& inst) {
+    auto it = inst.find("slackpkg+");
+    PkgId p;
+    if (it != inst.end() && splitPackage(it->second, p)) return p.version;
+    return "";
+}
+
+// 1.8.4 changed only its progress spinner and which repositories install-new
+// uses, not what it prints
+std::vector<std::string> slackpkgPlusTested() { return {"1.8.2", "1.8.4"}; }
+
 std::vector<ToolVersion> toolVersions(const InstalledMap& inst) {
     std::vector<ToolVersion> v;
     for (ToolId t : managerTools()) v.push_back({t, installedToolVersion(t, inst), testedVersions(t)});
