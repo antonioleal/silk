@@ -22,6 +22,11 @@
 #include <wx/wx.h>
 #ifdef __WXGTK__
 #include <gtk/gtk.h>
+#ifdef GDK_WINDOWING_X11
+// From <gdk/gdkx.h>, which is not included: its X11 macros (None, Status...)
+// clash with names used here.
+extern "C" guint32 gdk_x11_get_server_time(GdkWindow* window);
+#endif
 #endif
 #include <wx/clrpicker.h>
 #include <wx/filename.h>
@@ -38,6 +43,8 @@
 #include <wx/display.h>
 #include <wx/weakref.h>
 #include <wx/taskbar.h>
+
+#include <gio/gio.h>
 
 #include <algorithm>
 #include <climits>
@@ -1173,6 +1180,17 @@ private:
     // Shows, updates or removes the tray icon: red when the Updates list has
     // rows, with a tooltip saying how many or what is going on.
     void UpdateTray();
+    // The tray library falls back to an old-style (XEmbed) icon when Silk
+    // starts before the desktop's tray (at login) and does not notice the
+    // tray appearing later; it shows both icons once Silk changes the icon.
+    // So Silk watches for the tray ("StatusNotifierHostRegistered") and then
+    // makes its icon again, which removes the fallback icon.
+    unsigned m_trayHostWatch = 0;      // the D-Bus signal subscription, 0 when none
+    GDBusConnection* m_sessionBus = nullptr;
+    void WatchTrayHost();
+    void RecreateTray();
+    // Removes the tray icon now (see the definition for why not later).
+    void DropTray();
     // Checks for updates: refreshes (always in the background, else as the
     // Updates tab says) and lists upgrades and new packages of every active
     // tool into the Updates list. In the background it does not switch tabs,
@@ -3253,24 +3271,55 @@ size_t SilkFrame::ToolRank(ToolId id) const {
 // ------------------------------------------------------------ tray icon
 
 void SilkFrame::ShowFromTray() {
-    if (IsIconized()) Iconize(false);
+    // Shown first, then restored: a window that is not shown cannot be
+    // restored, and Silk's idea of "minimized" can be out of date (the
+    // window manager minimizes it), so it is always restored. GTK's
+    // "present" restores it too and brings it to the front; it is given
+    // the current time, as a tray menu click has no GTK event, and window
+    // managers that prevent focus stealing (KWin) ignore a request
+    // without one.
     Show();
+    Iconize(false);
+    GtkWindow* win = GTK_WINDOW(GetHandle());
+    guint32 when = GDK_CURRENT_TIME;
+#ifdef GDK_WINDOWING_X11
+    GdkWindow* gw = gtk_widget_get_window(GTK_WIDGET(win));
+    GType x11 = g_type_from_name("GdkX11Window");
+    if (gw && x11 && G_TYPE_CHECK_INSTANCE_TYPE(gw, x11)) when = gdk_x11_get_server_time(gw);
+#endif
+    gtk_window_present_with_time(win, when);
     Raise();
 }
 
 void SilkFrame::TrayCheck() { StartUpdateCheck(true); }
 
 void SilkFrame::QuitFromTray() {
-    m_quitting = true;
-    if (!Close()) m_quitting = false;   // the user chose not to interrupt a running job
+    // after the tray's menu handler returns: closing deletes the tray icon
+    CallAfter([this] {
+        m_quitting = true;
+        if (!Close()) m_quitting = false;   // the user chose not to interrupt a running job
+    });
+}
+
+void SilkFrame::DropTray() {
+    if (!m_tray) return;
+    m_tray->RemoveIcon();
+    // Deleted now, not later (Destroy): a new icon takes the same D-Bus
+    // path, which the old one gives up only when it is gone. wxWidgets then
+    // also removes the icon's file and tries to remove ~/.cache/silk; when
+    // that folder is not empty (another Silk runs, or a crash left a file)
+    // it would show an error dialog, which here means nothing.
+    {
+        wxLogNull quiet;
+        delete m_tray;
+    }
+    m_tray = nullptr;
 }
 
 void SilkFrame::UpdateTray() {
     if (!m_trayOn || !wxTaskBarIcon::IsAvailable()) {
         if (m_tray) {
-            m_tray->RemoveIcon();
-            m_tray->Destroy();
-            m_tray = nullptr;
+            DropTray();
             if (!IsShown()) Show();   // never left without a window or an icon
         }
         return;
@@ -3284,6 +3333,25 @@ void SilkFrame::UpdateTray() {
     else if (n == 0) tip = "No updates";
     else tip = wxString::Format("%zu update%s available", n, n == 1 ? "" : "s");
     m_tray->Set(n > 0, tip, m_busy);
+}
+
+void SilkFrame::WatchTrayHost() {
+    m_sessionBus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+    if (!m_sessionBus) return;
+    m_trayHostWatch = g_dbus_connection_signal_subscribe(
+        m_sessionBus, nullptr, "org.kde.StatusNotifierWatcher", "StatusNotifierHostRegistered",
+        "/StatusNotifierWatcher", nullptr, G_DBUS_SIGNAL_FLAGS_NONE,
+        [](GDBusConnection*, const gchar*, const gchar*, const gchar*, const gchar*, GVariant*, gpointer self) {
+            auto* frame = static_cast<SilkFrame*>(self);
+            frame->CallAfter([frame] { frame->RecreateTray(); });
+        },
+        this, nullptr);
+}
+
+void SilkFrame::RecreateTray() {
+    if (!m_tray) return;
+    DropTray();
+    UpdateTray();
 }
 
 bool SilkFrame::CanCheckInBackground(wxString& why) {
@@ -3749,6 +3817,7 @@ SilkFrame::SilkFrame()
     Log("Silk ready. Administrator privileges are requested (once) when the first "
         "package manager runs.\n", LogInfo);
     m_startTime = time(nullptr);
+    WatchTrayHost();
     UpdateTray();
     if (m_firstRun) {
         SaveConfig();   // the question below is asked only once, whatever the answer
@@ -4926,11 +4995,11 @@ void SilkFrame::OnClose(wxCloseEvent& e) {
     silk::activity::write("SESSION", "---- Silk closed ----");
     m_timer.Stop();
     m_helper.reset();   // closing the pipe makes the helper stop its child and exit
-    if (m_tray) {
-        m_tray->RemoveIcon();
-        m_tray->Destroy();
-        m_tray = nullptr;
-    }
+    if (m_trayHostWatch) g_dbus_connection_signal_unsubscribe(m_sessionBus, m_trayHostWatch);
+    m_trayHostWatch = 0;
+    if (m_sessionBus) g_object_unref(m_sessionBus);
+    m_sessionBus = nullptr;
+    DropTray();
     Destroy();
 }
 
