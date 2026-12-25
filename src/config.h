@@ -23,7 +23,26 @@ struct Settings {
     bool refreshFirst = true;         // GUI: refresh repository data before checking updates
     int logFontSize = 10;             // GUI: points, for the log and other monospace text (6-24)
     bool darkMode = false;            // GUI: use the dark variant of the GTK theme
+    bool tray = false;                // GUI: show an icon in the system tray
+    bool autoCheck = false;           // GUI (tray): check for updates automatically
+    int autoCheckHours = 24;          // ... every this many hours (1-40)
+    long long lastAutoCheck = 0;      // time of the last automatic check (seconds since 1970), 0 = never
 };
+
+// The limits of Settings::autoCheckHours.
+constexpr int kMinAutoCheckHours = 1, kMaxAutoCheckHours = 40;
+
+// True when Silk was started with --autostart (at login).
+extern bool g_autostart;
+
+// Starting Silk at login: ~/.config/autostart/silk.desktop (or under
+// $XDG_CONFIG_HOME), which runs "<program> --autostart".
+std::string autostartPath();
+// True when that file exists (and is not marked Hidden=true).
+bool autostartEnabled();
+// Writes the file for the given program path, or removes it. Returns false,
+// with the reason in err, when that fails.
+bool setAutostart(bool on, const std::string& program, std::string& err);
 
 // Where the settings file is: $XDG_CONFIG_HOME/silk.conf, by default
 // ~/.config/silk.conf. A silk-gui.conf from the development versions is

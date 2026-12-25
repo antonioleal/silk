@@ -1071,6 +1071,62 @@ int main(int argc, char** argv) {
         CHECK(d.tools.size() == 4 && d.tools[0].id == ToolId::Slackpkg && d.tools[1].id == ToolId::Sbopkg &&
               d.tools[2].id == ToolId::SlaptGet && d.tools[3].id == ToolId::SlaptSrc);
         CHECK(d.logFontSize == 10);
+        CHECK(!d.tray && !d.autoCheck && d.autoCheckHours == 24 && d.lastAutoCheck == 0);
+    }
+
+    {   // tray settings saved and read back; the interval kept within 1-40;
+        // the autostart entry written and removed
+        char tmpl[] = "/tmp/silk-test-XXXXXX";
+        std::string dir = mkdtemp(tmpl);
+        const char* old = getenv("XDG_CONFIG_HOME");
+        std::string saved = old ? old : "";
+        setenv("XDG_CONFIG_HOME", dir.c_str(), 1);
+        Settings s = loadSettings();
+        s.tray = true;
+        s.autoCheck = true;
+        s.autoCheckHours = 6;
+        s.lastAutoCheck = 1767000000;
+        CHECK(saveSettings(s));
+        Settings r = loadSettings();
+        CHECK(r.tray && r.autoCheck && r.autoCheckHours == 6 && r.lastAutoCheck == 1767000000);
+        for (auto [given, kept] : std::initializer_list<std::pair<int, int>>{{0, 1}, {41, 40}, {-5, 1}, {40, 40}, {1, 1}}) {
+            s.autoCheckHours = given;
+            CHECK(saveSettings(s) && loadSettings().autoCheckHours == kept);
+        }
+        std::string err;
+        CHECK(autostartPath() == dir + "/autostart/silk.desktop");
+        CHECK(!autostartEnabled());
+        CHECK(setAutostart(true, "/usr/bin/silk", err) && autostartEnabled());
+        {
+            std::ifstream f(autostartPath());
+            std::stringstream ss;
+            ss << f.rdbuf();
+            CHECK(ss.str().find("\nExec=/usr/bin/silk --autostart\n") != std::string::npos);
+            CHECK(ss.str().rfind("[Desktop Entry]\n", 0) == 0);
+        }
+        CHECK(!setAutostart(true, "/home/me/my silk", err) && !err.empty());   // would need quoting
+        CHECK(!setAutostart(true, "silk", err));                               // not an absolute path
+        CHECK(autostartEnabled());                                             // the good one stays
+        CHECK(setAutostart(false, "", err) && !autostartEnabled());
+        CHECK(setAutostart(false, "", err));                                   // already gone: fine
+        if (old) setenv("XDG_CONFIG_HOME", saved.c_str(), 1);
+        else unsetenv("XDG_CONFIG_HOME");
+        std::filesystem::remove_all(dir);
+    }
+
+    {   // the check-only helper (tray): refresh and list updates, nothing else
+        CHECK(isCheckAction("slackpkg", "refresh", {}) && isCheckAction("slackpkg", "upgrades", {}) &&
+              isCheckAction("slackpkg", "newpkgs", {}));
+        CHECK(isCheckAction("slapt-get", "upgrades", {}) && isCheckAction("slapt-src", "list", {}) &&
+              isCheckAction("sbopkg", "refresh", {}));
+        for (const char* a : {"install", "upgrade", "remove", "search", "install-nodep", "write-config",
+                              "config-merge", "config-overwrite", "config-remove", "config-read", "install-tool",
+                              "clean-cache"})
+            for (const char* t : {"slackpkg", "slapt-get", "slapt-src", "sbopkg", "pkgtools"})
+                CHECK(!isCheckAction(t, a, {"x"}) && !isCheckAction(t, a, {}));
+        CHECK(!isCheckAction("pkgtools", "refresh", {}));      // not a package manager
+        CHECK(!isCheckAction("slackpkg", "upgrades", {"x"}));  // no arguments
+        CHECK(!isCheckAction("bash", "refresh", {}));
     }
 
     {   // runAndCapture: the program gets stdin, stdout and stderr only, not

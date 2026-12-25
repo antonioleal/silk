@@ -26,10 +26,12 @@ public:
     HelperClient(wxEvtHandler* owner, LineFn onLine, ExitFn onExit);
     ~HelperClient();
 
-    // Starts the helper (pkexec asks for the password). Returns false, with
-    // the reason in error, when it cannot be started at all; a refused
-    // password shows up later as the helper ending before "R ready".
-    bool Start(std::string& error);
+    // Starts the helper (pkexec asks for the password). With checkOnly, the
+    // check-only helper ("--helper-check", no password; see helper.h).
+    // Returns false, with the reason in error, when it cannot be started at
+    // all; a refused password shows up later as the helper ending before
+    // "R ready".
+    bool Start(std::string& error, bool checkOnly = false);
 
     // Sends one request: the fields are joined with TABs (TABs, line feeds
     // and carriage returns inside a field become spaces). Returns false when

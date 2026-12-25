@@ -4,6 +4,11 @@
 // it never runs a shell, never takes a path it did not check, and stops as
 // soon as the GUI goes away.
 //
+// "silk --helper-check" is the same helper for the automatic update checks
+// of the tray icon: polkit starts it without a password, so it accepts only
+// the requests that refresh the repository data and list updates
+// (isCheckAction), never anything that installs, removes or writes files.
+//
 // Protocol (one message per line, fields separated by TAB):
 //   GUI -> helper:  RUN <tool> <action> [args...]   run a whitelisted action
 //                   ENV <name> <value>              set a proxy variable for children
@@ -62,10 +67,15 @@ const ToolPackage* toolPackage(const std::string& name);
 bool buildPlan(const std::string& tool, const std::string& action,
                const std::vector<std::string>& args, Plan& plan, std::string& err);
 
+// True for the requests the check-only helper accepts: refresh, upgrades,
+// list and newpkgs of a package manager (not pkgtools), without arguments.
+bool isCheckAction(const std::string& tool, const std::string& action, const std::vector<std::string>& args);
+
 // The helper's main loop: reads requests from stdin, runs them, sends
 // output and results to stdout, until QUIT or until stdin closes. Must run
-// as root. Returns the process exit code.
-int runHelper();
+// as root. With checkOnly ("--helper-check"), any request that is not a
+// check action is refused. Returns the process exit code.
+int runHelper(bool checkOnly = false);
 
 // Replaces a file safely: the previous version is kept as
 // <path><backupSuffix>, the new contents go to a temporary file in the same

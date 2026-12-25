@@ -121,6 +121,22 @@ Settings loadSettings() {
     s.logFontSize = std::max(6, std::min(24, s.logFontSize));
     std::string dm = get(ini, "Options", "DarkMode", "0");
     s.darkMode = (dm == "1" || dm == "true" || dm == "yes");
+    std::string tr = get(ini, "Options", "Tray", "0");
+    s.tray = (tr == "1" || tr == "true" || tr == "yes");
+    std::string ac = get(ini, "Options", "AutoCheck", "0");
+    s.autoCheck = (ac == "1" || ac == "true" || ac == "yes");
+    try {
+        s.autoCheckHours = std::stoi(get(ini, "Options", "AutoCheckHours", "24"));
+    } catch (...) {
+        s.autoCheckHours = 24;
+    }
+    s.autoCheckHours = std::max(kMinAutoCheckHours, std::min(kMaxAutoCheckHours, s.autoCheckHours));
+    try {
+        s.lastAutoCheck = std::stoll(get(ini, "Options", "LastAutoCheck", "0"));
+    } catch (...) {
+        s.lastAutoCheck = 0;
+    }
+    if (s.lastAutoCheck < 0) s.lastAutoCheck = 0;
     return s;
 }
 
@@ -139,10 +155,60 @@ bool saveSettings(const Settings& s) {
             f << "[Tools/" << toolName(t.id) << "]\nEnabled=" << (t.enabled ? 1 : 0) << "\nColour=" << t.colour
               << "\n";
         f << "[Options]\nRefreshFirst=" << (s.refreshFirst ? 1 : 0) << "\nLogFontSize=" << s.logFontSize
-          << "\nDarkMode=" << (s.darkMode ? 1 : 0) << "\n";
+          << "\nDarkMode=" << (s.darkMode ? 1 : 0) << "\nTray=" << (s.tray ? 1 : 0)
+          << "\nAutoCheck=" << (s.autoCheck ? 1 : 0) << "\nAutoCheckHours=" << s.autoCheckHours
+          << "\nLastAutoCheck=" << s.lastAutoCheck << "\n";
         if (!f) return false;
     }
     fs::rename(tmp, path, ec);
+    return !ec;
+}
+
+bool g_autostart = false;
+
+std::string autostartPath() { return configDir() + "/autostart/silk.desktop"; }
+
+bool autostartEnabled() {
+    Ini ini = readIni(autostartPath());
+    auto sec = ini.find("Desktop Entry");
+    if (sec == ini.end()) return false;
+    auto hidden = sec->second.find("Hidden");
+    return hidden == sec->second.end() || hidden->second != "true";
+}
+
+bool setAutostart(bool on, const std::string& program, std::string& err) {
+    std::string path = autostartPath();
+    std::error_code ec;
+    if (!on) {
+        fs::remove(path, ec);
+        if (ec) err = "could not remove " + path + ": " + ec.message();
+        return !ec;
+    }
+    // the path goes into Exec unquoted: refuse what would need quoting
+    if (program.empty() || program[0] != '/' ||
+        program.find_first_of(" \t\n\"'\\$`%;&|<>()") != std::string::npos) {
+        err = "the program path cannot be used in an autostart entry: " + program;
+        return false;
+    }
+    fs::create_directories(fs::path(path).parent_path(), ec);
+    std::string tmp = path + ".tmp";
+    {
+        std::ofstream f(tmp);
+        f << "[Desktop Entry]\n"
+             "Type=Application\n"
+             "Name=Silk\n"
+             "Comment=Silk at login: tray icon and automatic update checks\n"
+             "Exec=" << program << " --autostart\n"
+             "Icon=silk\n"
+             "Terminal=false\n"
+             "X-GNOME-Autostart-enabled=true\n";
+        if (!f) {
+            err = "could not write " + tmp;
+            return false;
+        }
+    }
+    fs::rename(tmp, path, ec);
+    if (ec) err = "could not write " + path + ": " + ec.message();
     return !ec;
 }
 

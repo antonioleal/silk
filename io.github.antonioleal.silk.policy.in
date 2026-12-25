@@ -21,4 +21,20 @@
     <annotate key="org.freedesktop.policykit.exec.path">@SILK_BINARY@</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">--helper</annotate>
   </action>
+
+  <!-- The tray icon's automatic update checks: the helper started with
+       helper-check accepts only refreshing the repository data and listing
+       updates, never installing, removing or writing files, so the user of
+       the active local session needs no password. -->
+  <action id="io.github.antonioleal.silk.check">
+    <description>Check for package updates with Silk</description>
+    <message>Silk needs administrator rights to refresh the package lists and check for updates</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SILK_BINARY@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--helper-check</annotate>
+  </action>
 </policyconfig>

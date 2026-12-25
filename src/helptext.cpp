@@ -220,6 +220,8 @@ marks enabled tools that are missing.</li>
 <li><b>Dark mode</b>: light text on a dark background, using the dark variant of the GTK
 theme (when the theme has one) and of the icon theme, so that icons stay visible. The
 default tool colours change with it; colours you chose stay.</li>
+<li><b>System tray and login</b>: the tray icon, automatic update checks and starting
+Silk at login (see <i>System tray</i>).</li>
 </ul>
 <p>The enabled tools are numbered in this order; the terminal mode's
 <tt>-1</tt> ... <tt>-4</tt> options use these numbers. The settings are stored in
@@ -242,6 +244,33 @@ owned by root and not writable by other users.</li>
 <li><b>Revert</b> discards your changes. <b>Fix ownership</b> appears active when a
 file is not owned by root or can be written by others, and corrects that without
 changing the contents.</li>
+</ul>
+)"},
+        {"System tray", R"(
+<h2>System tray</h2>
+<p>With <b>Show an icon in the system tray</b> (Preferences), Silk keeps an icon in the
+desktop's tray (KDE Plasma, XFCE): the logo while there are no updates, the logo with a
+red tuxedo when the Updates list has updates.</p>
+<ul>
+<li>Its menu says how many updates there are (or that a check is running or failed),
+and has <b>Open Silk</b>, <b>Check for updates</b> (in the background: the window
+does not open) and <b>Quit</b>.</li>
+<li>Closing the main window only hides it; Silk goes on in the tray. <b>Quit</b> in
+the tray menu, or File &gt; Quit (Ctrl+Q), ends it.</li>
+<li><b>Check for updates automatically, every N hours</b> (1 to 40): Silk refreshes the
+repository data and lists the updates of every enabled tool, as <b>Check for
+updates</b> does, without opening the window. It counts from the last check, also
+after a restart, and waits two minutes after Silk starts. It skips a turn while Silk
+is busy or while you have ticked rows in the Updates list.</li>
+<li>Background checks need no password: polkit lets the user at the computer start
+a reduced helper that can only refresh the package lists and list updates, never
+install, remove or change files. This needs Silk installed in /usr with its polkit
+policy; otherwise the log says why the check cannot run. Installing or upgrading
+still asks for the password.</li>
+<li><b>Start Silk at login</b> adds Silk to the desktop's autostart
+(<tt>~/.config/autostart/silk.desktop</tt>). With the tray icon, Silk starts in the
+tray; without it, the main window opens.</li>
+<li>Where the desktop has no system tray, the option is greyed out.</li>
 </ul>
 )"},
         {"File > Install package managers", R"(

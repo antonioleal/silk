@@ -34,6 +34,26 @@ file(WRITE ${CMAKE_BINARY_DIR}/generated/logo_png.h
      "// Generated from media/silk-256.png by CMake; do not edit.\n"
      "static const unsigned char silk_logo_png[] = {${LOGO_BYTES}};\n")
 
+# The tray icons (media/icons/): the logo, and the logo with a red tuxedo
+# when updates are available (made with tools/make-updates-icon.py).
+set(TRAY_HEADER "// Generated from media/icons/silk-*.png by CMake; do not edit.\n")
+set(TRAY_TABLE "")
+foreach(size 16 22 24 32 48 64)
+  foreach(kind silk silk-updates)
+    set(png ${CMAKE_SOURCE_DIR}/media/icons/${kind}-${size}.png)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${png})
+    file(READ ${png} hex HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," bytes "${hex}")
+    string(REPLACE "-" "_" var "tray_${kind}_${size}")
+    string(APPEND TRAY_HEADER "static const unsigned char ${var}[] = {${bytes}};\n")
+  endforeach()
+  string(APPEND TRAY_TABLE "    {${size}, tray_silk_${size}, sizeof tray_silk_${size}, tray_silk_updates_${size}, sizeof tray_silk_updates_${size}},\n")
+endforeach()
+file(WRITE ${CMAKE_BINARY_DIR}/generated/tray_png.h
+     "${TRAY_HEADER}"
+     "struct TrayPng { int size; const unsigned char* plain; unsigned plainSize; const unsigned char* updates; unsigned updatesSize; };\n"
+     "static const TrayPng kTrayPngs[] = {\n${TRAY_TABLE}};\n")
+
 # The single executable: GUI, terminal mode, and root helper (--helper).
 add_executable(silk src/main.cpp src/gui.cpp src/helperclient.cpp)
 target_link_libraries(silk PRIVATE silkcore ${wxWidgets_LIBRARIES} ${GTK3_LIBRARIES} Threads::Threads)

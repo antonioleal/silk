@@ -614,7 +614,13 @@ bool buildPlan(const std::string& toolStr, const std::string& action,
     return true;
 }
 
-int runHelper() {
+bool isCheckAction(const std::string& tool, const std::string& action, const std::vector<std::string>& args) {
+    ToolId id;
+    if (!toolFromName(tool, id) || id == ToolId::Pkgtools || !args.empty()) return false;
+    return action == "refresh" || action == "upgrades" || action == "list" || action == "newpkgs";
+}
+
+int runHelper(bool checkOnly) {
     if (geteuid() != 0) {
         fprintf(stderr, "silk --helper must run as root (it is started through pkexec)\n");
         return 1;
@@ -639,6 +645,11 @@ int runHelper() {
             Plan plan;
             std::string err;
             std::vector<std::string> args(f.begin() + 3, f.end());
+            if (checkOnly && !isCheckAction(f[1], f[2], args)) {
+                send('O', "silk: request refused: the check-only helper only refreshes and lists updates");
+                send('X', "2");
+                continue;
+            }
             if (!buildPlan(f[1], f[2], args, plan, err)) {
                 send('O', "silk: request refused: " + err);
                 send('X', "2");

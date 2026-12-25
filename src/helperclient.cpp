@@ -86,7 +86,7 @@ static void readerLoop(std::shared_ptr<HelperClient::Shared> sh, int fd, pid_t p
         });
 }
 
-bool HelperClient::Start(std::string& error) {
+bool HelperClient::Start(std::string& error, bool checkOnly) {
     char self[PATH_MAX];
     ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
     if (n <= 0) {
@@ -96,14 +96,15 @@ bool HelperClient::Start(std::string& error) {
     self[n] = '\0';
 
     std::vector<std::string> argv;
+    const char* mode = checkOnly ? "--helper-check" : "--helper";
     if (geteuid() == 0) {
-        argv = {self, "--helper"};
+        argv = {self, mode};
     } else {
         if (access("/usr/bin/pkexec", X_OK) != 0) {
             error = "pkexec (polkit) is not installed; it is needed to obtain root privileges";
             return false;
         }
-        argv = {"/usr/bin/pkexec", self, "--helper"};
+        argv = {"/usr/bin/pkexec", self, mode};
     }
 
     int toChild[2], fromChild[2];

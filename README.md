@@ -38,6 +38,15 @@ against a checksum built into Silk, and slapt-get and slapt-src (built from
 SlackBuilds.org with sbopkg). The first time Silk starts, it offers to install
 slackpkg and sbopkg when they are missing.
 
+With *Show an icon in the system tray* (Preferences, F2), Silk keeps an icon in
+the tray of KDE Plasma or XFCE: the logo, with a red tuxedo when updates are
+available. Its menu opens Silk, checks for updates in the background or quits;
+closing the window only hides it. Silk can also check for updates automatically
+every 1 to 40 hours and start at login (in the tray). Background checks need no
+password: a second polkit action lets the user at the computer start a reduced
+helper (`silk --helper-check`) that only refreshes the package lists and lists
+updates. This works when Silk is installed in `/usr` with its polkit policy.
+
 When slackpkg+ is installed, Silk shows it next to slackpkg (status bar and
 *Help > About*), reads the repository it adds to slackpkg's lists, and lets you
 edit `/etc/slackpkg/slackpkgplus.conf` in *File > Tool configuration*.

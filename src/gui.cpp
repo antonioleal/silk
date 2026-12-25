@@ -37,8 +37,10 @@
 #include <wx/mstream.h>
 #include <wx/display.h>
 #include <wx/weakref.h>
+#include <wx/taskbar.h>
 
 #include <algorithm>
+#include <climits>
 #include <csignal>
 #include <ctime>
 #include <deque>
@@ -50,6 +52,7 @@
 #include <sstream>
 #include <fstream>
 #include <sys/stat.h>
+#include <unistd.h>
 
 using silk::PkgRow;
 using silk::ToolId;
@@ -818,7 +821,16 @@ wxColour AdaptColour(ToolId id, const wxColour& c, bool dark) {
 // returned wxID_OK.
 class PrefsDialog : public wxDialog {
 public:
-    PrefsDialog(wxWindow* parent, const std::vector<ToolCfg>& tools, int fontSize, bool darkMode)
+    // The tray settings: tray (show the icon), autoCheck and hours (automatic
+    // checks), atLogin (start Silk at login).
+    struct TraySettings {
+        bool tray, autoCheck;
+        int hours;
+        bool atLogin;
+    };
+
+    PrefsDialog(wxWindow* parent, const std::vector<ToolCfg>& tools, int fontSize, bool darkMode,
+                const TraySettings& tray)
         : wxDialog(parent, wxID_ANY, "Preferences", wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_tools(tools) {
@@ -879,8 +891,52 @@ public:
                       wxLEFT | wxRIGHT | wxBOTTOM, 8);
         top->Add(look, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
 
+        auto* traySizer = new wxStaticBoxSizer(wxVERTICAL, this, "System tray and login");
+        wxWindow* tb = traySizer->GetStaticBox();
+        const bool available = wxTaskBarIcon::IsAvailable();
+        m_tray = new wxCheckBox(tb, wxID_ANY, "Show an icon in the system tray");
+        m_tray->SetValue(tray.tray && available);
+        traySizer->Add(m_tray, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+        if (!available) {
+            m_tray->Disable();
+            auto* note = new wxStaticText(tb, wxID_ANY, "No system tray is available on this desktop.");
+            note->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
+            traySizer->Add(note, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+        }
+        auto* every = new wxBoxSizer(wxHORIZONTAL);
+        m_autoCheck = new wxCheckBox(tb, wxID_ANY, "Check for updates automatically, every");
+        m_autoCheck->SetValue(tray.autoCheck);
+        m_hours = new wxSpinCtrl(tb, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS,
+                                 silk::kMinAutoCheckHours, silk::kMaxAutoCheckHours, tray.hours);
+        m_hoursLabel = new wxStaticText(tb, wxID_ANY, "hours");
+        every->Add(m_autoCheck, 0, wxALIGN_CENTER_VERTICAL);
+        every->Add(m_hours, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
+        every->Add(m_hoursLabel, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
+        auto* indent = new wxBoxSizer(wxHORIZONTAL);   // under the tray check box: part of it
+        indent->AddSpacer(FromDIP(24));
+        indent->Add(every);
+        traySizer->Add(indent, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+        m_atLogin = new wxCheckBox(tb, wxID_ANY, "Start Silk at login (in the tray when the icon is shown)");
+        m_atLogin->SetValue(tray.atLogin);
+        traySizer->Add(m_atLogin, 0, wxALL, 8);
+        auto follow = [this] {   // automatic checks need the tray icon
+            bool on = m_tray->GetValue();
+            m_autoCheck->Enable(on);
+            m_hours->Enable(on && m_autoCheck->GetValue());
+            m_hoursLabel->Enable(on && m_autoCheck->GetValue());
+        };
+        m_tray->Bind(wxEVT_CHECKBOX, [follow](wxCommandEvent&) { follow(); });
+        m_autoCheck->Bind(wxEVT_CHECKBOX, [follow](wxCommandEvent&) { follow(); });
+        follow();
+        top->Add(traySizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+
         top->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 10);
         SetSizerAndFit(top);
+    }
+
+    // The tray settings as edited.
+    TraySettings Tray() const {
+        return {m_tray->GetValue(), m_autoCheck->GetValue(), m_hours->GetValue(), m_atLogin->GetValue()};
     }
 
     int FontSize() const { return m_fontSize->GetValue(); }
@@ -905,6 +961,11 @@ private:
     std::map<ToolId, wxColourPickerCtrl*> m_pickers;
     wxSpinCtrl* m_fontSize = nullptr;
     wxCheckBox* m_dark = nullptr;
+    wxCheckBox* m_tray = nullptr;
+    wxCheckBox* m_autoCheck = nullptr;
+    wxSpinCtrl* m_hours = nullptr;
+    wxStaticText* m_hoursLabel = nullptr;
+    wxCheckBox* m_atLogin = nullptr;
     // The background will be dark with the dialog's settings.
     bool WillBeDark() const { return m_dark->GetValue() || g_themeDark; }
 };
@@ -977,9 +1038,23 @@ struct Job {
 // log below them, the menus and the status bar. It owns the helper
 // connection and the job queue, and checks after every batch that what the
 // tools said they did really happened.
+class SilkTray;
+
 class SilkFrame : public wxFrame {
 public:
     SilkFrame();
+
+    // ---- the tray icon (SilkTray) calls these
+    // Shows the main window (from the tray) and brings it to the front.
+    void ShowFromTray();
+    // Tray menu "Check for updates": a background check now.
+    void TrayCheck();
+    // Tray menu "Quit": ends Silk (asks first if a package manager is running).
+    void QuitFromTray();
+    // True while the tray icon is shown.
+    bool TrayActive() const { return m_tray != nullptr; }
+    // True while jobs are running.
+    bool Busy() const { return m_busy; }
 
     // Ctrl + mouse wheel over the log: one point larger (step > 0) or smaller.
     void ZoomLog(int step) {
@@ -1077,6 +1152,39 @@ private:
     std::vector<ToolId> ActiveTools();
     std::set<ToolId> m_missingNoted;   // enabled tools found missing, already mentioned
     bool m_firstRun = false;           // silk.conf did not exist when Silk started
+
+    // ---- tray icon and automatic update checks (Preferences)
+    SilkTray* m_tray = nullptr;        // the tray icon, while it is shown
+    bool m_trayOn = false;             // Preferences: show the tray icon
+    bool m_autoCheck = false;          // Preferences: check for updates automatically
+    int m_autoHours = 24;              // ... every so many hours
+    long long m_lastAutoCheck = 0;     // when updates were last checked (seconds since 1970)
+    time_t m_startTime = 0;            // when Silk started
+    time_t m_lastAutoAttempt = 0;      // when an automatic check last could not start
+    int m_autoTicks = 0;               // timer ticks since the last look at the interval
+    bool m_quitting = false;           // File > Quit or tray Quit: closing ends Silk
+    bool m_checkRunning = false;       // the running batch checks for updates
+    bool m_checkBackground = false;    // ... in the background (tray or automatic)
+    bool m_checkError = false;         // ... and something in it failed
+    bool m_checked = false;            // updates were checked in this session
+    bool m_checkFailed = false;        // the last check failed
+    bool m_helperCheckOnly = false;    // the running helper is the check-only one
+    bool m_checkerNoted = false;       // "the checker cannot run" was logged
+    // Shows, updates or removes the tray icon: red when the Updates list has
+    // rows, with a tooltip saying how many or what is going on.
+    void UpdateTray();
+    // Checks for updates: refreshes (always in the background, else as the
+    // Updates tab says) and lists upgrades and new packages of every active
+    // tool into the Updates list. In the background it does not switch tabs,
+    // shows no message boxes, and uses the check-only helper (no password)
+    // unless the full helper already runs. Returns false when it did not start.
+    bool StartUpdateCheck(bool background);
+    // Called every minute: starts an automatic check when it is due.
+    void AutoCheckTick();
+    // True when a background check can get root without a password: the
+    // full helper already runs, Silk runs as root, or polkit has Silk's
+    // check action for this program. Otherwise why says what is missing.
+    bool CanCheckInBackground(wxString& why);
     wxDialog* m_help = nullptr;        // Help > Using Silk, created on first use
     // Status bar: the enabled tools with their numbers, "(not installed)"
     // for missing ones.
@@ -1783,6 +1891,65 @@ private:
     wxButton* m_close = nullptr;
     std::vector<silk::NewConfig> m_items;
     bool m_pending = false;
+};
+
+// ============================================================== tray icon
+
+#include "tray_png.h"
+
+// The icon in the system tray (Preferences): the logo, with a red tuxedo
+// when updates are available. Its menu says how many updates there are
+// (StatusNotifier trays show no tooltip) and opens Silk, checks for updates
+// in the background, or quits. Where the tray reports a left click, it
+// opens Silk.
+class SilkTray : public wxTaskBarIcon {
+public:
+    explicit SilkTray(SilkFrame* frame) : m_frame(frame) {
+        Bind(wxEVT_TASKBAR_LEFT_DOWN, [this](wxTaskBarIconEvent&) { m_frame->ShowFromTray(); });
+        Bind(wxEVT_MENU, [this](wxCommandEvent&) { m_frame->ShowFromTray(); }, ID_OPEN);
+        Bind(wxEVT_MENU, [this](wxCommandEvent&) { m_frame->TrayCheck(); }, ID_CHECK);
+        Bind(wxEVT_MENU, [this](wxCommandEvent&) { m_frame->QuitFromTray(); }, ID_QUIT);
+    }
+
+    // Shows the icon with updates (red tuxedo) or without, and the status
+    // (tooltip and first menu line). The menu is made again with it.
+    void Set(bool updates, const wxString& status, bool busy) {
+        if (updates == m_updates && IsIconInstalled() && status == m_status && busy == m_busy) return;
+        m_updates = updates;
+        m_status = status;
+        m_busy = busy;
+        SetIcon(Icons(updates), "Silk: " + status);
+    }
+
+protected:
+    wxMenu* CreatePopupMenu() override {
+        auto* m = new wxMenu;
+        m->Append(ID_STATUS, m_status);
+        m->Enable(ID_STATUS, false);
+        m->AppendSeparator();
+        m->Append(ID_OPEN, "Open Silk");
+        m->Append(ID_CHECK, "Check for updates");
+        m->Enable(ID_CHECK, !m_busy);
+        m->AppendSeparator();
+        m->Append(ID_QUIT, "Quit");
+        return m;
+    }
+
+private:
+    enum { ID_STATUS = wxID_HIGHEST + 100, ID_OPEN, ID_CHECK, ID_QUIT };
+    // The icon in all its sizes (16 to 64 px), compiled into the executable.
+    static wxBitmapBundle Icons(bool updates) {
+        wxVector<wxBitmap> v;
+        for (const auto& p : kTrayPngs) {
+            wxMemoryInputStream in(updates ? p.updates : p.plain, updates ? p.updatesSize : p.plainSize);
+            wxImage img(in, wxBITMAP_TYPE_PNG);
+            if (img.IsOk()) v.push_back(wxBitmap(img));
+        }
+        return wxBitmapBundle::FromBitmaps(v);
+    }
+    SilkFrame* m_frame;
+    bool m_updates = false, m_busy = false;
+    wxString m_status;
 };
 
 // ============================================================== about
@@ -3083,6 +3250,76 @@ size_t SilkFrame::ToolRank(ToolId id) const {
     return m_tools.size();
 }
 
+// ------------------------------------------------------------ tray icon
+
+void SilkFrame::ShowFromTray() {
+    if (IsIconized()) Iconize(false);
+    Show();
+    Raise();
+}
+
+void SilkFrame::TrayCheck() { StartUpdateCheck(true); }
+
+void SilkFrame::QuitFromTray() {
+    m_quitting = true;
+    if (!Close()) m_quitting = false;   // the user chose not to interrupt a running job
+}
+
+void SilkFrame::UpdateTray() {
+    if (!m_trayOn || !wxTaskBarIcon::IsAvailable()) {
+        if (m_tray) {
+            m_tray->RemoveIcon();
+            m_tray->Destroy();
+            m_tray = nullptr;
+            if (!IsShown()) Show();   // never left without a window or an icon
+        }
+        return;
+    }
+    if (!m_tray) m_tray = new SilkTray(this);
+    size_t n = m_updates ? m_updates->RowCount() : 0;
+    wxString tip;
+    if (m_checkRunning) tip = "Checking for updates...";
+    else if (m_checkFailed) tip = "The last update check failed (see the log)";
+    else if (!m_checked) tip = "Updates not checked yet";
+    else if (n == 0) tip = "No updates";
+    else tip = wxString::Format("%zu update%s available", n, n == 1 ? "" : "s");
+    m_tray->Set(n > 0, tip, m_busy);
+}
+
+bool SilkFrame::CanCheckInBackground(wxString& why) {
+    if ((m_helper && m_helperReady && !m_helperCheckOnly) || geteuid() == 0) return true;
+    // pkexec starts "silk --helper-check" without a password only with
+    // Silk's polkit action for exactly this program
+    char self[PATH_MAX];
+    ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
+    if (n <= 0) {
+        why = "the path of this program is unknown";
+        return false;
+    }
+    self[n] = '\0';
+    std::ifstream f("/usr/share/polkit-1/actions/io.github.antonioleal.silk.policy");
+    std::stringstream ss;
+    ss << f.rdbuf();
+    const std::string policy = ss.str();
+    size_t check = policy.find("io.github.antonioleal.silk.check");
+    if (check == std::string::npos || policy.find(">" + std::string(self) + "</annotate>", check) == std::string::npos) {
+        why = wxString::Format("Silk's polkit policy for %s, with its update check action, is not installed "
+                               "(install Silk to /usr)", self);
+        return false;
+    }
+    return true;
+}
+
+void SilkFrame::AutoCheckTick() {
+    if (!m_tray || !m_autoCheck || m_busy) return;
+    time_t now = time(nullptr);
+    if (now - m_startTime < 120) return;                // let the network come up after login
+    if (now - m_lastAutoCheck < m_autoHours * 3600LL) return;
+    if (now - m_lastAutoAttempt < 3600) return;         // could not start: try again in an hour
+    if (m_updates->CheckedCount() > 0) return;          // the user is choosing updates: not now
+    if (!StartUpdateCheck(true)) m_lastAutoAttempt = now;
+}
+
 // Help > Using Silk: an index of topics on the left, the selected topic on
 // the right. The text is in helptext.cpp. Not modal, so it can stay open
 // next to the main window.
@@ -3400,7 +3637,10 @@ SilkFrame::SilkFrame()
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { ChooseToolsToInstall(); }, ID_INSTALLTOOLS);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { ShowMissingLibs(); }, ID_LIBCHECK);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { ShowHelp(); }, wxID_HELP);
-    Bind(wxEVT_MENU, [this](wxCommandEvent&) { Close(); }, wxID_EXIT);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) {
+        m_quitting = true;   // with the tray icon, closing the window only hides it
+        if (!Close()) m_quitting = false;
+    }, wxID_EXIT);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) {
         AboutDialog dlg(this, m_installedMap);
         dlg.ShowModal();
@@ -3508,6 +3748,8 @@ SilkFrame::SilkFrame()
     RefreshLibIndex(false);
     Log("Silk ready. Administrator privileges are requested (once) when the first "
         "package manager runs.\n", LogInfo);
+    m_startTime = time(nullptr);
+    UpdateTray();
     if (m_firstRun) {
         SaveConfig();   // the question below is asked only once, whatever the answer
         CallAfter([this] { OfferMissingTools(); });
@@ -3521,6 +3763,10 @@ void SilkFrame::LoadConfig() {
     m_refreshDefault = s.refreshFirst;
     g_monoSize = s.logFontSize;
     m_darkMode = s.darkMode;
+    m_trayOn = s.tray;
+    m_autoCheck = s.autoCheck;
+    m_autoHours = s.autoCheckHours;
+    m_lastAutoCheck = s.lastAutoCheck;
     ApplyDarkMode(m_darkMode);   // before any window is made
     for (const auto& t : s.tools) {
         wxColour c(U(t.colour));
@@ -3535,6 +3781,10 @@ void SilkFrame::SaveConfig() {
     s.refreshFirst = m_refreshFirst ? m_refreshFirst->GetValue() : m_refreshDefault;
     s.logFontSize = g_monoSize;
     s.darkMode = m_darkMode;
+    s.tray = m_trayOn;
+    s.autoCheck = m_autoCheck;
+    s.autoCheckHours = m_autoHours;
+    s.lastAutoCheck = m_lastAutoCheck;
     if (!silk::saveSettings(s)) Log("Could not save settings to " + U(silk::configPath()) + "\n", LogError);
 }
 
@@ -3898,6 +4148,7 @@ void SilkFrame::UpdateCounts() {
 
 void SilkFrame::SetBusy(bool busy) {
     m_busy = busy;
+    UpdateTray();   // its "Check for updates" follows
     for (auto* w : m_actionWidgets) w->Enable(!busy);
     m_cancel->Enable(busy);
     if (!busy) {
@@ -3908,17 +4159,36 @@ void SilkFrame::SetBusy(bool busy) {
 
 // ------------------------------------------------------------ actions
 
-void SilkFrame::OnCheckUpdates() {
-    silk::activity::write("ACTION", std::string("Check for updates (refresh first: ") +
-                                        (m_refreshFirst->GetValue() ? "yes" : "no") + ")");
+void SilkFrame::OnCheckUpdates() { StartUpdateCheck(false); }
+
+bool SilkFrame::StartUpdateCheck(bool background) {
+    if (background) {
+        if (m_busy) return false;
+        wxString why;
+        if (!CanCheckInBackground(why)) {
+            if (!m_checkerNoted) {
+                m_checkerNoted = true;
+                Log("Silk cannot check for updates in the background: " + why + ".\n", LogWarning);
+            }
+            m_checkFailed = true;
+            UpdateTray();
+            return false;
+        }
+    }
+    bool refresh = background || m_refreshFirst->GetValue();
+    silk::activity::write("ACTION", std::string(background ? "Check for updates in the background" : "Check for updates") +
+                                        " (refresh first: " + (refresh ? "yes" : "no") + ")");
     auto tools = ActiveTools();
     if (tools.empty()) {
-        wxMessageBox("No package manager is enabled. See File > Preferences.", "Silk", wxICON_INFORMATION, this);
-        return;
+        if (!background)
+            wxMessageBox("No package manager is enabled. See File > Preferences.", "Silk", wxICON_INFORMATION, this);
+        return false;
     }
     m_installedMap = silk::readInstalled();
     m_updates->SetRows({});
-    bool refresh = m_refreshFirst->GetValue();
+    m_checkRunning = true;   // before the first job: it decides which helper starts
+    m_checkBackground = background;
+    m_checkError = false;
     for (ToolId t : tools) {
         if (refresh) {
             Job r(t, "refresh");
@@ -3958,7 +4228,9 @@ void SilkFrame::OnCheckUpdates() {
         }
         Enqueue(j);
     }
-    m_book->SetSelection(static_cast<size_t>(m_book->FindPage(m_updatesPage)));
+    if (!background) m_book->SetSelection(static_cast<size_t>(m_book->FindPage(m_updatesPage)));
+    UpdateTray();
+    return true;
 }
 
 void SilkFrame::OnSearch() {
@@ -4568,9 +4840,29 @@ void SilkFrame::SetLogFontSize(int points) {
 }
 
 void SilkFrame::OnPreferences() {
-    PrefsDialog dlg(this, m_tools, g_monoSize, m_darkMode);
+    PrefsDialog dlg(this, m_tools, g_monoSize, m_darkMode,
+                    {m_trayOn, m_autoCheck, m_autoHours, silk::autostartEnabled()});
     if (dlg.ShowModal() != wxID_OK) return;
     m_tools = dlg.Result();
+    {
+        auto t = dlg.Tray();
+        m_trayOn = t.tray;
+        m_autoCheck = t.autoCheck;
+        m_autoHours = t.hours;
+        if (t.atLogin != silk::autostartEnabled()) {
+            char self[PATH_MAX];
+            ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
+            std::string err;
+            if (n <= 0 || !silk::setAutostart(t.atLogin, std::string(self, static_cast<size_t>(std::max<ssize_t>(n, 0))), err))
+                Log("Could not change starting Silk at login: " + U(err.empty() ? "the path of this program is unknown" : err) + "\n",
+                    LogError);
+        }
+        silk::activity::write("ACTION", std::string("Preferences: tray icon ") + (m_trayOn ? "on" : "off") +
+                                            ", automatic checks " +
+                                            (m_autoCheck ? "every " + std::to_string(m_autoHours) + " hours" : "off") +
+                                            ", start at login " + (silk::autostartEnabled() ? "on" : "off"));
+        UpdateTray();
+    }
     if (dlg.DarkMode() != m_darkMode) {
         m_darkMode = dlg.DarkMode();
         ApplyDarkMode(m_darkMode);
@@ -4618,6 +4910,11 @@ void SilkFrame::OnPreferences() {
 }
 
 void SilkFrame::OnClose(wxCloseEvent& e) {
+    if (m_tray && !m_quitting && e.CanVeto()) {   // with the tray icon, the window only hides
+        Hide();
+        e.Veto();
+        return;
+    }
     if (m_busy && e.CanVeto() &&
         wxMessageBox("A package manager is still running. Quit and interrupt it?", "Quit",
                      wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES) {
@@ -4629,6 +4926,11 @@ void SilkFrame::OnClose(wxCloseEvent& e) {
     silk::activity::write("SESSION", "---- Silk closed ----");
     m_timer.Stop();
     m_helper.reset();   // closing the pipe makes the helper stop its child and exit
+    if (m_tray) {
+        m_tray->RemoveIcon();
+        m_tray->Destroy();
+        m_tray = nullptr;
+    }
     Destroy();
 }
 
@@ -4646,19 +4948,35 @@ void SilkFrame::RunNext() {
         return;
     }
     SetBusy(true);
+    const Job& next = m_queue.front();
+    const bool checkJob = silk::isCheckAction(silk::toolName(next.tool), next.action, next.args);
+    if (m_helper && m_helperCheckOnly && !checkJob) {   // the check-only helper cannot do this one
+        m_helper.reset();
+        m_helperReady = false;
+        m_helperCheckOnly = false;
+    }
     if (!m_helper) {
+        const bool checkOnly = checkJob && m_checkRunning && m_checkBackground && geteuid() != 0;
         m_helper = std::make_unique<HelperClient>(
             this, [this](const std::string& l) { OnHelperLine(l); }, [this] { OnHelperExit(); });
         std::string err;
-        if (!m_helper->Start(err)) {
+        if (!m_helper->Start(err, checkOnly)) {
             Log(U(err) + "\n", LogError);
             m_helper.reset();
             m_queue.clear();
+            if (m_checkRunning) m_checkError = true;
             BatchFinished();
             return;
         }
-        m_jobText->SetLabel("Waiting for authentication...");
-        Log("Requesting administrator privileges...\n", LogInfo);
+        m_helperCheckOnly = checkOnly;
+        if (checkOnly) {
+            m_jobText->SetLabel("Starting the update check...");
+            Log("Starting the update checker (it only refreshes and lists updates; no password needed)...\n",
+                LogInfo);
+        } else {
+            m_jobText->SetLabel("Waiting for authentication...");
+            Log("Requesting administrator privileges...\n", LogInfo);
+        }
         return;
     }
     if (!m_helperReady) return;
@@ -4698,7 +5016,7 @@ void SilkFrame::OnHelperLine(const std::string& line) {
     switch (tag) {
     case 'R': {
         m_helperReady = true;
-        Log("Administrator privileges granted.\n", LogInfo);
+        Log(m_helperCheckOnly ? "Update checker ready.\n" : "Administrator privileges granted.\n", LogInfo);
         static const char* proxies[] = {"http_proxy", "https_proxy", "ftp_proxy", "no_proxy",
                                         "HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "NO_PROXY"};
         for (const char* p : proxies) {
@@ -4754,6 +5072,7 @@ void SilkFrame::FinishJob(int code) {
             LogInfo);
     // slackpkg exits with 20 when there is nothing to upgrade/install
     bool nothingToDo = (job->tool == ToolId::Slackpkg && code == 20) || (job->action == "config-diff" && code == 1);
+    if (m_checkRunning && code != 0 && !nothingToDo) m_checkError = true;
     if (code != 0 && !job->modifiesSystem && !nothingToDo)
         Log(wxString::Format("(%s %s exited with code %d)\n", silk::toolName(job->tool), U(job->action), code),
             LogInfo);
@@ -4774,10 +5093,15 @@ void SilkFrame::FinishJob(int code) {
 }
 
 void SilkFrame::OnHelperExit() {
-    bool wasReady = m_helperReady;
+    bool wasReady = m_helperReady, checker = m_helperCheckOnly;
     m_helper.reset();
     m_helperReady = false;
-    if (!wasReady)
+    m_helperCheckOnly = false;
+    if (m_checkRunning) m_checkError = true;
+    if (!wasReady && checker)
+        Log("The update checker could not start: polkit refused it (is Silk's polkit policy installed?).\n",
+            LogError);
+    else if (!wasReady)
         Log("Could not obtain administrator privileges (authentication cancelled or failed).\n", LogError);
     else if (m_current)
         Log("The helper process terminated unexpectedly.\n", LogError);
@@ -4812,7 +5136,7 @@ void SilkFrame::BatchFinished() {
         for (const auto& n : m_batchNotes) all += n + "\n\n";
         m_batchNotes.clear();
         Log(all, LogError);
-        wxMessageBox(all, "Silk - attention needed", wxOK | wxICON_WARNING, this);
+        if (IsShown()) wxMessageBox(all, "Silk - attention needed", wxOK | wxICON_WARNING, this);
     }
     if (m_newConfigsPending) {
         m_newConfigsPending = false;
@@ -4822,6 +5146,20 @@ void SilkFrame::BatchFinished() {
                          "Configuration files", wxYES_NO | wxICON_QUESTION, this) == wxYES)
             CallAfter([this] { ReviewNewConfigs(); });
     }
+    if (m_checkRunning) {
+        m_checkRunning = false;
+        m_checkBackground = false;
+        m_checked = true;
+        m_checkFailed = m_checkError;
+        m_lastAutoCheck = time(nullptr);   // the next automatic check counts from here
+        SaveConfig();
+    }
+    if (m_helperCheckOnly) {   // the check-only helper is not kept between checks
+        m_helper.reset();
+        m_helperReady = false;
+        m_helperCheckOnly = false;
+    }
+    UpdateTray();
 }
 
 void SilkFrame::RefreshLibIndex(bool warn) {
@@ -5015,6 +5353,10 @@ void SilkFrame::FlushLog() {
 void SilkFrame::OnTimer(wxTimerEvent&) {
     if (m_busy) m_gauge->Pulse();
     FlushLog();
+    if (++m_autoTicks >= 600) {   // every minute (the timer runs every 100 ms)
+        m_autoTicks = 0;
+        AutoCheckTick();
+    }
 }
 
 // ============================================================== app
@@ -5030,7 +5372,9 @@ public:
         SetAppName("silk");
         SetAppDisplayName("Silk");
         wxInitAllImageHandlers();
-        (new SilkFrame)->Show();
+        auto* frame = new SilkFrame;
+        // at login with the tray icon, Silk starts in the tray
+        if (!(silk::g_autostart && frame->TrayActive())) frame->Show();
         return true;
     }
 };
