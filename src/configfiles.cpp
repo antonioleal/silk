@@ -19,15 +19,16 @@ struct Entry {
     bool shell;   // read by bash: syntax can be checked
 };
 
+// in the default order of the tools
 const Entry kFiles[] = {
-    {ToolId::SlaptGet, "/etc/slapt-get/slapt-getrc", "slapt-get: package sources, excludes, working directory", false},
-    {ToolId::SlaptSrc, "/etc/slapt-get/slapt-srcrc", "slapt-src: SlackBuild sources, build directory, jobs", false},
-    {ToolId::Sbopkg, "/etc/sbopkg/sbopkg.conf", "sbopkg: repository, directories, options", true},
-    {ToolId::Sbopkg, "/etc/sbopkg/blacklist", "sbopkg: packages never offered for upgrade", false},
     {ToolId::Slackpkg, "/etc/slackpkg/slackpkg.conf", "slackpkg: options", true},
     {ToolId::Slackpkg, "/etc/slackpkg/mirrors", "slackpkg: the mirror to use (exactly one enabled)", false},
     {ToolId::Slackpkg, "/etc/slackpkg/blacklist", "slackpkg: packages it never upgrades or removes", false},
     {ToolId::Slackpkg, "/etc/slackpkg/slackpkgplus.conf", "slackpkg+: extra repositories, priorities, options", true},
+    {ToolId::Sbopkg, "/etc/sbopkg/sbopkg.conf", "sbopkg: repository, directories, options", true},
+    {ToolId::Sbopkg, "/etc/sbopkg/blacklist", "sbopkg: packages never offered for upgrade", false},
+    {ToolId::SlaptGet, "/etc/slapt-get/slapt-getrc", "slapt-get: package sources, excludes, working directory", false},
+    {ToolId::SlaptSrc, "/etc/slapt-get/slapt-srcrc", "slapt-src: SlackBuild sources, build directory, jobs", false},
 };
 
 // The entry of the fixed list for a path, or nullptr when it is not listed.

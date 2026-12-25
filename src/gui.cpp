@@ -1041,6 +1041,9 @@ public:
     void ShowHelp();
     // True when the tool is enabled in the Preferences (installed or not).
     bool ToolEnabled(ToolId id) const;
+    // The tool's place in the order of Preferences (0 = first; after all
+    // others when it is not listed).
+    size_t ToolRank(ToolId id) const;
     // The colour of a tool in the lists and the log (wxNullColour if none).
     wxColour ColourFor(ToolId id) const;
     // Opens the package information window for an installed package (or
@@ -1279,7 +1282,7 @@ private:
 
 // ============================================================== .new files
 
-enum { ID_NEWCONFIGS = wxID_HIGHEST + 1, ID_CLEANCACHES, ID_TOOLCONFIG, ID_LIBCHECK, ID_INSTALLTOOLS };
+enum { ID_NEWCONFIGS = wxID_HIGHEST + 1, ID_CLEANCACHES, ID_TOOLCONFIG, ID_LIBCHECK, ID_INSTALLTOOLS, ID_TAB1 };   // ID_TAB1..+3: Alt+1..4
 
 // Unified diff in a window, with added/removed lines coloured.
 // A read-only text control showing a unified diff, added lines green,
@@ -1598,6 +1601,7 @@ public:
         use->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnApply("config-overwrite"); });
         del->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnApply("config-remove"); });
         m_close->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Close(); });
+        SetEscapeId(wxID_CLOSE);   // Escape presses Close
         m_list->Bind(wxEVT_LIST_ITEM_ACTIVATED, [this](wxListEvent&) { OnDiff(); });
         m_list->Bind(wxEVT_LIST_ITEM_SELECTED, [this](wxListEvent&) { UpdateButtons(); });
         m_list->Bind(wxEVT_LIST_ITEM_DESELECTED, [this](wxListEvent&) { UpdateButtons(); });
@@ -2557,6 +2561,10 @@ public:
         : wxDialog(frame, wxID_ANY, "Tool configuration", wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_frame(frame), m_files(silk::toolConfigFiles()) {
+        // in the order of the tools in Preferences; each tool's files as listed
+        std::stable_sort(m_files.begin(), m_files.end(), [frame](const auto& a, const auto& b) {
+            return frame->ToolRank(a.tool) < frame->ToolRank(b.tool);
+        });
         auto* s = new wxBoxSizer(wxVERTICAL);
         auto* main = new wxBoxSizer(wxHORIZONTAL);
         // The files, each in its tool's colour (as in the lists and the log)
@@ -2622,6 +2630,7 @@ public:
         m_save->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Save(false); });
         m_fix->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Save(true); });
         m_close->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Close(); });
+        SetEscapeId(wxID_CLOSE);   // Escape presses Close
         Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
             if (m_pending && e.CanVeto()) {
                 wxMessageBox("Please wait until the file is saved.", "Silk", wxOK, this);
@@ -2837,6 +2846,7 @@ public:
         refresh->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Scan(false); });
         m_clean->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnClean(); });
         m_close->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Close(); });
+        SetEscapeId(wxID_CLOSE);   // Escape presses Close
         Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
             if (m_pending && e.CanVeto()) {   // a callback still refers to this dialog
                 wxMessageBox("Please wait until the cleaning finishes.", "Silk", wxOK, this);
@@ -3065,6 +3075,12 @@ bool SilkFrame::ToolEnabled(ToolId id) const {
     for (const auto& t : m_tools)
         if (t.id == id) return t.enabled;
     return false;
+}
+
+size_t SilkFrame::ToolRank(ToolId id) const {
+    for (size_t i = 0; i < m_tools.size(); ++i)
+        if (m_tools[i].id == id) return i;
+    return m_tools.size();
 }
 
 // Help > Using Silk: an index of topics on the left, the selected topic on
@@ -3361,12 +3377,12 @@ SilkFrame::SilkFrame()
 
     // menu
     auto* file = new wxMenu;
-    file->Append(wxID_PREFERENCES, "&Preferences...\tCtrl+,");
-    file->Append(ID_TOOLCONFIG, "&Tool configuration...");
-    file->Append(ID_INSTALLTOOLS, "&Install package managers...");
-    file->Append(ID_CLEANCACHES, "C&lean caches...");
-    file->Append(ID_NEWCONFIGS, "&Configuration files (.new)...");
-    file->Append(ID_LIBCHECK, "&Missing libraries...");
+    file->Append(wxID_PREFERENCES, "&Preferences...\tF2");
+    file->Append(ID_TOOLCONFIG, "&Tool configuration...\tF3");
+    file->Append(ID_INSTALLTOOLS, "&Install package managers...\tF4");
+    file->Append(ID_CLEANCACHES, "C&lean caches...\tF5");
+    file->Append(ID_NEWCONFIGS, "&Configuration files (.new)...\tF6");
+    file->Append(ID_LIBCHECK, "&Missing libraries...\tF7");
     file->AppendSeparator();
     file->Append(wxID_EXIT, "&Quit\tCtrl+Q");
     auto* help = new wxMenu;
@@ -3402,6 +3418,17 @@ SilkFrame::SilkFrame()
     m_book->AddPage(MakeSearchPage(m_book), "Search && Install");
     m_book->AddPage(MakeInstalledPage(m_book), "Installed");
     m_book->SetSelection(static_cast<size_t>(m_book->FindPage(m_updatesPage)));   // start on Updates
+    // Alt+1 ... Alt+4 show the tabs, from Slackware to Installed
+    {
+        wxAcceleratorEntry keys[4];
+        for (int i = 0; i < 4; ++i) {
+            keys[i].Set(wxACCEL_ALT, '1' + i, ID_TAB1 + i);
+            Bind(wxEVT_MENU, [this, i](wxCommandEvent&) {
+                if (static_cast<size_t>(i) < m_book->GetPageCount()) m_book->SetSelection(static_cast<size_t>(i));
+            }, ID_TAB1 + i);
+        }
+        SetAcceleratorTable(wxAcceleratorTable(4, keys));
+    }
 
     auto* logPanel = new wxPanel(split);
     auto* ls = new wxBoxSizer(wxVERTICAL);

@@ -116,6 +116,8 @@ information (see <i>Package information</i>); this works in every list of packag
 <tr><td><b>Ctrl + A</b></td><td>tick every row shown, as <b>Select all</b> does, and highlight
 them (Space then unticks them all)</td></tr>
 <tr><td><b>Ctrl + Shift + A</b></td><td>untick every row shown, as <b>Select none</b> does</td></tr>
+<tr><td><b>Alt + 1</b> ... <b>Alt + 4</b></td><td>show the Slackware, Updates, Search &amp; Install
+or Installed tab</td></tr>
 </table>
 <p>Only the rows you can see are acted on: a ticked package hidden by a filter is not
 installed or removed.</p>
@@ -207,7 +209,7 @@ Preferences).</li>
 </ul>
 )"},
         {"File > Preferences", R"(
-<h2>Preferences (Ctrl+,)</h2>
+<h2>Preferences (F2)</h2>
 <ul>
 <li><b>Package managers</b>: tick the ones to use; select one and use the <b>Up</b> and
 <b>Down</b> buttons to set the order in which they run. Tools that are not installed are marked; the status bar
@@ -224,11 +226,11 @@ default tool colours change with it; colours you chose stay.</li>
 <tt>~/.config/silk.conf</tt>.</p>
 )"},
         {"File > Tool configuration", R"(
-<h2>Tool configuration</h2>
-<p>Edit the package managers' configuration files in /etc: slapt-getrc, slapt-srcrc,
-sbopkg.conf and its blacklist, slackpkg.conf, mirrors and its blacklist, and, when
-slackpkg+ is installed, slackpkgplus.conf (its extra repositories and their
-priorities).</p>
+<h2>Tool configuration (F3)</h2>
+<p>Edit the package managers' configuration files in /etc: slackpkg.conf, mirrors
+and its blacklist, and, when slackpkg+ is installed, slackpkgplus.conf (its extra
+repositories and their priorities); sbopkg.conf and its blacklist; slapt-getrc;
+slapt-srcrc. They are listed in the order of the tools in Preferences.</p>
 <ul>
 <li>Choose a file on the left (each in its tool's colour, as set in Preferences) and edit it
 on the right.</li>
@@ -243,7 +245,7 @@ changing the contents.</li>
 </ul>
 )"},
         {"File > Install package managers", R"(
-<h2>Install package managers</h2>
+<h2>Install package managers (F4)</h2>
 <p>Installs the package managers Silk works with that are not on the system yet.</p>
 <ul>
 <li><b>slackpkg</b>: Slackware's own package, for Slackware 15.0 or -current, is
@@ -264,7 +266,7 @@ Tool configuration).</li>
 are missing.</p>
 )"},
         {"File > Clean caches", R"(
-<h2>Clean caches</h2>
+<h2>Clean caches (F5)</h2>
 <p>Downloaded packages and sources, and build directories, are only needed again to
 reinstall or rebuild. The list shows each one with its location and size; the ones of
 enabled tools that contain something are ticked.</p>
@@ -277,7 +279,7 @@ For sbopkg's built packages in /tmp, only <tt>*_SBo</tt> packages are deleted, n
 anything else in /tmp.</p>
 )"},
         {"File > Configuration files (.new)", R"(
-<h2>Configuration files (.new)</h2>
+<h2>Configuration files (.new) (F6)</h2>
 <p>When a package brings a new version of a configuration file you changed, your file
 is kept and the new one is installed next to it as <tt>&lt;file&gt;.new</tt>. After
 such an install Silk offers to review them; this window lists them any time.</p>
@@ -296,7 +298,7 @@ only root can read are read with administrator privileges after asking.</li>
 shadow, group, gshadow) and the network configuration are never offered.</p>
 )"},
         {"File > Missing libraries", R"(
-<h2>Missing libraries</h2>
+<h2>Missing libraries (F7)</h2>
 <p>Lists the installed programs and libraries that need a shared library nothing on the
 system provides, so they fail to start or to load. This happens when a library is
 upgraded to a new version (programs built against the old one must be rebuilt) or when
