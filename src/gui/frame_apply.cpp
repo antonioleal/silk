@@ -1,0 +1,738 @@
+// Silk - installing, upgrading and removing what is ticked in a list: the
+// confirmation window, the dependency tree, the simulations that find what
+// else a change needs, and the warning when another package tool runs.
+#include "frame.h"
+
+#include "activitylog.h"
+#include "libcheck.h"
+#include "runningtools.h"
+#include <algorithm>
+#include <map>
+#include <set>
+
+namespace silk::gui {
+
+namespace {
+
+// One line of the confirmation list; dependencies are shown in italics.
+// name is the package's (for its information). An optional line (a missing
+// SlackBuild dependency) has a tick box: the user may untick it to skip
+// building it; tool says which tool builds it.
+struct ConfirmItem {
+    ConfirmItem(const wxString& t = wxString(), bool dep = false, const std::string& n = std::string())
+        : text(t), dependency(dep), name(n) {}
+    wxString text;
+    bool dependency = false;
+    bool optional = false;
+    bool checked = true;
+    ToolId tool = ToolId::Pkgtools;
+    std::string name;
+};
+
+// Asks before installing, upgrading or removing: the packages in a list,
+// dependencies that will be built too in italics, and an optional warning.
+// With onTree, a "Dependency tree..." button lets the user change the list:
+// onTree may update items and warning and returns true when it did.
+// Optional items get tick boxes; Items() gives their state afterwards.
+// Right-clicking a package calls onInfo with its name and this dialog (the
+// package information, shown on top of it). ShowModal() returns wxID_YES or
+// wxID_NO.
+class ConfirmDialog : public wxDialog {
+public:
+    using TreeFn = std::function<bool(std::vector<ConfirmItem>& items, wxString& warning)>;
+    using InfoFn = std::function<void(const std::string& name, wxWindow* owner)>;
+
+    ConfirmDialog(wxWindow* parent, const wxString& title, const wxString& question,
+                  std::vector<ConfirmItem> items, const wxString& warning, TreeFn onTree = nullptr,
+                  InfoFn onInfo = nullptr)
+        : wxDialog(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize,
+                   wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+          m_items(std::move(items)), m_warningText(warning), m_onTree(std::move(onTree)) {
+        auto* s = new wxBoxSizer(wxVERTICAL);
+        s->Add(PlainText(this, question), 0, wxALL, FromDIP(12));
+        m_list = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(480, 240)),
+                                wxLC_REPORT | wxLC_NO_HEADER | wxLC_SINGLE_SEL);
+        m_list->AppendColumn("", wxLIST_FORMAT_LEFT, FromDIP(460));
+        for (const auto& it : m_items)
+            if (it.optional) m_checkable = true;
+        if (m_checkable) {
+            m_list->EnableCheckBoxes(true);
+            auto toggled = [this](wxListEvent& e, bool on) {
+                if (m_filling) return;
+                size_t i = static_cast<size_t>(e.GetIndex());
+                if (i >= m_items.size()) return;
+                if (!m_items[i].optional) {   // only missing dependencies can be skipped
+                    if (!on) CallAfter([this, i] { m_list->CheckItem(static_cast<long>(i), true); });
+                    return;
+                }
+                m_items[i].checked = on;
+                ShowSkipped();
+            };
+            m_list->Bind(wxEVT_LIST_ITEM_CHECKED, [toggled](wxListEvent& e) { toggled(e, true); });
+            m_list->Bind(wxEVT_LIST_ITEM_UNCHECKED, [toggled](wxListEvent& e) { toggled(e, false); });
+        }
+        if (onInfo)
+            LinkRows(m_list, [this, onInfo](long item) {
+                size_t i = static_cast<size_t>(item);
+                if (i < m_items.size() && !m_items[i].name.empty()) onInfo(m_items[i].name, this);
+            });
+        s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
+        m_legend = new wxStaticText(this, wxID_ANY,
+                                    "Packages in italics are dependencies: they will also be installed, "
+                                    "upgraded or rebuilt.");
+        m_legend->SetFont(m_legend->GetFont().Italic());
+        s->Add(m_legend, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+        m_skipped = new wxStaticText(this, wxID_ANY, "");
+        m_skipped->SetForegroundColour(HueColour(Hue::Warning));
+        s->Add(m_skipped, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+        m_warning = new wxStaticText(this, wxID_ANY, "");
+        m_warning->SetForegroundColour(HueColour(Hue::Warning));
+        s->Add(m_warning, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+
+        auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+        if (m_onTree) {
+            auto* tree = new wxButton(this, wxID_ANY, "Dependency tree...");
+            tree->SetToolTip("See all dependencies, bottom-up, and choose installed ones to rebuild");
+            tree->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+                if (m_onTree(m_items, m_warningText)) Fill();
+            });
+            buttons->Add(tree, 0, wxALIGN_CENTER_VERTICAL);
+        }
+        buttons->AddStretchSpacer();
+        buttons->Add(CreateStdDialogButtonSizer(wxYES | wxNO | wxNO_DEFAULT), 0);
+        s->Add(buttons, 0, wxEXPAND | wxALL, FromDIP(12));
+        Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { EndModal(wxID_YES); }, wxID_YES);
+        Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { EndModal(wxID_NO); }, wxID_NO);
+        SetEscapeId(wxID_NO);
+        SetSizer(s);
+        Fill();
+        Fit();
+        CentreOnParent();
+    }
+
+    const std::vector<ConfirmItem>& Items() const { return m_items; }
+
+private:
+    // Fills the list from m_items, dependencies in italics, and shows the
+    // explanation of italics only when there are any.
+    void Fill() {
+        m_filling = true;
+        m_list->DeleteAllItems();
+        wxFont italic = m_list->GetFont().Italic();
+        bool anyDependency = false, anyOptional = false;
+        for (size_t i = 0; i < m_items.size(); ++i) {
+            long item = m_list->InsertItem(static_cast<long>(i), m_items[i].text);
+            if (m_items[i].dependency) {
+                m_list->SetItemFont(item, italic);
+                anyDependency = true;
+            }
+            if (m_items[i].optional) anyOptional = true;
+            if (m_checkable) m_list->CheckItem(item, !m_items[i].optional || m_items[i].checked);
+        }
+        m_filling = false;
+        m_legend->SetLabelText(wxString("Packages in italics are dependencies: they will also be installed, "
+                                        "upgraded or rebuilt.") +
+                               (anyOptional ? " Untick a missing one to skip building it." : ""));
+        m_legend->Wrap(FromDIP(480));
+        m_legend->Show(anyDependency);
+        ShowSkipped();
+        m_warning->SetLabelText(m_warningText);
+        m_warning->Wrap(FromDIP(480));
+        m_warning->Show(!m_warningText.empty());
+        Layout();
+    }
+
+    // The dependencies the user unticked, in orange: they are not built.
+    void ShowSkipped() {
+        wxString names;
+        size_t n = 0;
+        for (const auto& it : m_items)
+            if (it.optional && !it.checked) names += (n++ ? ", " : "") + U(it.name);
+        m_skipped->SetLabelText(n ? wxString::Format("Not built (unticked): %s. The build may fail without %s.",
+                                                     names, n == 1 ? "it" : "them")
+                                  : wxString());
+        m_skipped->Wrap(FromDIP(480));
+        m_skipped->Show(n > 0);
+        Layout();
+    }
+
+    std::vector<ConfirmItem> m_items;
+    wxString m_warningText;
+    TreeFn m_onTree;
+    bool m_checkable = false;   // there are optional items: tick boxes shown
+    bool m_filling = false;     // Fill() is ticking rows: not the user
+    wxListCtrl* m_list = nullptr;
+    wxStaticText* m_legend = nullptr;
+    wxStaticText* m_skipped = nullptr;
+    wxStaticText* m_warning = nullptr;
+};
+
+// One dependency in the tree dialog: which tool builds it, the node, and
+// whether it is ticked (built). Missing dependencies are ticked unless the
+// user chose to skip them.
+struct TreeEntry {
+    ToolId tool;
+    silk::DepNode node;
+    bool checked = false;
+};
+
+// The whole dependency tree of the SlackBuilds being installed, bottom-up
+// (every package after its own dependencies, which is also the build order),
+// indented by depth. Missing dependencies are ticked and can be unticked to
+// skip them; installed ones can be ticked to rebuild them. Changes entries in
+// place when the user presses OK. Right-clicking a package calls onInfo with
+// its name (the package information).
+class DepTreeDialog : public wxDialog {
+public:
+    DepTreeDialog(wxWindow* parent, std::vector<TreeEntry>& entries, const wxString& problems,
+                  std::function<void(const std::string&)> onInfo = nullptr)
+        : wxDialog(parent, wxID_ANY, "Dependency tree", wxDefaultPosition, wxDefaultSize,
+                   wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+          m_entries(entries), m_work(entries) {
+        auto* s = new wxBoxSizer(wxVERTICAL);
+        auto* intro = new wxStaticText(
+            this, wxID_ANY,
+            "All dependencies, bottom-up: each package comes after the ones it needs, and ticked packages "
+            "are built in this order, before the packages you chose. Missing dependencies are ticked: untick "
+            "one to skip it (the build may then fail without it). Tick installed ones to rebuild them too.");
+        intro->Wrap(FromDIP(820));
+        s->Add(intro, 0, wxALL, FromDIP(12));
+
+        m_list = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(840, 380)),
+                                wxLC_REPORT | wxLC_HRULES | wxLC_SINGLE_SEL);
+        m_list->EnableCheckBoxes(true);
+        m_list->AppendColumn("Package", wxLIST_FORMAT_LEFT, FromDIP(230));
+        m_list->AppendColumn("Version", wxLIST_FORMAT_LEFT, FromDIP(100));
+        m_list->AppendColumn("Status", wxLIST_FORMAT_LEFT, FromDIP(290));
+        m_list->AppendColumn("Needed by", wxLIST_FORMAT_LEFT, FromDIP(140));
+        m_list->AppendColumn("Tool", wxLIST_FORMAT_LEFT, FromDIP(70));
+        for (size_t i = 0; i < m_work.size(); ++i) {
+            const auto& e = m_work[i];
+            long item = m_list->InsertItem(static_cast<long>(i),
+                                           wxString(' ', 4 * static_cast<size_t>(e.node.depth - 1)) + U(e.node.name));
+            m_list->SetItem(item, 1, U(e.node.version));
+            m_list->SetItem(item, 2, StatusText(e));
+            m_list->SetItem(item, 3, U(e.node.neededBy));
+            m_list->SetItem(item, 4, silk::toolName(e.tool));
+            if (e.node.installed.empty()) m_list->SetItemFont(item, m_list->GetFont().Italic());
+            if (e.checked) m_list->CheckItem(item, true);
+        }
+        auto toggled = [this](wxListEvent& e, bool on) {
+            size_t i = static_cast<size_t>(e.GetIndex());
+            if (i >= m_work.size()) return;
+            m_work[i].checked = on;
+            m_list->SetItem(static_cast<long>(i), 2, StatusText(m_work[i]));
+            Count();
+        };
+        m_list->Bind(wxEVT_LIST_ITEM_CHECKED, [toggled](wxListEvent& e) { toggled(e, true); });
+        m_list->Bind(wxEVT_LIST_ITEM_UNCHECKED, [toggled](wxListEvent& e) { toggled(e, false); });
+        if (onInfo)
+            LinkRows(m_list, [this, onInfo](long item) {
+                if (item >= 0 && static_cast<size_t>(item) < m_work.size()) onInfo(m_work[static_cast<size_t>(item)].node.name);
+            });
+        s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
+
+        m_count = new wxStaticText(this, wxID_ANY, "");
+        s->Add(m_count, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+        if (!problems.empty()) {
+            auto* p = PlainText(this, problems);
+            p->SetForegroundColour(HueColour(Hue::Warning));
+            p->Wrap(FromDIP(700));
+            s->Add(p, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+        }
+
+        auto* row = new wxBoxSizer(wxHORIZONTAL);
+        auto* all = new wxButton(this, wxID_ANY, "Rebuild all installed");
+        auto* none = new wxButton(this, wxID_ANY, "Rebuild none");
+        all->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { SetInstalled(true); });
+        none->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { SetInstalled(false); });
+        row->Add(all, 0, wxRIGHT, FromDIP(6));
+        row->Add(none, 0);
+        row->AddStretchSpacer();
+        row->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL), 0);
+        s->Add(row, 0, wxEXPAND | wxALL, FromDIP(12));
+        Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+            m_entries = m_work;
+            EndModal(wxID_OK);
+        }, wxID_OK);
+        SetSizerAndFit(s);
+        Count();
+        CentreOnParent();
+    }
+
+private:
+    static wxString StatusText(const TreeEntry& e) {
+        if (!e.node.installed.empty()) return "installed " + U(e.node.installed);
+        return e.checked ? "missing - will be built" : "missing - skipped (unticked)";
+    }
+
+    // Ticks or unticks every installed dependency (missing ones keep their tick).
+    void SetInstalled(bool on) {
+        for (size_t i = 0; i < m_work.size(); ++i) {
+            if (m_work[i].node.installed.empty()) continue;
+            m_work[i].checked = on;
+            m_list->CheckItem(static_cast<long>(i), on);
+        }
+        Count();
+    }
+    // Updates the summary line: how many dependencies, missing, installed, and
+    // ticked for rebuilding.
+    void Count() {
+        size_t missing = 0, skipped = 0, rebuild = 0;
+        for (const auto& e : m_work) {
+            if (e.node.installed.empty()) {
+                ++missing;
+                if (!e.checked) ++skipped;
+            } else if (e.checked) {
+                ++rebuild;
+            }
+        }
+        wxString skip = skipped ? wxString::Format(" (%zu skipped)", skipped) : wxString();
+        m_count->SetLabel(wxString::Format("%zu dependencies: %zu missing%s, %zu installed; %zu to rebuild.",
+                                           m_work.size(), missing, skip, m_work.size() - missing, rebuild));
+    }
+
+    std::vector<TreeEntry>& m_entries;
+    std::vector<TreeEntry> m_work;
+    wxListCtrl* m_list = nullptr;
+    wxStaticText* m_count = nullptr;
+};
+
+} // namespace
+
+bool SilkFrame::OtherToolsAllowed(bool background) {
+    silk::OtherTools other = silk::findOtherTools(getpid());
+    if (other.empty()) {
+        m_otherToolsNoted = false;
+        return true;
+    }
+    std::string what;
+    for (const auto& t : other.running) what += (what.empty() ? "" : ", ") + t.command;
+    for (const auto& l : other.staleLocks) what += (what.empty() ? "" : ", ") + l;
+    if (background) {
+        if (!m_otherToolsNoted) {
+            m_otherToolsNoted = true;
+            Log("The update check waits: another package tool is at work (" + U(what) +
+                    "). Silk tries again in an hour.\n",
+                LogWarning);
+        }
+        return false;
+    }
+    wxString text = "Another package tool is at work:\n\n";
+    for (const auto& t : other.running) text += "    " + U(silk::describe(t)) + "\n";
+    for (const auto& l : other.staleLocks)
+        text += "    " + U(l) + ": a lock slackpkg left behind\n";
+    text += "\nRunning two package tools at once can leave the package database inconsistent. "
+            "Wait for it to finish.";
+    if (!other.staleLocks.empty())
+        text += "\n\nslackpkg will not run while its lock file exists. If no slackpkg is running, "
+                "remove the file as root (rm " + U(other.staleLocks.front()) +
+                (other.staleLocks.size() > 1 ? " ..." : "") + ").";
+    wxMessageDialog dlg(this, text, "Another package tool is running", wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+    dlg.SetYesNoLabels("Run anyway", "Cancel");
+    bool go = dlg.ShowModal() == wxID_YES;
+    silk::activity::write(go ? "WARN" : "RESULT", "another package tool at work (" + what + "); " +
+                                                      (go ? "run anyway" : "cancelled"));
+    return go;
+}
+
+void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
+    auto rows = list->CheckedRows();
+    if (rows.empty()) {
+        wxMessageBox("No packages are selected.", "Silk", wxICON_INFORMATION, this);
+        return;
+    }
+    if (!OtherToolsAllowed(false)) return;
+    if (!m_busy) m_batchStart = time(nullptr);
+
+    // Packages being installed or upgraded, per tool that resolves dependencies
+    std::vector<std::string> srcNames, sboNames, getNames;
+    for (const auto& r : rows) {
+        if (r.op == "remove") continue;
+        if (r.tool == ToolId::SlaptSrc) srcNames.push_back(r.id);
+        if (r.tool == ToolId::Sbopkg) sboNames.push_back(r.id);
+        if (r.tool == ToolId::SlaptGet) getNames.push_back(r.id);
+    }
+    wxString warning;
+
+    // slapt-get adds dependencies, may upgrade other packages and may remove
+    // conflicting ones: ask it, by simulating the install (works without root).
+    silk::SlaptGetSimulation getSim;
+    if (!getNames.empty()) {
+        wxBusyCursor busy;
+        std::string problem;
+        getSim = SlaptGetSimulate(getNames, problem);
+        if (!problem.empty()) warning += "slapt-get: " + U(problem) + "\n";
+        if (!getSim.remove.empty()) {
+            wxString list;
+            for (const auto& id : getSim.remove) list += " " + U(id);
+            warning += "slapt-get will REMOVE these installed packages (conflicts):" + list + "\n";
+        }
+    }
+
+    // slapt-src builds missing dependencies by itself: ask it which, by
+    // simulating the install (works without root).
+    std::vector<std::string> srcMissing;
+    if (!srcNames.empty()) {
+        wxBusyCursor busy;
+        std::string problem;
+        srcMissing = SlaptSrcDependencies(srcNames, problem);
+        if (!problem.empty()) warning += "slapt-src: " + U(problem) + "\n";
+    }
+    // sbopkg does not resolve dependencies: Silk walks them in sbopkg's
+    // repository and builds the missing ones first.
+    std::vector<silk::DepNode> sboTree;
+    std::vector<std::string> sboProblems;
+    if (!sboNames.empty()) {
+        wxBusyCursor busy;
+        sboTree = silk::walkDependencies(silk::readSbopkgRepo(), sboNames, m_installedMap, sboProblems);
+        for (const auto& pr : sboProblems) warning += "sbopkg: " + U(pr) + "\n";
+    }
+    if (verb == "Remove") {
+        // installed packages that need what is being removed (and stay installed)
+        wxBusyCursor busy;
+        silk::ReverseIndex index = silk::readReverseIndex();
+        std::set<std::string> removing;
+        for (const auto& r : rows) removing.insert(r.name);
+        for (const auto& r : rows) {
+            std::vector<std::string> users;
+            for (const auto& d : silk::reverseDependencies(index, r.name, m_installedMap, true))
+                if (!removing.count(d.name)) users.push_back(d.name);
+            if (users.empty()) continue;
+            wxString list;
+            for (size_t k = 0; k < users.size() && k < 8; ++k) list += (k ? ", " : "") + U(users[k]);
+            if (users.size() > 8) list += wxString::Format(" and %zu more", users.size() - 8);
+            warning += wxString::Format("%s is needed by installed package(s): %s\n", U(r.name), list);
+        }
+        // installed packages that use the shared libraries being removed
+        // (found from the programs themselves; Slackware's own packages
+        // declare no dependencies)
+        std::vector<std::string> ids;
+        for (const auto& r : rows) {
+            auto it = m_installedMap.find(r.name);
+            if (it != m_installedMap.end()) ids.push_back(it->second);
+        }
+        LibIndexPtr libs = LibIndexNow();
+        std::map<std::string, std::set<std::string>> users, pluginUsers;   // removed package -> user names
+        for (const auto& u : silk::brokenByRemoval(*libs, ids)) {
+            silk::PkgId prov, user;
+            silk::splitPackage(u.provider, prov);
+            silk::splitPackage(u.package, user);
+            (u.plugin ? pluginUsers : users)[prov.name].insert(user.name);
+        }
+        for (const auto& id : ids) {
+            silk::PkgId p;
+            silk::splitPackage(id, p);
+            auto& names = users[p.name];
+            for (const auto& n : names) pluginUsers[p.name].erase(n);
+            size_t plugins = pluginUsers[p.name].size();
+            if (names.empty() && !plugins) continue;
+            wxString list;
+            size_t k = 0;
+            for (const auto& n : names) {
+                if (k == 8) break;
+                list += (k++ ? ", " : "") + U(n);
+            }
+            if (names.size() > 8) list += wxString::Format(" and %zu more", names.size() - 8);
+            if (!names.empty())
+                warning += wxString::Format("%s: its shared libraries are used by installed package(s): %s", U(p.name), list);
+            else
+                warning += U(p.name) + ": its shared libraries are used";
+            if (plugins)
+                warning += wxString::Format("%s plugins of %zu other package(s)", names.empty() ? " by" : "; also by",
+                                            plugins);
+            warning += "; they will no longer start or load.\n";
+        }
+        warning += "Removing system packages can leave the system unusable.\n";
+    }
+    warning.Trim();
+
+    // Installed dependencies the user chose to rebuild (Dependency tree...)
+    std::vector<silk::DepNode> srcTree;   // loaded when the tree is opened
+    std::vector<std::string> srcProblems;
+    bool srcTreeLoaded = false;
+    std::set<std::string> srcRebuild, sboRebuild;
+    // Missing dependencies the user unticked: not built
+    std::set<std::string> srcSkip, sboSkip;
+    auto readSkips = [&](const std::vector<ConfirmItem>& items) {
+        srcSkip.clear();
+        sboSkip.clear();
+        for (const auto& it : items)
+            if (it.optional && !it.checked) (it.tool == ToolId::SlaptSrc ? srcSkip : sboSkip).insert(it.name);
+    };
+    auto missingItem = [&](ToolId tool, const std::string& name) {
+        const auto& skip = tool == ToolId::SlaptSrc ? srcSkip : sboSkip;
+        ConfirmItem it{wxString::Format("%s  (%s, dependency)", U(name), silk::toolName(tool)), true};
+        it.optional = true;
+        it.checked = !skip.count(name);
+        it.tool = tool;
+        it.name = name;
+        return it;
+    };
+
+    auto makeItems = [&]() {
+        std::vector<ConfirmItem> items;
+        auto add = [&](ToolId tool) {
+            const char* name = silk::toolName(tool);
+            const auto& tree = tool == ToolId::SlaptSrc ? srcTree : sboTree;
+            const auto& rebuild = tool == ToolId::SlaptSrc ? srcRebuild : sboRebuild;
+            for (const auto& n : tree)
+                if (rebuild.count(n.name))
+                    items.push_back({wxString::Format("%s  (%s, rebuild)", U(n.name), name), true, n.name});
+            if (tool == ToolId::SlaptGet) {
+                auto nameOf = [](const std::string& id) {
+                    silk::PkgId p;
+                    return silk::splitPackage(id, p) ? p.name : id;
+                };
+                for (const auto& id : getSim.install)
+                    items.push_back({wxString::Format("%s  (slapt-get, dependency)", U(id)), true, nameOf(id)});
+                for (const auto& id : getSim.upgrade)
+                    items.push_back({wxString::Format("%s  (slapt-get, upgraded too)", U(id)), true, nameOf(id)});
+            } else if (tool == ToolId::SlaptSrc)
+                for (const auto& d : srcMissing) items.push_back(missingItem(ToolId::SlaptSrc, d));
+            else
+                for (const auto& n : sboTree)
+                    if (n.installed.empty()) items.push_back(missingItem(ToolId::Sbopkg, n.name));
+        };
+        bool srcDone = false, sboDone = false, getDone = false;
+        for (size_t k = 0; k < rows.size(); ++k) {
+            const auto& r = rows[k];
+            items.push_back({r.tool == ToolId::Pkgtools ? U(r.id)
+                                                        : wxString::Format("%s  (%s)", U(r.name), silk::toolName(r.tool)),
+                             false, r.name});
+            bool lastOfTool = true;
+            for (size_t m = k + 1; m < rows.size(); ++m)
+                if (rows[m].tool == r.tool && rows[m].op != "remove") lastOfTool = false;
+            if (r.op == "remove" || !lastOfTool) continue;
+            if (r.tool == ToolId::SlaptSrc && !srcDone) add(ToolId::SlaptSrc), srcDone = true;
+            if (r.tool == ToolId::Sbopkg && !sboDone) add(ToolId::Sbopkg), sboDone = true;
+            if (r.tool == ToolId::SlaptGet && !getDone) add(ToolId::SlaptGet), getDone = true;
+        }
+        return items;
+    };
+
+    ConfirmDialog::TreeFn onTree;
+    if (!srcNames.empty() || !sboNames.empty())
+        onTree = [&](std::vector<ConfirmItem>& items, wxString&) {
+            readSkips(items);   // what was unticked in the confirmation so far
+            if (!srcNames.empty() && !srcTreeLoaded) {
+                wxBusyCursor busy;   // only while reading: not while the tree is open
+                srcTree = silk::walkDependencies(silk::readSlaptSrcRepo(), srcNames, m_installedMap, srcProblems);
+                srcTreeLoaded = true;
+            }
+            std::vector<TreeEntry> entries;
+            // ticked: installed ones to rebuild, missing ones not skipped
+            for (const auto& n : srcTree)
+                entries.push_back({ToolId::SlaptSrc, n,
+                                   n.installed.empty() ? !srcSkip.count(n.name) : srcRebuild.count(n.name) > 0});
+            for (const auto& n : sboTree)
+                entries.push_back({ToolId::Sbopkg, n,
+                                   n.installed.empty() ? !sboSkip.count(n.name) : sboRebuild.count(n.name) > 0});
+            if (entries.empty()) {
+                wxMessageBox("These packages have no SlackBuild dependencies.", "Dependency tree",
+                             wxOK | wxICON_INFORMATION, this);
+                return false;
+            }
+            wxString problems;
+            for (const auto& pr : srcProblems) problems += "slapt-src: " + U(pr) + "\n";
+            for (const auto& pr : sboProblems) problems += "sbopkg: " + U(pr) + "\n";
+            problems.Trim();
+            DepTreeDialog* tree = nullptr;
+            DepTreeDialog dlg(this, entries, problems, [this, &tree](const std::string& name) {
+                PkgRow r;
+                r.name = name;
+                ShowPackageInfo(r, tree);   // installed ones; others say they are not installed
+            });
+            tree = &dlg;
+            if (dlg.ShowModal() != wxID_OK) return false;
+            srcRebuild.clear();
+            sboRebuild.clear();
+            srcSkip.clear();
+            sboSkip.clear();
+            for (const auto& e : entries) {
+                bool src = e.tool == ToolId::SlaptSrc;
+                if (e.node.installed.empty()) {
+                    if (!e.checked) (src ? srcSkip : sboSkip).insert(e.node.name);
+                } else if (e.checked) {
+                    (src ? srcRebuild : sboRebuild).insert(e.node.name);
+                }
+            }
+            items = makeItems();
+            return true;
+        };
+
+    ConfirmDialog confirm(this, verb + " packages",
+                          wxString::Format("%s the following %zu package(s)?", verb, rows.size()), makeItems(),
+                          warning, onTree, [this](const std::string& name, wxWindow* owner) {
+                              PkgRow r;
+                              r.name = name;
+                              ShowPackageInfo(r, owner);   // modal on top: the confirmation is modal
+                          });
+    {   // what was asked and what the user answered
+        std::string what = S(verb) + ":";
+        for (const auto& r : rows)
+            what += " " + r.name + (r.tool == ToolId::Pkgtools ? "" : std::string(" (") + silk::toolName(r.tool) + ", " + r.op + ")");
+        silk::activity::write("ACTION", what);
+        if (!warning.empty()) silk::activity::write("WARN", S(warning));
+    }
+    int answer = confirm.ShowModal();
+    readSkips(confirm.Items());
+    {
+        std::string extra;
+        for (const auto& d : srcMissing)
+            extra += " " + d + (srcSkip.count(d) ? " (slapt-src dependency, skipped)" : " (slapt-src dependency)");
+        for (const auto& id : getSim.install) extra += " " + id + " (slapt-get dependency)";
+        for (const auto& id : getSim.upgrade) extra += " " + id + " (slapt-get upgrade)";
+        for (const auto& id : getSim.remove) extra += " " + id + " (slapt-get REMOVES)";
+        for (const auto& n : sboTree)
+            if (n.installed.empty())
+                extra += " " + n.name + (sboSkip.count(n.name) ? " (sbopkg dependency, skipped)" : " (sbopkg dependency)");
+        for (const auto& n : srcRebuild) extra += " " + n + " (slapt-src rebuild)";
+        for (const auto& n : sboRebuild) extra += " " + n + " (sbopkg rebuild)";
+        if (!extra.empty()) silk::activity::write("ACTION", "Also:" + extra);
+        silk::activity::write("ACTION", answer == wxID_YES ? "Confirmed" : "Not confirmed");
+    }
+    if (answer != wxID_YES) return;
+
+    // What each SlackBuild tool builds before the requested packages, in tree
+    // (bottom-up) order, and the rows checked afterwards. slapt-src adds its
+    // missing dependencies itself; sbopkg gets them from Silk.
+    std::map<ToolId, std::vector<std::string>> extraIds;
+    std::map<ToolId, std::vector<PkgRow>> extraRows;
+    auto extraRow = [](ToolId tool, const std::string& name, const std::string& op) {
+        PkgRow r;
+        r.tool = tool;
+        r.id = r.name = name;
+        r.op = op;   // "install" (was missing) or "rebuild"
+        return r;
+    };
+    // With a skipped dependency slapt-src must not look for dependencies
+    // itself (-n): Silk gives it the missing ones still ticked, in build order.
+    const bool srcNoDep = !srcSkip.empty();
+    if (srcNoDep && !srcTreeLoaded)
+        for (const auto& d : srcMissing)   // slapt-src's own (build) order
+            if (!srcSkip.count(d)) extraIds[ToolId::SlaptSrc].push_back(d);
+    for (const auto& n : srcTree) {
+        bool missing = n.installed.empty();
+        if (srcNoDep && missing && !srcSkip.count(n.name)) extraIds[ToolId::SlaptSrc].push_back(n.name);
+        if (!missing && srcRebuild.count(n.name)) {
+            extraIds[ToolId::SlaptSrc].push_back(n.name);
+            extraRows[ToolId::SlaptSrc].push_back(extraRow(ToolId::SlaptSrc, n.name, "rebuild"));
+        }
+    }
+    for (const auto& d : srcMissing)
+        if (!srcSkip.count(d)) extraRows[ToolId::SlaptSrc].push_back(extraRow(ToolId::SlaptSrc, d, "install"));
+    // slapt-get's additions are checked afterwards too (it installs them itself)
+    for (const auto& list : {&getSim.install, &getSim.upgrade, &getSim.remove})
+        for (const auto& id : *list) {
+            silk::PkgId p;
+            if (!silk::splitPackage(id, p)) continue;
+            PkgRow r = extraRow(ToolId::SlaptGet, p.name, list == &getSim.remove ? "remove" : "install");
+            if (list == &getSim.remove) r.id = id;   // must be gone afterwards
+            else r.available = silk::versionOf(id);  // at least this version afterwards
+            extraRows[ToolId::SlaptGet].push_back(r);
+        }
+    for (const auto& n : sboTree)
+        if ((n.installed.empty() && !sboSkip.count(n.name)) || sboRebuild.count(n.name)) {
+            extraIds[ToolId::Sbopkg].push_back(n.name);
+            extraRows[ToolId::Sbopkg].push_back(
+                extraRow(ToolId::Sbopkg, n.name, n.installed.empty() ? "install" : "rebuild"));
+        }
+
+    std::vector<ToolId> order;
+    for (const auto& t : m_tools) order.push_back(t.id);
+    order.push_back(ToolId::Pkgtools);
+
+    for (ToolId tool : order) {
+        std::map<std::string, std::vector<PkgRow>> byOp;
+        for (const auto& r : rows)
+            if (r.tool == tool) byOp[r.op].push_back(r);
+        for (auto& kv : byOp) {
+            std::vector<std::string> ids;
+            // dependencies first, once per tool, in build order
+            if (kv.first != "remove" && extraIds.count(tool)) {
+                ids = extraIds[tool];
+                extraIds.erase(tool);
+            }
+            for (const auto& r : kv.second) ids.push_back(r.id);
+            // slapt-src without its own dependency lookup when one is skipped
+            std::string action = kv.first;
+            if (tool == ToolId::SlaptSrc && srcNoDep && action != "remove") action += "-nodep";
+            Job j(tool, action, ids);
+            j.keepOutput = true;
+            j.modifiesSystem = true;
+            j.rows = kv.second;
+            // the dependencies are checked afterwards like the requested packages
+            if (kv.first != "remove" && extraRows.count(tool)) {
+                j.rows.insert(j.rows.end(), extraRows[tool].begin(), extraRows[tool].end());
+                extraRows.erase(tool);
+            }
+            // Success is judged afterwards from the installed packages
+            // (VerifyApplied): exit codes alone are not reliable.
+            j.onDone = [this, tool](Job& j) {
+                m_applied.insert(m_applied.end(), j.rows.begin(), j.rows.end());
+                if (j.code == 0) return;
+                if (tool == ToolId::Slackpkg && j.code == 20)
+                    Log("slackpkg had nothing to do (already up to date, or not found).\n", LogInfo);
+                else
+                    Log(wxString::Format("%s %s finished with exit code %d; check the log above.\n",
+                                         silk::toolName(tool), U(j.action), j.code),
+                        LogError);
+            };
+            Enqueue(std::move(j));
+        }
+    }
+}
+
+// Runs "slapt-get --install --simulate <names>" as the user (a simulation
+// needs no root) and returns the other packages the transaction would
+// install, upgrade or remove. problem receives slapt-get's message when it
+// cannot resolve the request (e.g. "No such package").
+silk::SlaptGetSimulation SilkFrame::SlaptGetSimulate(const std::vector<std::string>& names, std::string& problem) {
+    std::vector<std::string> args = {silk::toolBinary(ToolId::SlaptGet), "--install", "--simulate"};
+    args.insert(args.end(), names.begin(), names.end());
+    std::vector<std::string> lines;
+    int code = silk::runAndCapture(args, lines);
+    if (code != 0) {
+        for (const auto& l : lines)
+            if (l.rfind("Reading Package Lists", 0) != 0) problem += (problem.empty() ? "" : " ") + silk::trim(l);
+        if (problem.empty()) problem = "could not check the dependencies (exit code " + std::to_string(code) + ")";
+        Log("slapt-get simulation: " + U(problem) + "\n", LogWarning);
+    }
+    auto sim = silk::parseSlaptGetSimulation(lines, names);
+    auto logList = [this](const char* what, const std::vector<std::string>& ids) {
+        if (ids.empty()) return;
+        wxString list;
+        for (const auto& id : ids) list += " " + U(id);
+        Log(wxString("slapt-get will also ") + what + ":" + list + "\n", LogInfo);
+    };
+    logList("install", sim.install);
+    logList("upgrade", sim.upgrade);
+    logList("remove", sim.remove);
+    return sim;
+}
+
+// Runs "slapt-src -t --install <names>" as the user (a simulation needs no
+// root) and returns the SlackBuilds it would build that were not asked for.
+// problem receives slapt-src's message when it cannot resolve the request.
+std::vector<std::string> SilkFrame::SlaptSrcDependencies(const std::vector<std::string>& names,
+                                                         std::string& problem) {
+    std::vector<std::string> args = {silk::toolBinary(ToolId::SlaptSrc), "-t", "--install"};
+    args.insert(args.end(), names.begin(), names.end());
+    std::vector<std::string> lines;
+    int code = silk::runAndCapture(args, lines);
+    if (code != 0) {
+        for (const auto& l : lines) problem += (problem.empty() ? "" : " ") + silk::trim(l);
+        if (problem.empty()) problem = "could not check the dependencies (exit code " + std::to_string(code) + ")";
+        Log("slapt-src simulation: " + U(problem) + "\n", LogWarning);
+    }
+    auto deps = silk::parseSlaptSrcDependencies(lines, names);
+    if (!deps.empty()) {
+        wxString list;
+        for (const auto& d : deps) list += " " + U(d);
+        Log("slapt-src will also build and install:" + list + "\n", LogInfo);
+    }
+    return deps;
+}
+
+} // namespace silk::gui
