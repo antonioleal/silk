@@ -1,0 +1,222 @@
+Fri Dec 25 23:50:39 UTC 2026
+patches/packages/lz4-1.12.0-x86_64-1_slack15.0.txz:  Upgraded.
+  Upstream says this includes fixes for security advisories that will be
+  published for versions <= 1.11.1 in the coming weeks.
+  (* Security fix *)
+patches/packages/nethack-5.0.1-x86_64-1_slack15.0.txz:  Upgraded.
+  This update fixes security issues.
+  For more information, see:
+    https://www.nethack.org/security/
+    https://github.com/NetHack/NetHack/security/advisories/GHSA-jrqf-px5c-25q9
+    https://github.com/NetHack/NetHack/security/advisories/GHSA-36jr-44hc-686c
+    https://github.com/NetHack/NetHack/security/advisories/GHSA-2h94-v29h-mghw
+    https://github.com/NetHack/NetHack/security/advisories/GHSA-rw4f-vpp9-cjg7
+    https://github.com/NetHack/NetHack/security/advisories/GHSA-fcx3-rrfv-2gqf
+  (* Security fix *)
+patches/packages/stunnel-5.83-x86_64-1_slack15.0.txz:  Upgraded.
+  This update fixes security issues:
+  TLS 1.3 session reuse across SNI services/hostnames is now prevented.
+  Server-side "protocol = connect" now blocks loopback/unspecified addresses.
+  CapWIN rejects empty passwords.
+  (* Security fix *)
++--------------------------+
+Tue Dec 22 03:00:51 UTC 2026
+patches/packages/seamonkey-2.53.25-x86_64-1_slack15.0.txz:  Upgraded.
+  This update contains security fixes and improvements.
+  For more information, see:
+    https://www.seamonkey-project.org/releases/seamonkey2.53.25
+  (* Security fix *)
++--------------------------+
+Mon Dec 21 08:46:15 UTC 2026
+extra/linux-6.12.123/kernel-generic-6.12.123-x86_64-1.txz:  Upgraded.
+extra/linux-6.12.123/kernel-headers-6.12.123-x86-1.txz:  Upgraded.
+extra/linux-6.12.123/kernel-huge-6.12.123-x86_64-1.txz:  Upgraded.
+extra/linux-6.12.123/kernel-modules-6.12.123-x86_64-1.txz:  Upgraded.
+extra/linux-6.12.123/kernel-source-6.12.123-noarch-1.txz:  Upgraded.
+  These updates fix various bugs and security issues.
+  This fixes the 'Dirty Wrap' vulnerability. We weren't affected by the exploits
+  floating around that targeted /bin/su because it's not world-readable, but that
+  doesn't mean other binaries couldn't be targeted.
+  Be sure to upgrade your initrd after upgrading the kernel packages.
+  If you use lilo to boot your machine, be sure lilo.conf points to the correct
+  kernel and initrd and run lilo as root to update the bootloader.
+  If you use elilo to boot your machine, you should run eliloconfig to copy the
+  kernel and initrd to the EFI System Partition.
+  For more information, see:
+    https://www.cve.org/CVERecord?id=CVE-2026-145930
+  (* Security fix *)
++--------------------------+
+Mon Dec  7 01:54:00 UTC 2026
+extra/linux-6.12.121/kernel-generic-6.12.121-x86_64-1.txz:  Added.
+extra/linux-6.12.121/kernel-headers-6.12.121-x86-1.txz:  Added.
+extra/linux-6.12.121/kernel-huge-6.12.121-x86_64-1.txz:  Added.
+extra/linux-6.12.121/kernel-modules-6.12.121-x86_64-1.txz:  Added.
+extra/linux-6.12.121/kernel-source-6.12.121-noarch-1.txz:  Added.
+patches/packages/kernel-firmware-20261204_f567178-noarch-1.txz:  Upgraded.
+patches/packages/linux-5.15.227/kernel-generic-5.15.227-x86_64-1.txz:  Upgraded.
+patches/packages/linux-5.15.227/kernel-headers-5.15.227-x86-1.txz:  Upgraded.
+patches/packages/linux-5.15.227/kernel-huge-5.15.227-x86_64-1.txz:  Upgraded.
+patches/packages/linux-5.15.227/kernel-modules-5.15.227-x86_64-1.txz:  Upgraded.
+patches/packages/linux-5.15.227/kernel-source-5.15.227-noarch-1.txz:  Upgraded.
+  These updates fix various bugs and security issues.
+  Includes a mitigation for a critical IPv6 Netfilter vulnerability.
+  Please note that this is the FINAL 5.15 Linux kernel as it has reached EOL.
+  Consider switching to the 6.12.121 kernel in /extra which will continue to receive
+  security updates.
+  Be sure to upgrade your initrd after upgrading the kernel packages.
+  If you use lilo to boot your machine, be sure lilo.conf points to the correct
+  kernel and initrd and run lilo as root to update the bootloader.
+  If you use elilo to boot your machine, you should run eliloconfig to copy the
+  kernel and initrd to the EFI System Partition.
+  For more information, see:
+    https://www.cve.org/CVERecord?id=CVE-2026-139281
+  (* Security fix *)
++--------------------------+
+Wed Jun 17 21:45:03 UTC 2026
+patches/packages/bind-9.18.50-x86_64-1_slack15.0.txz:  Upgraded.
+  This update fixes a security issue:
+  Fix DNS64 owner case after DNAME restart.
+  When BIND 9 is configured to use DNS64 and encounters a DNAME
+  redirect, it could end up using freed memory for the DNS response
+  owner name. This caused the response to contain corrupted data. This
+  fix ensures the correct owner name is used when constructing the
+  synthesized response after a DNAME redirect.
+  ISC thanks Qifan Zhang of Palo Alto Networks for reporting the issue.
+  (* Security fix *)
+patches/packages/libidn-1.44-x86_64-1-slack15.0.txz:  Rebuilt.
+  This update fixes security issues:
+  libidn: Fix read-out-of-bounds error in ToUnicode APIs.
+  examples: Fix strcpy buffer overflow.
+  For more information, see:
+    https://lists.gnu.org/archive/html/help-libidn/2026-05/msg00000.html
+    https://lists.gnu.org/archive/html/help-libidn/2025-06/msg00000.html
+  (* Security fix *)
+patches/packages/mozilla-firefox-140.12.0esr-x86_64-1_slack15.0.txz:  Upgraded.
+  This update contains security fixes and improvements.
+  For more information, see:
+    https://www.mozilla.org/en-US/firefox/140.12.0/releasenotes/
+    https://www.mozilla.org/security/advisories/mfsa2026-58
+    https://www.cve.org/CVERecord?id=CVE-2026-12289
+    https://www.cve.org/CVERecord?id=CVE-2026-12290
+    https://www.cve.org/CVERecord?id=CVE-2026-12291
+    https://www.cve.org/CVERecord?id=CVE-2026-12292
+    https://www.cve.org/CVERecord?id=CVE-2026-12294
+    https://www.cve.org/CVERecord?id=CVE-2026-12295
+    https://www.cve.org/CVERecord?id=CVE-2026-12298
+    https://www.cve.org/CVERecord?id=CVE-2026-12296
+    https://www.cve.org/CVERecord?id=CVE-2026-12297
+    https://www.cve.org/CVERecord?id=CVE-2026-12299
+    https://www.cve.org/CVERecord?id=CVE-2026-12329
+    https://www.cve.org/CVERecord?id=CVE-2026-12302
+    https://www.cve.org/CVERecord?id=CVE-2026-12304
+    https://www.cve.org/CVERecord?id=CVE-2026-12305
+    https://www.cve.org/CVERecord?id=CVE-2026-12306
+    https://www.cve.org/CVERecord?id=CVE-2026-12307
+    https://www.cve.org/CVERecord?id=CVE-2026-12308
+    https://www.cve.org/CVERecord?id=CVE-2026-12309
+    https://www.cve.org/CVERecord?id=CVE-2026-12310
+    https://www.cve.org/CVERecord?id=CVE-2026-12311
+    https://www.cve.org/CVERecord?id=CVE-2026-12312
+    https://www.cve.org/CVERecord?id=CVE-2026-12313
+    https://www.cve.org/CVERecord?id=CVE-2026-12314
+    https://www.cve.org/CVERecord?id=CVE-2026-12315
+    https://www.cve.org/CVERecord?id=CVE-2026-12330
+    https://www.cve.org/CVERecord?id=CVE-2026-12324
+    https://www.cve.org/CVERecord?id=CVE-2026-12325
+    https://www.cve.org/CVERecord?id=CVE-2026-12327
+    https://www.cve.org/CVERecord?id=CVE-2026-12328
+  (* Security fix *)
+patches/packages/mozilla-thunderbird-140.12.0esr-x86_64-1_slack15.0.txz:  Upgraded.
+  This release contains security fixes and improvements.
+  For more information, see:
+    https://www.mozilla.org/en-US/thunderbird/140.12.0esr/releasenotes/
+    https://www.mozilla.org/en-US/security/advisories/mfsa2026-61/
+    https://www.cve.org/CVERecord?id=CVE-2026-12289
+    https://www.cve.org/CVERecord?id=CVE-2026-12290
+    https://www.cve.org/CVERecord?id=CVE-2026-12291
+    https://www.cve.org/CVERecord?id=CVE-2026-12292
+    https://www.cve.org/CVERecord?id=CVE-2026-12294
+    https://www.cve.org/CVERecord?id=CVE-2026-12295
+    https://www.cve.org/CVERecord?id=CVE-2026-12298
+    https://www.cve.org/CVERecord?id=CVE-2026-12296
+    https://www.cve.org/CVERecord?id=CVE-2026-12297
+    https://www.cve.org/CVERecord?id=CVE-2026-12299
+    https://www.cve.org/CVERecord?id=CVE-2026-12329
+    https://www.cve.org/CVERecord?id=CVE-2026-12302
+    https://www.cve.org/CVERecord?id=CVE-2026-12304
+    https://www.cve.org/CVERecord?id=CVE-2026-12305
+    https://www.cve.org/CVERecord?id=CVE-2026-12306
+    https://www.cve.org/CVERecord?id=CVE-2026-12307
+    https://www.cve.org/CVERecord?id=CVE-2026-12308
+    https://www.cve.org/CVERecord?id=CVE-2026-12309
+    https://www.cve.org/CVERecord?id=CVE-2026-12310
+    https://www.cve.org/CVERecord?id=CVE-2026-12311
+    https://www.cve.org/CVERecord?id=CVE-2026-12312
+    https://www.cve.org/CVERecord?id=CVE-2026-12313
+    https://www.cve.org/CVERecord?id=CVE-2026-12314
+    https://www.cve.org/CVERecord?id=CVE-2026-12315
+    https://www.cve.org/CVERecord?id=CVE-2026-12330
+    https://www.cve.org/CVERecord?id=CVE-2026-12324
+    https://www.cve.org/CVERecord?id=CVE-2026-12325
+    https://www.cve.org/CVERecord?id=CVE-2026-12327
+    https://www.cve.org/CVERecord?id=CVE-2026-12328
+  (* Security fix *)
+patches/packages/net-tools-20181103_0eebece-x86_64-5_slack15.0.txz:  Rebuilt.
+  The upstream patch for CVE-2025-46836 introduced a regression that broke
+  packet and byte reporting. Thanks to jtsn for a working alternate patch.
+patches/packages/openssl-1.1.1zh-x86_64-1_slack15.0.txz:  Upgraded.
+  Apply patch to fix the following security issues:
+  Heap Buffer Over-read in ASN.1 Content Parsing.
+  Possible NULL Dereference in Password-Based CMS Decryption.
+  Heap Use-After-Free in the PKCS7_verify() Function.
+  Possible Heap Buffer Overflow in ASN.1 Multibyte String Conversion.
+  Out-of-Bounds Read in CMS Password-Based Decryption.
+  These CVEs were fixed by the 1.1.1zh release that is only available to
+  subscribers to OpenSSL's premium extended support. The patch was prepared
+  by backporting from the OpenSSL-3.0 repo.
+  Thanks to Ken Zalewski for the patch!
+  For more information, see:
+    https://openssl-library.org/news/vulnerabilities/#CVE-2026-34180
+    https://openssl-library.org/news/vulnerabilities/#CVE-2026-42766
+    https://openssl-library.org/news/vulnerabilities/#CVE-2026-45447
+    https://openssl-library.org/news/vulnerabilities/#CVE-2026-7383
+    https://openssl-library.org/news/vulnerabilities/#CVE-2026-9076
+    https://www.cve.org/CVERecord?id=CVE-2026-34180
+    https://www.cve.org/CVERecord?id=CVE-2026-42766
+    https://www.cve.org/CVERecord?id=CVE-2026-45447
+    https://www.cve.org/CVERecord?id=CVE-2026-7383
+    https://www.cve.org/CVERecord?id=CVE-2026-9076
+  (* Security fix *)
+patches/packages/openssl-solibs-1.1.1zh-x86_64-1_slack15.0.txz:  Upgraded.
++--------------------------+
+Sat Dec 27 22:12:37 UTC 2025
+extra/sendmail/sendmail-8.18.2-x86_64-1_slack15.0.txz:  Upgraded.
+  This is a bugfix release.
+  For more information, see:
+    https://marc.info/?l=sendmail-announce&m=176685906729373
+extra/sendmail/sendmail-cf-8.18.2-noarch-1_slack15.0.txz:  Upgraded.
+patches/packages/vim-9.1.2028-x86_64-1_slack15.0.txz:  Upgraded.
+  This update fixes a security issue:
+  patch 9.1.2028: [security]: Buffer-overflow with incomplete multi-byte chars.
+  (* Security fix *)
+patches/packages/vim-gvim-9.1.2028-x86_64-1_slack15.0.txz:  Upgraded.
++--------------------------+
+Sun Dec 14 05:11:38 UTC 2025
+These might help to compile a more recent Chromium:
+testing/packages/rust-1.92.0-x86_64-1_slack15.0.txz:  Added.
+testing/packages/rust-bindgen-0.72.1-x86_64-1_slack15.0.txz:  Added.
++--------------------------+
+Tue Dec 21 19:04:03 UTC 2021
+ap/vim-8.2.3868-x86_64-1.txz:  Upgraded.
+kde/breeze-icons-5.89.0-noarch-2.txz:  Rebuilt.
+  Applied upstream patches:
+  [PATCH] improve installation of light fallback icons
+  [PATCH] Include "*@*" in the icon_files list for installation
+  Thanks to Heinz Wiesinger.
+l/gtk+3-3.24.31-x86_64-1.txz:  Upgraded.
+l/zstd-1.5.1-x86_64-1.txz:  Upgraded.
+n/net-snmp-5.9.1-x86_64-4.txz:  Rebuilt.
+  Moved options for snmpd from rc.snmpd to /etc/default/snmpd.
+  Thanks to Jakub 'shasta' Jankowski.
+xap/vim-gvim-8.2.3868-x86_64-1.txz:  Upgraded.
++--------------------------+

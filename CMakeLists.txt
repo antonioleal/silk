@@ -17,7 +17,7 @@ pkg_check_modules(GTK3 REQUIRED gtk+-3.0)   # for the log's Ctrl + wheel (GTK sc
 # Everything that does not need wxWidgets: tool handling, parsers, settings,
 # terminal mode and the root helper.
 add_library(silkcore STATIC src/common.cpp src/parsers.cpp src/helper.cpp src/newconfig.cpp
-            src/config.cpp src/cli.cpp src/pkginfo.cpp src/slackbuilds.cpp src/caches.cpp src/revdeps.cpp src/configfiles.cpp src/activitylog.cpp src/merge.cpp src/helptext.cpp src/libcheck.cpp)
+            src/config.cpp src/cli.cpp src/pkginfo.cpp src/slackbuilds.cpp src/caches.cpp src/revdeps.cpp src/configfiles.cpp src/activitylog.cpp src/merge.cpp src/helptext.cpp src/libcheck.cpp src/changelog.cpp)
 target_include_directories(silkcore PUBLIC src)
 find_package(ZLIB REQUIRED)   # slackpkg's file lists are gzip files
 target_link_libraries(silkcore PUBLIC ZLIB::ZLIB)

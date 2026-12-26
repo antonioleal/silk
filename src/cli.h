@@ -11,7 +11,7 @@ namespace silk {
 // package names. error is set (and cmd may be anything) when the arguments
 // are not valid.
 struct CliArgs {
-    enum class Cmd { None, Help, Version, Update, Search, Build, Install, Clean, Remove, List, Info, Libs };
+    enum class Cmd { None, Help, Version, Update, Search, Build, Install, Clean, Remove, List, Info, Libs, Changelog };
     Cmd cmd = Cmd::None;
     bool yes = false;                    // -y
     bool files = false;                  // -f, --files (info: also list the files)

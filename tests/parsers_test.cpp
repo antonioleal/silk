@@ -2,7 +2,8 @@
 // tests/samples/ and against the tools' own format strings (slapt-get/
 // libslapt, slapt-src, sbopkg and slackpkg sources); the helper's whitelist;
 // the terminal mode's arguments; and the core modules (.new files, package
-// records, dependencies, caches, configuration files, merging, activity log).
+// records, dependencies, caches, configuration files, merging, activity log,
+// changelogs).
 // Prints "all tests passed", or one FAIL line per failed check (exit code 1).
 // "silk-tests --write-expect" rewrites the samples' .expect files instead.
 #include "cli.h"
@@ -17,6 +18,7 @@
 #include "activitylog.h"
 #include "merge.h"
 #include "libcheck.h"
+#include "changelog.h"
 #include <zlib.h>
 #include <fstream>
 #include <fcntl.h>
@@ -75,6 +77,15 @@ static std::vector<std::string> summarize(const std::string& tool, const std::st
             for (const auto& id : sim.remove) sum.push_back("remove " + id);
         } else if (tool == "slapt-src") {
             for (const auto& d : parseSlaptSrcDependencies(out, {arg})) sum.push_back("dependency " + d);
+        }
+    } else if (stem.rfind("changelog", 0) == 0) {   // a ChangeLog.txt (excerpt): one line per package item
+        for (const auto& e : parseChangeLog(out)) {
+            if (e.items.empty()) sum.push_back(e.date + " | (no packages)");
+            for (const auto& i : e.items) {
+                size_t lines = static_cast<size_t>(std::count(i.text.begin(), i.text.end(), '\n'));
+                sum.push_back(e.date + " | " + i.name + " | " + (i.id.empty() ? "-" : i.id) + " | " +
+                              std::to_string(lines) + " text lines" + (i.security ? " | security" : ""));
+            }
         }
     } else {
         sum.push_back("?? unknown kind of sample");
@@ -408,6 +419,10 @@ int main(int argc, char** argv) {
         a = parseCli({"info", "eisl", "-f"});
         CHECK(a.cmd == C::Info && a.files && a.programs[0] == "eisl" && a.error.empty());
         CHECK(!parseCli({"info"}).error.empty());               // needs a name
+        a = parseCli({"changelog", "vim", "openssl"});
+        CHECK(a.cmd == CliArgs::Cmd::Changelog && a.error.empty() && a.programs.size() == 2);
+        CHECK(!parseCli({"changelog"}).error.empty());          // needs a name
+        CHECK(!parseCli({"changelog", "vim", "-f"}).error.empty());   // -f is for info
         CHECK(!parseCli({"i", "foo", "-f"}).error.empty());     // -f only for info
     }
 
@@ -1140,6 +1155,63 @@ int main(int argc, char** argv) {
         close(leak);
         CHECK(code == 0);
         CHECK(out == (Lines{"clean", "stdout", "err"}));
+    }
+
+    {   // changelogs: the pending changes of a package, from the samples
+        auto load = [](const std::string& path) {
+            Lines out;
+            std::ifstream in(std::string(SILK_SAMPLES_DIR) + "/" + path);
+            std::string l;
+            while (std::getline(in, l)) out.push_back(l);
+            return parseChangeLog(out);
+        };
+        ChangeLog slack = load("slackpkg-15.0.10/changelog.txt");
+        ChangeLog sbo = load("sbopkg-0.38.3/changelog.txt");
+        CHECK(slack.size() == 8);
+
+        // newer than the installed version only, newest first
+        auto lz4 = changesFor(slack, "lz4", "1.11.1-x86_64-1_slack15.0");
+        CHECK(lz4.size() == 1 && lz4[0].security && lz4[0].date == "Fri Dec 25 23:50:39 UTC 2026");
+        CHECK(lz4.size() == 1 && lz4[0].text.rfind("patches/packages/lz4-1.12.0", 0) == 0);
+        CHECK(changesFor(slack, "lz4", "1.12.0-x86_64-1_slack15.0").empty());   // up to date
+        // the kernel packages share the text after their group
+        auto kmod = changesFor(slack, "kernel-modules", "6.12.121-x86_64-1");
+        CHECK(kmod.size() == 1 && kmod[0].security);
+        CHECK(kmod.size() == 1 && kmod[0].text.find("Dirty Wrap") != std::string::npos);
+        // ... also across directories (extra/linux-6.12.121, patches/packages/linux-5.15.227),
+        // stopping at the installed version in the same entry
+        auto kgen = changesFor(slack, "kernel-generic", "5.15.227-x86_64-1");
+        CHECK(kgen.size() == 2 && kgen[1].security && kgen[1].date == "Mon Dec  7 01:54:00 UTC 2026");
+        CHECK(kgen.size() == 2 && kgen[1].text.find("FINAL 5.15") != std::string::npos);
+        // a package right after another's text, same directory and status: openssl-solibs, vim-gvim, sendmail-cf
+        auto solibs = changesFor(slack, "openssl-solibs", "1.1.1zg-x86_64-1_slack15.0");
+        CHECK(solibs.size() == 1 && solibs[0].security);
+        auto gvim = changesFor(slack, "vim-gvim", "9.1.2000-x86_64-1_slack15.0");
+        CHECK(gvim.size() == 1 && gvim[0].security);
+        auto cf = changesFor(slack, "sendmail-cf", "8.18.1-noarch-1_slack15.0");
+        CHECK(cf.size() == 1 && !cf[0].security && cf[0].text.find("bugfix release") != std::string::npos);
+        // listed next to another package, in another directory: not its text
+        auto zstd = changesFor(slack, "zstd", "1.5.0-x86_64-1");
+        CHECK(zstd.size() == 1 && zstd[0].text == "l/zstd-1.5.1-x86_64-1.txz:  Upgraded.");
+        auto snmp = changesFor(slack, "net-snmp", "5.9.1-x86_64-3");
+        CHECK(snmp.size() == 1 && snmp[0].text.find("/etc/default/snmpd") != std::string::npos);
+        // a free text line of an entry is no package
+        for (const auto& e : slack)
+            for (const auto& i : e.items) CHECK(i.name != "These");
+        // a release build is replaced by a patch build (supersedes)
+        CHECK(changesFor(slack, "vim", "8.2.3868-x86_64-1").size() == 1);
+        // not installed: every entry, up to max
+        CHECK(changesFor(slack, "vim", "").size() == 2);
+        CHECK(changesFor(slack, "vim", "", 1).size() == 1);
+
+        // SBo: "Updated for version X", never a security mark
+        auto plus = changesFor(sbo, "plus42", "1.5.5a-x86_64-1_SBo");
+        CHECK(plus.size() == 2);
+        CHECK(plus.size() == 2 && plus[0].text == "academic/plus42: Updated for version 1.5.6" && !plus[0].security);
+        CHECK(plus.size() == 2 && plus[1].date == "Sat Dec 19 01:20:55 UTC 2026");
+        CHECK(changesFor(sbo, "plus42", "1.5.6-x86_64-1_SBo").empty());
+        CHECK(changesFor(sbo, "plus42", "2.0-x86_64-1_SBo").empty());   // built newer than the repository
+        CHECK(changesFor(sbo, "free42", "3.5.5c-x86_64-1_SBo").size() == 1);
     }
 
     if (failures) std::printf("%d failure(s)\n", failures);

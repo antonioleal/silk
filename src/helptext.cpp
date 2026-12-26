@@ -38,7 +38,16 @@ appear twice when two tools offer it; upgrade it with one of them and the other 
 disappears.</li>
 <li>Tick the ones you want and press <b>Upgrade selected</b>. Silk asks first; see
 <i>Installing, upgrading, removing</i>.</li>
+<li>A small yellow triangle with an exclamation mark between the check box and the name:
+the package's ChangeLog marks a change
+since the installed version as a security fix (<tt>(* Security fix *)</tt>). The count
+above the list says how many there are. Right-click the row to read the changes in the
+<b>Changelog</b> tab (see <i>Package information</i>).</li>
 </ul>
+<p>The ChangeLogs are those the tools download when they refresh: slackpkg's (and
+slackpkg+'s repositories), slapt-get's and sbopkg's. slapt-src keeps none, so its
+updates have no changelog. SlackBuilds.org's ChangeLog marks no security fixes, so
+sbopkg's updates are never marked.</p>
 <p>The <b>Series / Category</b> column shows the Slackware series (a, ap, kde, ...) of
 Slackware's own packages, and the SlackBuilds.org category (audio, games, system, ...)
 of SlackBuilds: the rows of sbopkg and slapt-src, and installed packages built by an SBo
@@ -171,6 +180,10 @@ tabs:</p>
 <li><b>Install script</b>: the package's doinst.sh, when it has one.</li>
 <li><b>History</b>: earlier versions, when each was installed, and when it was
 upgraded or removed.</li>
+<li><b>Changelog</b>: the ChangeLog entries newer than the installed version, newest
+first, with security fixes marked; links can be clicked. It shows for an update, and for
+any package with newer entries in its ChangeLog (Slackware's, slackpkg+'s or
+SlackBuilds.org's, by its build tag).</li>
 <li><b>Needed by</b>: the packages that depend on this one. Two sources: what
 SlackBuilds and third-party packages declare (directly or through others), and, marked
 <i>shared library</i>, the installed packages whose programs or libraries use this
@@ -252,7 +265,8 @@ changing the contents.</li>
 desktop's tray (KDE Plasma, XFCE): the logo while there are no updates, the logo with a
 red tuxedo when the Updates list has updates.</p>
 <ul>
-<li>Its menu says how many updates there are (or that a check is running or failed),
+<li>Its menu says how many updates there are and how many are security fixes (or that
+a check is running or failed),
 and has <b>Open Silk</b>, <b>Check for updates</b> (in the background: the window
 does not open) and <b>Quit</b>.</li>
 <li>Closing the main window only hides it; Silk goes on in the tray. <b>Quit</b> in
@@ -385,6 +399,8 @@ sudo when you are not root), so their own questions can be answered as usual.</p
 <tr><td><tt>info</tt></td><td>details of installed packages (no root needed)</td></tr>
 <tr><td><tt>libs</tt></td><td>programs and libraries that need a missing shared library, and
 what would fix it (no root needed; <tt>-p</tt> also plugins)</td></tr>
+<tr><td><tt>changelog</tt></td><td>the ChangeLog entries newer than the installed version,
+marking security fixes (no root needed; from the tools' last refresh)</td></tr>
 </table>
 <p>Options: <tt>-y</tt> do not ask; <tt>-1</tt> ... <tt>-4</tt> which tools to run and in
 which order (e.g. <tt>silk u -31</tt>); <tt>-f</tt> or <tt>--files</tt> with info, also

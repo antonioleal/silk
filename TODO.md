@@ -2,12 +2,12 @@
 
 ## Features
 
-- [ ] **Changelog and security fixes for pending updates.** Show why a package
+- [x] **Changelog and security fixes for pending updates.** Show why a package
   has an update, not only that it has one. Slackware's `ChangeLog.txt` marks
   security fixes with `(* Security fix *)`.
-  - Show the changelog entry when an update is selected.
-  - Add a "security" mark in the Updates list.
-  - Optionally turn the tray icon red only for security fixes.
+  - Done: a yellow triangle with an exclamation mark before the name in the
+    Updates list, a Changelog tab in the package information, and
+    `silk changelog <package>`. The tray icon stays red for any update.
 - [ ] **Warn when another package tool is running.** If `slackpkg`, `sbopkg` or
   `installpkg` is already running (slackpkg leaves a lock file in `/var/lock`),
   warn or refuse before starting a job. Two tools working at once can leave the
@@ -17,6 +17,9 @@
   they run.
 - [ ] **Mirror status.** Show when the mirror was last refreshed, and warn if it
   is stale or unreachable, instead of only reporting a failed check.
+- [ ] **Taller activity bar.** The blue block that moves back and forth while a
+  job runs (the gauge left of the status text, above the activity log) is too
+  thin; make it a little taller.
 
 ## Code health
 

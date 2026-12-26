@@ -1,6 +1,6 @@
 // Silk - the terminal mode (see cli.h): understanding the command line,
 // running each tool in the terminal (through sudo when not root), the
-// "info" command and the help text.
+// "info" and "changelog" commands and the help text.
 #include "cli.h"
 #include "libcheck.h"
 #include "common.h"
@@ -11,6 +11,7 @@
 #include "caches.h"
 #include "revdeps.h"
 #include "activitylog.h"
+#include "changelog.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -407,6 +408,66 @@ bool printInfo(const std::string& name, bool withFiles, const InstalledMap& inst
 
 // ------------------------------------------------------------ help
 
+// silk changelog: for each program, the ChangeLog entries newer than the
+// installed version (all of them, up to 20, when it is not installed), with
+// security fixes marked. The ChangeLog is the one its build tag points to
+// (SBo's for _SBo builds, else Slackware's and slackpkg+'s); a package not
+// installed is looked for in the enabled tools' ChangeLogs. Returns 1 when a
+// program is in none of them.
+int runChangelog(const std::vector<std::string>& programs, const Settings& s) {
+    InstalledMap inst = readInstalled();
+    ChangeLogCache cache;
+    bool all = true;
+    for (size_t p = 0; p < programs.size(); ++p) {
+        const std::string& name = programs[p];
+        if (p) std::cout << "\n" << std::string(60, '-') << "\n\n";
+        auto it = inst.find(name);
+        std::string installed;
+        std::vector<PackageChange> changes;
+        bool known = false;
+        auto look = [&](const std::vector<std::string>& files) {
+            for (const auto& f : files)
+                for (const auto& e : cache.get(f))
+                    for (const auto& i : e.items)
+                        if (i.name == name) known = true;
+            changes = pendingChanges(files, name, "", installed, cache);
+        };
+        if (it != inst.end()) {
+            installed = versionOf(it->second);
+            PkgId id;
+            look(changelogFiles(ToolId::Pkgtools, splitPackage(it->second, id) ? id.build : ""));
+        } else {
+            for (ToolId t : enabledTools(s)) {
+                look(changelogFiles(t));
+                if (known) break;
+            }
+        }
+        size_t sec = 0;
+        for (const auto& c : changes) sec += c.security;
+        std::cout << ansiFor("#1565C0") << name << reset()
+                  << (installed.empty() ? " (not installed)" : " (installed " + installed + ")");
+        if (!known) {
+            std::cout << ": not found in the ChangeLogs\n";
+            all = false;
+            continue;
+        }
+        if (changes.empty()) {
+            std::cout << ": no ChangeLog entries newer than the installed version\n";
+            continue;
+        }
+        std::cout << ": " << changes.size() << (installed.empty() ? " entr" : " newer entr")
+                  << (changes.size() == 1 ? "y" : "ies");
+        if (sec) std::cout << ", " << ansiFor("#C62828") << sec << " security fix" << (sec == 1 ? "" : "es") << reset();
+        std::cout << "\n";
+        for (const auto& c : changes) {
+            std::cout << "\n" << c.date;
+            if (c.security) std::cout << "  " << ansiFor("#C62828") << "(security)" << reset();
+            std::cout << "\n" << c.text << "\n";
+        }
+    }
+    return all ? 0 : 1;
+}
+
 void printHelp(const Settings& s) {
     std::cout << "Silk " SILK_VERSION " - a front end to the Slackware package managers\n"
                  "slackpkg, sbopkg, slapt-get and slapt-src.\n\n"
@@ -429,7 +490,10 @@ void printHelp(const Settings& s) {
                  "                              description, earlier versions (no root needed)\n"
                  "    libs                      list installed programs and libraries that need a\n"
                  "                              shared library nothing provides, and what would fix\n"
-                 "                              it (no root needed)\n\n"
+                 "                              it (no root needed)\n"
+                 "    changelog programs        show the ChangeLog entries newer than the installed\n"
+                 "                              version, marking security fixes (no root needed;\n"
+                 "                              read from the tools' last refresh)\n\n"
                  "where programs is a list of space separated package names.\n\n"
                  "options:\n"
                  "    -y                        do not prompt (install, upgrade, clean, remove),\n"
@@ -476,6 +540,7 @@ CliArgs parseCli(const std::vector<std::string>& args) {
     else if (c == "l" || c == "list") a.cmd = Cmd::List;
     else if (c == "info") a.cmd = Cmd::Info;
     else if (c == "libs") a.cmd = Cmd::Libs;
+    else if (c == "changelog") a.cmd = Cmd::Changelog;
     else {
         a.error = "unknown command '" + c + "'";
         return a;
@@ -514,7 +579,7 @@ CliArgs parseCli(const std::vector<std::string>& args) {
         }
     }
     bool needPrograms = a.cmd == Cmd::Search || a.cmd == Cmd::Build || a.cmd == Cmd::Install ||
-                        a.cmd == Cmd::Remove || a.cmd == Cmd::Info;
+                        a.cmd == Cmd::Remove || a.cmd == Cmd::Info || a.cmd == Cmd::Changelog;
     if (needPrograms && a.programs.empty()) a.error = "this command needs one or more package names";
     return a;
 }
@@ -639,6 +704,7 @@ int runCli(int argc, char** argv) {
         return all ? 0 : 1;
     }
     if (a.cmd == Cmd::Libs) return runLibs(a.plugins);   // reads files only: no root, no tools
+    if (a.cmd == Cmd::Changelog) return runChangelog(a.programs, s);   // reads files only: no root, no tools
     if (geteuid() != 0 && access("/usr/bin/sudo", X_OK) != 0) {
         std::cerr << "silk: run as root, or install sudo\n";
         return 1;

@@ -36,6 +36,10 @@ SlackBuild parseInfoFile(const std::string& name, const std::vector<std::string>
 SlackBuildRepo readSlaptSrcRepo();
 SlackBuildRepo readSbopkgRepo();
 
+// sbopkg's copy of the repository: REPO_ROOT/REPO_NAME/REPO_BRANCH from
+// /etc/sbopkg/sbopkg.conf (default /var/lib/sbopkg/SBo/15.0).
+std::string sbopkgRepoDir();
+
 // What the repository's index says about one SlackBuild.
 struct SlackBuildEntry {
     std::string category;      // "games", "system", ...

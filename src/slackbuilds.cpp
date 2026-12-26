@@ -107,14 +107,11 @@ SlackBuildRepo readSlaptSrcRepo() {
     return parseSlaptSrcData(readLines(builddir + "/slackbuilds_data"));
 }
 
-namespace {
-// sbopkg's copy of the repository: REPO_ROOT/REPO_NAME/REPO_BRANCH.
 std::string sbopkgRepoDir() {
     auto conf = readLines("/etc/sbopkg/sbopkg.conf");
     return shellValue(conf, "REPO_ROOT", "/var/lib/sbopkg") + "/" + shellValue(conf, "REPO_NAME", "SBo") + "/" +
            shellValue(conf, "REPO_BRANCH", "15.0");
 }
-} // namespace
 
 std::map<std::string, SlackBuildEntry> parseSlackBuildsTxt(const std::vector<std::string>& lines) {
     std::map<std::string, SlackBuildEntry> out;

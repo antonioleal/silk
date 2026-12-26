@@ -18,6 +18,7 @@
 #include "helperclient.h"
 #include "parsers.h"
 #include "libcheck.h"
+#include "changelog.h"
 
 #include <wx/wx.h>
 #ifdef __WXGTK__
@@ -43,6 +44,8 @@ extern "C" guint32 gdk_x11_get_server_time(GdkWindow* window);
 #include <wx/display.h>
 #include <wx/weakref.h>
 #include <wx/taskbar.h>
+#include <wx/graphics.h>
+#include <wx/imaglist.h>
 
 #include <gio/gio.h>
 
@@ -53,6 +56,7 @@ extern "C" guint32 gdk_x11_get_server_time(GdkWindow* window);
 #include <deque>
 #include <map>
 #include <memory>
+#include <optional>
 #include <mutex>
 #include <thread>
 #include <set>
@@ -257,6 +261,33 @@ void LinkRows(wxListCtrl* list, std::function<void(long item)> activate) {
     OnMenuKey(list, go);
 }
 
+// The mark of a security fix in a package list: a small amber triangle with an
+// exclamation mark, size pixels square, on a transparent background.
+wxBitmap SecurityMark(int size) {
+    wxImage img(size, size);
+    img.InitAlpha();
+    std::fill_n(img.GetAlpha(), size * size, 0);
+    std::unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::Create(img));
+    if (gc) {
+        double s = size, pen = std::max(1.0, std::round(s / 16));
+        wxGraphicsPath tri = gc->CreatePath();
+        tri.MoveToPoint(s / 2, pen);
+        tri.AddLineToPoint(s - pen, s - pen);
+        tri.AddLineToPoint(pen, s - pen);
+        tri.CloseSubpath();
+        gc->SetPen(wxPen(wxColour(0x80, 0x5b, 0x00), pen));
+        gc->SetBrush(wxBrush(wxColour(0xf5, 0xc2, 0x11)));
+        gc->DrawPath(tri);
+        wxFont font(wxFontInfo(wxSize(0, static_cast<int>(s * 0.85))).Family(wxFONTFAMILY_SWISS).Bold());
+        gc->SetFont(font, *wxBLACK);
+        double w, h, descent, leading;
+        gc->GetTextExtent("!", &w, &h, &descent, &leading);
+        gc->DrawText("!", (s - w) / 2, s - 1.5 * pen - (h - descent));   // its baseline just above the bottom edge
+        gc.reset();   // the image is complete once the context is gone
+    }
+    return wxBitmap(img);
+}
+
 // A report-mode list with check boxes, sorting and filtering.
 class PkgList : public wxListCtrl {
 public:
@@ -265,6 +296,16 @@ public:
                      wxLC_REPORT | wxLC_HRULES | wxLC_VRULES),
           m_cols(std::move(cols)), m_colourFor(std::move(colourFor)) {
         EnableCheckBoxes(true);
+        // Images of the first column: 0 a blank (keeps the names aligned), 1
+        // the security mark, between the check box and the name.
+        int mark = FromDIP(16);
+        auto* images = new wxImageList(mark, mark, true, 2);
+        wxImage blank(mark, mark);
+        blank.InitAlpha();
+        std::fill_n(blank.GetAlpha(), mark * mark, 0);
+        images->Add(wxBitmap(blank));
+        images->Add(SecurityMark(mark));
+        AssignImageList(images, wxIMAGE_LIST_SMALL);
         for (const auto& c : m_cols) AppendColumn(c.title, wxLIST_FORMAT_LEFT, FromDIP(c.width));
         Bind(wxEVT_LIST_COL_CLICK, &PkgList::OnColClick, this);
         Bind(wxEVT_LIST_ITEM_CHECKED, [this](wxListEvent& e) { SetChecked(e.GetIndex(), true); });
@@ -368,6 +409,16 @@ public:
     }
     size_t RowCount() const { return m_rows.size(); }
     size_t VisibleCount() const { return m_visible.size(); }
+    // Rows marked as security fixes: all of them, or only the visible ones.
+    size_t SecurityCount(bool visibleOnly) const {
+        size_t n = 0;
+        if (visibleOnly) {
+            for (size_t i : m_visible) n += m_rows[i].security;
+        } else {
+            for (const auto& r : m_rows) n += r.security;
+        }
+        return n;
+    }
     size_t CheckedCount() const { return CheckedRows().size(); }
 
     // After a change of dark mode: takes the colours of the new theme. GTK
@@ -411,9 +462,11 @@ public:
         m_rebuilding = true;
         Freeze();
         DeleteAllItems();
+        // Room for the security mark only in a list that shows one.
+        bool marks = std::any_of(m_visible.begin(), m_visible.end(), [this](size_t i) { return m_rows[i].security; });
         for (size_t n = 0; n < m_visible.size(); ++n) {
             const PkgRow& r = m_rows[m_visible[n]];
-            long item = InsertItem(static_cast<long>(n), FieldText(r, m_cols[0].field));
+            long item = InsertItem(static_cast<long>(n), FieldText(r, m_cols[0].field), marks ? (r.security ? 1 : 0) : -1);
             for (size_t c = 1; c < m_cols.size(); ++c) SetItem(item, static_cast<int>(c), FieldText(r, m_cols[c].field));
             SetItemData(item, static_cast<long>(m_visible[n]));
             if (r.checked) CheckItem(item, true);
@@ -1358,6 +1411,7 @@ private:
     void RestyleLog();
 
     silk::InstalledMap m_installedMap;   // what is installed now
+    silk::ChangeLogCache m_changeLogs;   // read again at each update check (the refresh downloads them)
     silk::SeriesMap m_series;   // Slackware series of the official packages
     // Short descriptions of the Slackware packages (from the package list of
     // the Slackware tab), for slackpkg's search, which gives none.
@@ -2472,9 +2526,12 @@ private:
 // needs.
 class PkgInfoDialog : public wxDialog {
 public:
-    // open is called with a package clicked in Needed by or Needs.
+    // open is called with a package clicked in Needed by or Needs. changes:
+    // the ChangeLog entries newer than the installed version, for the
+    // Changelog tab (no tab when not set).
     PkgInfoDialog(wxWindow* parent, silk::PkgInfo info, const wxString& origin, const wxString& series,
-                  PkgInfoSourcePtr source, std::function<void(const std::string&, PkgInfoDialog*)> open)
+                  PkgInfoSourcePtr source, std::function<void(const std::string&, PkgInfoDialog*)> open,
+                  std::optional<std::vector<silk::PackageChange>> changes = std::nullopt)
         : wxDialog(parent, wxID_ANY, "Package information - " + U(info.name), wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_info(std::move(info)), m_source(std::move(source)) {
@@ -2575,6 +2632,25 @@ public:
                                                             : "upgraded " + U(it->replaced.substr(0, 16)));
             }
             book->AddPage(hist, wxString::Format("History (%zu)", i.history.size()));
+        }
+
+        // What the pending update changes, from the tool's ChangeLog
+        if (changes) {
+            wxString text;
+            for (const auto& c : *changes) {
+                if (!text.empty()) text += "\n\n";
+                text += U(c.date) + (c.security ? "  (security)" : "") + "\n" + U(c.text);
+            }
+            if (changes->empty()) text = "No changelog available for this update.";
+            auto* log = new wxTextCtrl(book, wxID_ANY, "", wxDefaultPosition, wxDefaultSize,
+                                       wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2 | wxTE_AUTO_URL | wxTE_DONTWRAP);
+            log->SetFont(MonoFont());   // the ChangeLog's indentation
+            log->ChangeValue(text);
+            log->SetInsertionPoint(0);
+            log->Bind(wxEVT_TEXT_URL, [log](wxTextUrlEvent& e) {
+                if (e.GetMouseEvent().LeftUp()) wxLaunchDefaultBrowser(log->GetRange(e.GetURLStart(), e.GetURLEnd()));
+            });
+            book->AddPage(log, wxString::Format("Changelog (%zu)", changes->size()));
         }
 
         // Packages that need this one, and what it needs; a click on one opens
@@ -2683,11 +2759,27 @@ void SilkFrame::OpenPackageInfo(const std::string& name, const PkgRow* row, PkgI
     wxString origin = U(OriginOf(name, info.build));   // before info is moved
     wxString series = U(GroupOf(shown));
     wxBusyCursor busy;
+    // The ChangeLog entries newer than the installed version: from the
+    // ChangeLog of the row's tool, or else the one its build tag points to.
+    // The tab shows when there are some, and always for an update (slapt-src
+    // keeps no ChangeLog: it then says there is none).
+    std::optional<std::vector<silk::PackageChange>> changes;
+    {
+        const bool hasRow = row && row->name == name;
+        const ToolId tool = hasRow ? row->tool : ToolId::Pkgtools;
+        std::vector<silk::PackageChange> found = silk::pendingChanges(
+            tool == ToolId::Pkgtools ? silk::changelogFiles(ToolId::Pkgtools, info.build) : m_changeLogs.files(tool),
+            name, hasRow ? row->available : "", shown.installed, m_changeLogs);
+        const bool update = hasRow && tool != ToolId::Pkgtools && !row->available.empty() &&
+                            silk::supersedes(row->available, shown.installed);
+        if (!found.empty() || update) changes = std::move(found);
+    }
     auto* dlg = new PkgInfoDialog(
         owner, std::move(info), origin, series, source,
         [this, source](const std::string& next, PkgInfoDialog* clickedIn) {
             OpenPackageInfo(next, nullptr, source, clickedIn);
-        });
+        },
+        std::move(changes));
     if (from) {   // the size and tab of the window it was opened from
         dlg->SetSize(from->GetRect());
         dlg->SetTab(from->Tab());
@@ -3331,7 +3423,11 @@ void SilkFrame::UpdateTray() {
     else if (m_checkFailed) tip = "The last update check failed (see the log)";
     else if (!m_checked) tip = "Updates not checked yet";
     else if (n == 0) tip = "No updates";
-    else tip = wxString::Format("%zu update%s available", n, n == 1 ? "" : "s");
+    else {
+        tip = wxString::Format("%zu update%s available", n, n == 1 ? "" : "s");
+        size_t sec = m_updates->SecurityCount(false);
+        if (sec) tip += wxString::Format(", %zu security fix%s", sec, sec == 1 ? "" : "es");
+    }
     m_tray->Set(n > 0, tip, m_busy);
 }
 
@@ -3936,6 +4032,7 @@ wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
         // slackpkg (an empty Installed column shows that)
         r.description.clear();
         FillDescription(r);
+        r.security = silk::hasSecurityFix(r, m_installedMap, m_changeLogs);
     };
     m_updates->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
     auto* apply = new wxButton(p, wxID_ANY, "Upgrade selected");
@@ -4209,7 +4306,13 @@ void SilkFrame::UpdateCounts() {
         label->SetLabel(text);
         label->GetParent()->Layout();
     };
-    if (m_updatesInfo) set(m_updatesInfo, fmt(m_updates));
+    if (m_updatesInfo) {
+        size_t sec = m_updates->SecurityCount(true);
+        wxString text = fmt(m_updates);
+        if (sec)   // "12 packages (3 security fixes), 0 selected"
+            text.Replace(" packages,", wxString::Format(" packages (%zu security fix%s),", sec, sec == 1 ? "" : "es"));
+        set(m_updatesInfo, text);
+    }
     if (m_searchInfo && m_search) set(m_searchInfo, fmt(m_search));
     if (m_installedInfo && m_installed) set(m_installedInfo, fmt(m_installed));
     if (m_distroInfo && m_distro) set(m_distroInfo, fmt(m_distro));
@@ -4254,6 +4357,7 @@ bool SilkFrame::StartUpdateCheck(bool background) {
         return false;
     }
     m_installedMap = silk::readInstalled();
+    m_changeLogs = silk::ChangeLogCache();
     m_updates->SetRows({});
     m_checkRunning = true;   // before the first job: it decides which helper starts
     m_checkBackground = background;

@@ -1,0 +1,39 @@
+Fri Dec 25 23:50:39 UTC 2026 | lz4 | lz4-1.12.0-x86_64-1_slack15.0 | 3 text lines | security
+Fri Dec 25 23:50:39 UTC 2026 | nethack | nethack-5.0.1-x86_64-1_slack15.0 | 9 text lines | security
+Fri Dec 25 23:50:39 UTC 2026 | stunnel | stunnel-5.83-x86_64-1_slack15.0 | 5 text lines | security
+Tue Dec 22 03:00:51 UTC 2026 | seamonkey | seamonkey-2.53.25-x86_64-1_slack15.0 | 4 text lines | security
+Mon Dec 21 08:46:15 UTC 2026 | kernel-generic | kernel-generic-6.12.123-x86_64-1 | 12 text lines | security
+Mon Dec 21 08:46:15 UTC 2026 | kernel-headers | kernel-headers-6.12.123-x86-1 | 12 text lines | security
+Mon Dec 21 08:46:15 UTC 2026 | kernel-huge | kernel-huge-6.12.123-x86_64-1 | 12 text lines | security
+Mon Dec 21 08:46:15 UTC 2026 | kernel-modules | kernel-modules-6.12.123-x86_64-1 | 12 text lines | security
+Mon Dec 21 08:46:15 UTC 2026 | kernel-source | kernel-source-6.12.123-noarch-1 | 12 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-generic | kernel-generic-6.12.121-x86_64-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-headers | kernel-headers-6.12.121-x86-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-huge | kernel-huge-6.12.121-x86_64-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-modules | kernel-modules-6.12.121-x86_64-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-source | kernel-source-6.12.121-noarch-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-firmware | kernel-firmware-20261204_f567178-noarch-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-generic | kernel-generic-5.15.227-x86_64-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-headers | kernel-headers-5.15.227-x86-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-huge | kernel-huge-5.15.227-x86_64-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-modules | kernel-modules-5.15.227-x86_64-1 | 13 text lines | security
+Mon Dec  7 01:54:00 UTC 2026 | kernel-source | kernel-source-5.15.227-noarch-1 | 13 text lines | security
+Wed Jun 17 21:45:03 UTC 2026 | bind | bind-9.18.50-x86_64-1_slack15.0 | 9 text lines | security
+Wed Jun 17 21:45:03 UTC 2026 | libidn-1.44 | libidn-1.44-x86_64-1-slack15.0 | 7 text lines | security
+Wed Jun 17 21:45:03 UTC 2026 | mozilla-firefox | mozilla-firefox-140.12.0esr-x86_64-1_slack15.0 | 34 text lines | security
+Wed Jun 17 21:45:03 UTC 2026 | mozilla-thunderbird | mozilla-thunderbird-140.12.0esr-x86_64-1_slack15.0 | 34 text lines | security
+Wed Jun 17 21:45:03 UTC 2026 | net-tools | net-tools-20181103_0eebece-x86_64-5_slack15.0 | 2 text lines
+Wed Jun 17 21:45:03 UTC 2026 | openssl | openssl-1.1.1zh-x86_64-1_slack15.0 | 22 text lines | security
+Wed Jun 17 21:45:03 UTC 2026 | openssl-solibs | openssl-solibs-1.1.1zh-x86_64-1_slack15.0 | 22 text lines | security
+Sat Dec 27 22:12:37 UTC 2025 | sendmail | sendmail-8.18.2-x86_64-1_slack15.0 | 3 text lines
+Sat Dec 27 22:12:37 UTC 2025 | sendmail-cf | sendmail-cf-8.18.2-noarch-1_slack15.0 | 3 text lines
+Sat Dec 27 22:12:37 UTC 2025 | vim | vim-9.1.2028-x86_64-1_slack15.0 | 3 text lines | security
+Sat Dec 27 22:12:37 UTC 2025 | vim-gvim | vim-gvim-9.1.2028-x86_64-1_slack15.0 | 3 text lines | security
+Sun Dec 14 05:11:38 UTC 2025 | rust | rust-1.92.0-x86_64-1_slack15.0 | 0 text lines
+Sun Dec 14 05:11:38 UTC 2025 | rust-bindgen | rust-bindgen-0.72.1-x86_64-1_slack15.0 | 0 text lines
+Tue Dec 21 19:04:03 UTC 2021 | vim | vim-8.2.3868-x86_64-1 | 0 text lines
+Tue Dec 21 19:04:03 UTC 2021 | breeze-icons | breeze-icons-5.89.0-noarch-2 | 4 text lines
+Tue Dec 21 19:04:03 UTC 2021 | gtk+3 | gtk+3-3.24.31-x86_64-1 | 0 text lines
+Tue Dec 21 19:04:03 UTC 2021 | zstd | zstd-1.5.1-x86_64-1 | 0 text lines
+Tue Dec 21 19:04:03 UTC 2021 | net-snmp | net-snmp-5.9.1-x86_64-4 | 2 text lines
+Tue Dec 21 19:04:03 UTC 2021 | vim-gvim | vim-gvim-8.2.3868-x86_64-1 | 0 text lines

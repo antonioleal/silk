@@ -12,6 +12,7 @@ receives it, named `<tool>-<version>`. The tests (`silk-tests`) run every
 | `newpkgs.txt`, `newpkgs-*.txt` | the new packages check (slackpkg install-new) |
 | `updates.txt`, `updates-*.txt` | sbopkg -c                         |
 | `simulate-<name>.txt`   | simulated install of `<name>` (slapt-get, slapt-src) |
+| `changelog.txt`, `changelog-*.txt` | an excerpt of a ChangeLog.txt the tool downloads (Slackware's, slackpkg+'s, SlackBuilds.org's) |
 
 The 0.11.11 / 0.3.9 / 0.38.3 / 15.0.10 samples come from the Slackware 15.0
 system Silk was developed on (sbopkg's progress bar lines are left out).

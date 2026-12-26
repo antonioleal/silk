@@ -22,7 +22,9 @@ You do not need to be root to run Silk.
 ## Graphical interface
 
 * **Updates** - checks every enabled tool and lists the available upgrades;
-  tick the ones you want and press *Upgrade selected*.
+  tick the ones you want and press *Upgrade selected*. An update whose
+  ChangeLog marks a security fix has a small yellow triangle with an exclamation
+  mark between its check box and its name.
 * **Search & Install** - searches all enabled tools; tick and *Install selected*.
 * **Installed** - lists the installed packages (with a filter); tick and
   *Remove selected*.
@@ -63,6 +65,12 @@ installed packages use a package's shared libraries (this covers Slackware's own
 packages, which declare no dependencies), and in its *Needs* tab which packages
 provide the libraries a package uses, next to the dependencies it declares.
 Silk warns before removing a package whose libraries are in use.
+
+The package information of an update has a *Changelog* tab: the ChangeLog
+entries newer than the installed version, with security fixes marked. Silk reads
+the ChangeLogs the tools download when they refresh: slackpkg's (and slackpkg+'s
+repositories), slapt-get's and sbopkg's. slapt-src keeps no ChangeLog, so its
+updates show none; SlackBuilds.org's ChangeLog marks no security fixes.
 
 The tools that are used, their order and their colours, the log font size and
 dark mode are set in *File > Preferences*.
@@ -114,6 +122,7 @@ Usage: `silk command [options] [programs]`
 | `l`, `list`    | list packages                                                |
 | `info`         | show details of installed packages (`-f` also lists files)   |
 | `libs`         | list programs needing a missing library (`-p` also plugins)  |
+| `changelog`    | show the ChangeLog entries newer than the installed version, marking security fixes |
 
 | option   | meaning                                                          |
 |----------|------------------------------------------------------------------|

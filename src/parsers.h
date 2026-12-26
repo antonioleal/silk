@@ -27,6 +27,7 @@ struct PkgRow {
     std::string series;       // Slackware series (a, ap, kde, n, ...), for Slackware's own packages
     std::string op;           // helper action applied to this row: upgrade/install/remove
     bool checked = false;     // ticked in the list
+    bool security = false;    // an update whose ChangeLog marks a security fix (changelog.h)
 };
 
 // The installed packages: name -> full package id (name-version-arch-build).
