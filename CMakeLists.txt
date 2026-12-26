@@ -55,7 +55,7 @@ file(WRITE ${CMAKE_BINARY_DIR}/generated/tray_png.h
      "static const TrayPng kTrayPngs[] = {\n${TRAY_TABLE}};\n")
 
 # The single executable: GUI, terminal mode, and root helper (--helper).
-add_executable(silk src/main.cpp src/gui/frame.cpp src/gui/guiutil.cpp src/gui/pkglist.cpp src/gui/pkginfo.cpp src/gui/prefs.cpp src/gui/newconfigs.cpp src/gui/toolconfig.cpp src/gui/smalldialogs.cpp src/gui/tray.cpp src/gui/installtools.cpp src/gui/frame_apply.cpp src/helperclient.cpp)
+add_executable(silk src/main.cpp src/gui/frame.cpp src/gui/guiutil.cpp src/gui/pkglist.cpp src/gui/pkginfo.cpp src/gui/prefs.cpp src/gui/newconfigs.cpp src/gui/toolconfig.cpp src/gui/smalldialogs.cpp src/gui/tray.cpp src/gui/installtools.cpp src/gui/frame_apply.cpp src/gui/frame_pages.cpp src/helperclient.cpp)
 target_link_libraries(silk PRIVATE silkcore ${wxWidgets_LIBRARIES} ${GTK3_LIBRARIES} Threads::Threads)
 target_include_directories(silk PRIVATE ${CMAKE_BINARY_DIR}/generated ${GTK3_INCLUDE_DIRS})
 target_compile_definitions(silk PRIVATE SILK_VERSION_STRING="${PROJECT_VERSION}")
