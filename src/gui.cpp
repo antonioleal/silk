@@ -19,6 +19,7 @@
 #include "parsers.h"
 #include "libcheck.h"
 #include "changelog.h"
+#include "runningtools.h"
 
 #include <wx/wx.h>
 #ifdef __WXGTK__
@@ -1230,6 +1231,7 @@ private:
     bool m_checkFailed = false;        // the last check failed
     bool m_helperCheckOnly = false;    // the running helper is the check-only one
     bool m_checkerNoted = false;       // "the checker cannot run" was logged
+    bool m_otherToolsNoted = false;    // "another package tool is at work" was logged (background checks)
     // Shows, updates or removes the tray icon: red when the Updates list has
     // rows, with a tooltip saying how many or what is going on.
     void UpdateTray();
@@ -1250,6 +1252,10 @@ private:
     // shows no message boxes, and uses the check-only helper (no password)
     // unless the full helper already runs. Returns false when it did not start.
     bool StartUpdateCheck(bool background);
+    // Before a batch: whether another package tool is at work outside Silk
+    // (or slackpkg left a lock). Asks Cancel / Run anyway; a background
+    // check is skipped with a log line instead. Returns whether to go on.
+    bool OtherToolsAllowed(bool background);
     // Called every minute: starts an automatic check when it is due.
     void AutoCheckTick();
     // True when a background check can get root without a password: the
@@ -3660,6 +3666,7 @@ void SilkFrame::InstallTools(bool slackpkg, bool sbopkg, bool slaptGet, bool sla
     if (wxMessageBox("Silk will:\n\n" + steps + "\nContinue?", "Install package managers",
                      wxYES_NO | wxICON_QUESTION, this) != wxYES)
         return;
+    if (!OtherToolsAllowed(false)) return;
     silk::activity::write("ACTION", "Install package managers:" + std::string(slackpkg ? " slackpkg" : "") +
                                         (sbopkg ? " sbopkg" : "") + (slaptGet ? " slapt-get" : "") +
                                         (slaptSrc ? " slapt-src" : ""));
@@ -4351,6 +4358,42 @@ void SilkFrame::SetBusy(bool busy) {
 
 void SilkFrame::OnCheckUpdates() { StartUpdateCheck(false); }
 
+bool SilkFrame::OtherToolsAllowed(bool background) {
+    silk::OtherTools other = silk::findOtherTools(getpid());
+    if (other.empty()) {
+        m_otherToolsNoted = false;
+        return true;
+    }
+    std::string what;
+    for (const auto& t : other.running) what += (what.empty() ? "" : ", ") + t.command;
+    for (const auto& l : other.staleLocks) what += (what.empty() ? "" : ", ") + l;
+    if (background) {
+        if (!m_otherToolsNoted) {
+            m_otherToolsNoted = true;
+            Log("The update check waits: another package tool is at work (" + U(what) +
+                    "). Silk tries again in an hour.\n",
+                LogWarning);
+        }
+        return false;
+    }
+    wxString text = "Another package tool is at work:\n\n";
+    for (const auto& t : other.running) text += "    " + U(silk::describe(t)) + "\n";
+    for (const auto& l : other.staleLocks)
+        text += "    " + U(l) + ": a lock slackpkg left behind\n";
+    text += "\nRunning two package tools at once can leave the package database inconsistent. "
+            "Wait for it to finish.";
+    if (!other.staleLocks.empty())
+        text += "\n\nslackpkg will not run while its lock file exists. If no slackpkg is running, "
+                "remove the file as root (rm " + U(other.staleLocks.front()) +
+                (other.staleLocks.size() > 1 ? " ..." : "") + ").";
+    wxMessageDialog dlg(this, text, "Another package tool is running", wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+    dlg.SetYesNoLabels("Run anyway", "Cancel");
+    bool go = dlg.ShowModal() == wxID_YES;
+    silk::activity::write(go ? "WARN" : "RESULT", "another package tool at work (" + what + "); " +
+                                                      (go ? "run anyway" : "cancelled"));
+    return go;
+}
+
 bool SilkFrame::StartUpdateCheck(bool background) {
     if (background) {
         if (m_busy) return false;
@@ -4374,6 +4417,7 @@ bool SilkFrame::StartUpdateCheck(bool background) {
             wxMessageBox("No package manager is enabled. See File > Preferences.", "Silk", wxICON_INFORMATION, this);
         return false;
     }
+    if (!m_busy && !OtherToolsAllowed(background)) return false;
     m_installedMap = silk::readInstalled();
     m_changeLogs = silk::ChangeLogCache();
     m_updates->SetRows({});
@@ -4462,6 +4506,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
         wxMessageBox("No packages are selected.", "Silk", wxICON_INFORMATION, this);
         return;
     }
+    if (!OtherToolsAllowed(false)) return;
     if (!m_busy) m_batchStart = time(nullptr);
 
     // Packages being installed or upgraded, per tool that resolves dependencies

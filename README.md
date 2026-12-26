@@ -34,6 +34,14 @@ asks once (through polkit) for the administrator password and starts a small
 root helper that only accepts a fixed set of actions. After each operation Silk
 checks the installed packages and reports anything that did not complete.
 
+Before it starts (an update check, installing, upgrading or removing), Silk
+looks for a package tool already at work outside Silk: slackpkg, sbopkg,
+slapt-get, slapt-src, installpkg, upgradepkg, removepkg or pkgtool, and a lock
+file slackpkg left behind. Two tools changing packages at once can leave the
+package database inconsistent, so Silk lists them and asks: *Cancel* (the
+default) or *Run anyway*. A background check waits and tries again an hour
+later.
+
 *File > Install package managers* installs slackpkg (Slackware's package for
 15.0 or -current) and sbopkg (its release package from GitHub), each checked
 against a checksum built into Silk, and slapt-get and slapt-src (built from
@@ -127,6 +135,7 @@ Usage: `silk command [options] [programs]`
 | option   | meaning                                                          |
 |----------|------------------------------------------------------------------|
 | `-y`     | do not prompt (install, upgrade, clean, remove), assume yes      |
+| `--force` | run even while another package tool is at work (otherwise Silk stops) |
 | `-[1-4]` | select which tools run and in which order, e.g. `silk u -31`     |
 | `--help` | show the help, including the current numbering of the tools     |
 

@@ -14,6 +14,7 @@ struct CliArgs {
     enum class Cmd { None, Help, Version, Update, Search, Build, Install, Clean, Remove, List, Info, Libs, Changelog };
     Cmd cmd = Cmd::None;
     bool yes = false;                    // -y
+    bool force = false;                  // --force: run even while another package tool is at work
     bool files = false;                  // -f, --files (info: also list the files)
     bool plugins = false;                // -p, --plugins (libs: also plugins and modules)
     std::string sequence;                // -[1-4]..., tool numbers in execution order

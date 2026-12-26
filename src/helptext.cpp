@@ -160,6 +160,15 @@ untick one to skip it. Tick installed ones to <b>rebuild</b> them as well.
 Right-click a package (or press the Menu key) for its information, as in the
 confirmation.</li>
 </ul>
+<h2>Another package tool at work</h2>
+<p>Before an update check, an installation, an upgrade or a removal, Silk looks for
+a package tool already running outside Silk (slackpkg, sbopkg, slapt-get, slapt-src,
+installpkg, upgradepkg, removepkg, pkgtool) and for a lock file slackpkg left behind
+in <tt>/var/lock</tt>. Two tools changing packages at once can leave the package
+database inconsistent, so Silk lists them and asks: <b>Cancel</b> (the default) or
+<b>Run anyway</b>. Searches and read-only commands of the tools do not count. A
+background check waits and tries again an hour later. slackpkg does not run while its
+lock file exists; if no slackpkg is running, remove the file as root.</p>
 <p>While a package manager runs, the log at the bottom shows its output and
 <b>Cancel</b> stops it (Silk warns that interrupting an installation can leave a
 package half installed).</p>
@@ -402,7 +411,8 @@ what would fix it (no root needed; <tt>-p</tt> also plugins)</td></tr>
 <tr><td><tt>changelog</tt></td><td>the ChangeLog entries newer than the installed version,
 marking security fixes (no root needed; from the tools' last refresh)</td></tr>
 </table>
-<p>Options: <tt>-y</tt> do not ask; <tt>-1</tt> ... <tt>-4</tt> which tools to run and in
+<p>Options: <tt>-y</tt> do not ask; <tt>--force</tt> run even while another package
+tool is at work (otherwise Silk lists it and stops); <tt>-1</tt> ... <tt>-4</tt> which tools to run and in
 which order (e.g. <tt>silk u -31</tt>); <tt>-f</tt> or <tt>--files</tt> with info, also
 list the files; <tt>-p</tt> or <tt>--plugins</tt> with libs, also plugins and modules;
 <tt>-h</tt> or <tt>--help</tt> shows all of this and the current numbering of the tools;

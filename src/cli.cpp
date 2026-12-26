@@ -2,6 +2,7 @@
 // running each tool in the terminal (through sudo when not root), the
 // "info" and "changelog" commands and the help text.
 #include "cli.h"
+#include "runningtools.h"
 #include "libcheck.h"
 #include "common.h"
 #include "config.h"
@@ -498,6 +499,8 @@ void printHelp(const Settings& s) {
                  "options:\n"
                  "    -y                        do not prompt (install, upgrade, clean, remove),\n"
                  "                              assume yes\n"
+                 "    --force                   run even while another package tool (slackpkg,\n"
+                 "                              sbopkg, installpkg, ...) is at work\n"
                  "    -f, --files               with info: also list the package's files\n"
                  "    -p, --plugins             with libs: also plugins and modules\n"
                  "    -[1-4]                    select which tools run, and in which order;\n"
@@ -566,6 +569,8 @@ CliArgs parseCli(const std::vector<std::string>& args) {
             a.plugins = true;
         } else if (x == "-y") {
             a.yes = true;
+        } else if (x == "--force") {
+            a.force = true;
         } else if (x.size() > 1 && x[0] == '-' && x.find_first_not_of("1234", 1) == std::string::npos) {
             a.sequence = x.substr(1);
         } else if (x[0] == '-') {
@@ -668,6 +673,31 @@ bool confirmRemoval(const CliArgs& a) {
     return false;
 }
 
+// Before a command that runs the tools as root: stops when another package
+// tool is at work (or slackpkg left a lock), unless force. Returns whether to
+// go on.
+static bool otherToolsAllowed(bool force) {
+    OtherTools other = findOtherTools(getpid());
+    if (other.empty()) return true;
+    std::cout << ansiFor("#C62828") << "Another package tool is at work:" << reset() << "\n";
+    for (const auto& t : other.running) std::cout << "    " << describe(t) << "\n";
+    for (const auto& l : other.staleLocks)
+        std::cout << "    " << l << ": a slackpkg lock left behind; slackpkg will not run until it is\n"
+                  << "        removed (as root: rm " << l << ")\n";
+    std::string what;
+    for (const auto& t : other.running) what += (what.empty() ? "" : ", ") + t.command;
+    for (const auto& l : other.staleLocks) what += (what.empty() ? "" : ", ") + l;
+    if (force) {
+        std::cout << "Going on anyway (--force).\n\n";
+        activity::write("WARN", "another package tool at work (" + what + "); going on (--force)");
+        return true;
+    }
+    std::cerr << "silk: running two package tools at once can leave the package database\n"
+                 "inconsistent; wait for it to finish, or use --force to run anyway.\n";
+    activity::write("RESULT", "not run: another package tool at work (" + what + ")");
+    return false;
+}
+
 int runCli(int argc, char** argv) {
     g_colour = isatty(STDOUT_FILENO) && getenv("NO_COLOR") == nullptr &&
                std::string(getenv("TERM") ? getenv("TERM") : "dumb") != "dumb";
@@ -741,6 +771,9 @@ int runCli(int argc, char** argv) {
                                             " installed, tested with " + v.testedText());
             }
     }
+
+    // Two package tools at once can leave the package database inconsistent.
+    if (a.cmd != Cmd::Search && a.cmd != Cmd::List && !otherToolsAllowed(a.force)) return 1;
 
     if (a.cmd == Cmd::Remove && !confirmRemoval(a)) return 1;
 

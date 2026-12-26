@@ -8,15 +8,31 @@
   - Done: a yellow triangle with an exclamation mark before the name in the
     Updates list, a Changelog tab in the package information, and
     `silk changelog <package>`. The tray icon stays red for any update.
-- [ ] **Warn when another package tool is running.** If `slackpkg`, `sbopkg` or
+- [x] **Warn when another package tool is running.** If `slackpkg`, `sbopkg` or
   `installpkg` is already running (slackpkg leaves a lock file in `/var/lock`),
   warn or refuse before starting a job. Two tools working at once can leave the
   package database inconsistent.
+  - Done: before a batch Silk lists the tools running outside it and stale
+    slackpkg locks, and asks Cancel / Run anyway; background checks wait an
+    hour; the terminal commands stop unless `--force`.
 - [ ] **Dry-run summary for every tool.** slapt-get jobs get a simulation step;
   slackpkg and sbopkg jobs should also show a "this will do X" summary before
   they run.
 - [ ] **Mirror status.** Show when the mirror was last refreshed, and warn if it
   is stale or unreachable, instead of only reporting a failed check.
+- [ ] **Only one Silk at a time.** When Silk is started while another Silk
+  is already running, show a warning and quit. Today nothing prevents two
+  (for example the tray one started at login and a second from the menu).
+- [ ] **Parallel builds (MAKEFLAGS) in Preferences.** A File > Preferences
+  setting for the number of parallel build jobs (`MAKEFLAGS=-jN`) used when
+  sbopkg or slapt-src build packages, overriding both the system environment
+  and the tool's `.conf` file.
+  - Notes: the root helper starts commands with a clean environment and only
+    accepts proxy variables from the GUI (`allowedEnv` in `src/helper.cpp`), so
+    MAKEFLAGS must be added there, with its value checked (`-j` and a number
+    only). `/etc/sbopkg/sbopkg.conf` exports its own `MAKEFLAGS` (here `-j17`)
+    after the environment is read, so overriding the `.conf` value needs more
+    than an environment variable.
 - [x] **Taller activity bar.** The blue block that moves back and forth while a
   job runs (the gauge left of the status text, above the activity log) is too
   thin; make it a little taller.

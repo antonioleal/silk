@@ -19,6 +19,7 @@
 #include "merge.h"
 #include "libcheck.h"
 #include "changelog.h"
+#include "runningtools.h"
 #include <zlib.h>
 #include <fstream>
 #include <fcntl.h>
@@ -416,7 +417,9 @@ int main(int argc, char** argv) {
         CHECK(!parseCli({"i"}).error.empty());               // needs programs
         CHECK(!parseCli({"r", "foo;rm"}).error.empty());     // unsafe name
         CHECK(!parseCli({"u", "-5"}).error.empty());         // no tool 5
-        CHECK(!parseCli({"u", "--force"}).error.empty());    // unknown option
+        CHECK(!parseCli({"u", "--bogus"}).error.empty());    // unknown option
+        a = parseCli({"u", "--force"});
+        CHECK(a.cmd == C::Update && a.force && a.error.empty());
         CHECK(parseCli({"l"}).error.empty() && parseCli({"c"}).error.empty());
         a = parseCli({"info", "eisl", "-f"});
         CHECK(a.cmd == C::Info && a.files && a.programs[0] == "eisl" && a.error.empty());
@@ -838,6 +841,71 @@ int main(int argc, char** argv) {
             std::string cmd = "rm -rf " + dir;
             CHECK(std::system(cmd.c_str()) == 0);
         }
+    }
+
+    {   // other package tools at work: which command lines count
+        auto tool = [](std::vector<std::string> argv) { return packageToolOf(argv); };
+        std::string cmd;
+        CHECK(packageToolOf({"/bin/bash", "/usr/sbin/slackpkg", "-batch=on", "upgrade-all"}, &cmd) == "slackpkg");
+        CHECK(cmd == "slackpkg -batch=on upgrade-all");
+        CHECK(tool({"/bin/bash", "/usr/sbin/slackpkg", "update"}) == "slackpkg");
+        CHECK(tool({"/bin/bash", "/usr/sbin/slackpkg", "info", "vim"}) == "slackpkg");   // takes the lock too
+        CHECK(tool({"/bin/bash", "/usr/sbin/slackpkg", "search", "vim"}).empty());       // no lock
+        CHECK(tool({"/bin/bash", "/usr/sbin/slackpkg", "file-search", "libz"}).empty());
+        CHECK(tool({"bash", "-e", "/usr/sbin/sbopkg", "-i", "plus42"}) == "sbopkg");
+        CHECK(tool({"/bin/bash", "/usr/sbin/sbopkg", "-g", "vim"}) == "sbopkg");   // every sbopkg takes its lock
+        CHECK(tool({"/bin/sh", "/sbin/installpkg", "foo-1-x86_64-1.txz"}) == "installpkg");
+        CHECK(tool({"/bin/sh", "/sbin/upgradepkg", "--install-new", "foo.txz"}) == "upgradepkg");
+        CHECK(tool({"/bin/sh", "/sbin/removepkg", "foo"}) == "removepkg");
+        CHECK(tool({"/usr/sbin/slapt-get", "--upgrade"}) == "slapt-get");
+        CHECK(tool({"/usr/sbin/slapt-get", "-i", "foo"}) == "slapt-get");
+        CHECK(tool({"slapt-get", "--search", "vim"}).empty());
+        CHECK(tool({"slapt-get", "--available"}).empty());
+        CHECK(tool({"/usr/bin/slapt-src", "-b", "foo"}) == "slapt-src");
+        CHECK(tool({"/usr/bin/slapt-src", "--list"}).empty());
+        CHECK(tool({"vim", "/etc/slackpkg/slackpkg.conf"}).empty());
+        CHECK(tool({"less", "/usr/sbin/slackpkg"}).empty());
+        CHECK(tool({"/bin/bash"}).empty());
+        CHECK(tool({}).empty());
+
+        // a fake /proc: Silk (100) with its helper (101) running slackpkg (102);
+        // someone else's sbopkg (200) running installpkg (201); a search (300)
+        char tmpl[] = "/tmp/silk-proc-XXXXXX";
+        std::string dir = mkdtemp(tmpl);
+        std::string proc = dir + "/proc", lock = dir + "/lock";
+        mkdir(proc.c_str(), 0755);
+        mkdir(lock.c_str(), 0755);
+        auto put = [](const std::string& f, const std::string& t) { std::ofstream o(f, std::ios::binary); o << t; };
+        put(proc + "/stat", "cpu 1 2 3\nbtime 1700000000\nprocesses 5\n");
+        auto addProc = [&](int pid, int ppid, std::vector<std::string> argv) {
+            std::string d = proc + "/" + std::to_string(pid);
+            mkdir(d.c_str(), 0755);
+            // the name may hold spaces and parentheses
+            put(d + "/stat", std::to_string(pid) + " (a (b) c) S " + std::to_string(ppid) +
+                                 " 1 1 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 " + std::to_string(sysconf(_SC_CLK_TCK) * 60) + " 0 0\n");
+            std::string raw;
+            for (const auto& a : argv) raw += a + std::string(1, '\0');
+            put(d + "/cmdline", raw);
+        };
+        addProc(1, 0, {"/sbin/init"});
+        addProc(100, 1, {"/usr/bin/silk"});
+        addProc(101, 100, {"/usr/bin/silk", "--helper"});
+        addProc(102, 101, {"/bin/bash", "/usr/sbin/slackpkg", "update"});
+        addProc(200, 1, {"/bin/bash", "/usr/sbin/sbopkg", "-i", "foo"});
+        addProc(201, 200, {"/bin/sh", "/sbin/installpkg", "foo-1-x86_64-1_SBo.tgz"});
+        addProc(300, 1, {"/bin/bash", "/usr/sbin/slackpkg", "search", "vim"});
+        put(lock + "/slackpkg.102", "");   // Silk's own slackpkg: not stale
+        put(lock + "/slackpkg.300", "");   // a running slackpkg: not stale
+        put(lock + "/slackpkg.999", "");   // gone: stale
+        OtherTools o = findOtherTools(100, proc, lock);
+        CHECK(o.running.size() == 1);   // sbopkg, once (its installpkg is part of it)
+        CHECK(!o.running.empty() && o.running[0].pid == 200 && o.running[0].command == "sbopkg -i foo");
+        CHECK(!o.running.empty() && o.running[0].started == 1700000000 + 60);
+        CHECK(o.staleLocks.size() == 1 && o.staleLocks[0] == lock + "/slackpkg.999");
+        CHECK(!o.running.empty() && describe(o.running[0]).find("sbopkg -i foo (pid 200, running since ") == 0);
+        CHECK(findOtherTools(200, proc, lock).running.size() == 1);   // seen from sbopkg: Silk's slackpkg
+        std::string cmdRm = "rm -rf " + dir;
+        CHECK(std::system(cmdRm.c_str()) == 0);
     }
 
     {   // activity log rotation: base -> .1 -> .2 ..., the oldest dropped
