@@ -3838,6 +3838,23 @@ SilkFrame::SilkFrame()
     auto* ls = new wxBoxSizer(wxVERTICAL);
     auto* row = new wxBoxSizer(wxHORIZONTAL);
     m_gauge = new wxGauge(logPanel, wxID_ANY, 100, wxDefaultPosition, FromDIP(wxSize(140, -1)));
+#ifdef __WXGTK__
+    {
+        // The theme draws the bar thin (Breeze 6 px, Adwaita less): make the
+        // block that moves while a job runs easier to see. Above the dark
+        // theme that dark mode adds (USER + 1, see ApplyDarkMode), which
+        // brings the theme's own height back.
+        GtkCssProvider* css = gtk_css_provider_new();
+        gtk_css_provider_load_from_data(
+            css, "progressbar.horizontal trough, progressbar.horizontal progress { min-height: 12px; }", -1, nullptr);
+        GtkWidget* bar = GTK_WIDGET(m_gauge->GetHandle());
+        gtk_style_context_add_provider(gtk_widget_get_style_context(bar), GTK_STYLE_PROVIDER(css),
+                                       GTK_STYLE_PROVIDER_PRIORITY_USER + 2);   // also reaches its trough and progress
+        g_object_unref(css);
+        m_gauge->InvalidateBestSize();   // its height was measured with the theme's size
+        m_gauge->SetInitialSize(FromDIP(wxSize(140, -1)));
+    }
+#endif
     m_jobText = new wxStaticText(logPanel, wxID_ANY, "Ready");
     m_cancel = new wxButton(logPanel, wxID_ANY, "Cancel");
     m_cancel->Disable();

@@ -17,9 +17,10 @@
   they run.
 - [ ] **Mirror status.** Show when the mirror was last refreshed, and warn if it
   is stale or unreachable, instead of only reporting a failed check.
-- [ ] **Taller activity bar.** The blue block that moves back and forth while a
+- [x] **Taller activity bar.** The blue block that moves back and forth while a
   job runs (the gauge left of the status text, above the activity log) is too
   thin; make it a little taller.
+  - Done: the bar is 12 px tall (Breeze draws it 6 px).
 
 ## Code health
 
