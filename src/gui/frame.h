@@ -163,7 +163,9 @@ public:
     void OpenPackageInfo(const std::string& name, const PkgRow* row, PkgInfoSourcePtr source,
                          PkgInfoDialog* from, const wxString& tab = wxString(), const wxRect& where = wxRect(),
                          wxWindow* owner = nullptr);
-    std::vector<wxWeakRef<PkgInfoDialog>> m_infoWindows;   // the ones open (null once closed)
+    std::vector<wxWeakRef<wxDialog>> m_infoWindows;   // the ones open (PkgInfoDialog; null once closed)
+    // Opens the package information windows again (after dark mode changed).
+    void ReopenInfoWindows();
     // File > Missing libraries: opens the window (not modal), or raises it.
     void ShowMissingLibs();
     wxWeakRef<wxDialog> m_libsWindow;   // null when not open
