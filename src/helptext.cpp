@@ -259,7 +259,8 @@ sbopkg reads <tt>/etc/sbopkg/sbopkg.conf</tt> after the environment.</li>
 <p>Edit the package managers' configuration files in /etc: slackpkg.conf, mirrors
 and its blacklist, and, when slackpkg+ is installed, slackpkgplus.conf (its extra
 repositories and their priorities); sbopkg.conf and its blacklist; slapt-getrc;
-slapt-srcrc. They are listed in the order of the tools in Preferences.</p>
+slapt-srcrc. Only the files of the tools enabled in Preferences are listed, in the
+order of the tools there.</p>
 <ul>
 <li>Choose a file on the left (each in its tool's colour, as set in Preferences) and edit it
 on the right.</li>

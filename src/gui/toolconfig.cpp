@@ -27,7 +27,11 @@ public:
         : wxDialog(frame, wxID_ANY, "Tool configuration", wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_frame(frame), m_files(silk::toolConfigFiles()) {
-        // in the order of the tools in Preferences; each tool's files as listed
+        // only the tools enabled in Preferences, in their order there; each
+        // tool's files as listed
+        m_files.erase(std::remove_if(m_files.begin(), m_files.end(),
+                                     [frame](const auto& f) { return !frame->ToolEnabled(f.tool); }),
+                      m_files.end());
         std::stable_sort(m_files.begin(), m_files.end(), [frame](const auto& a, const auto& b) {
             return frame->ToolRank(a.tool) < frame->ToolRank(b.tool);
         });
@@ -111,7 +115,7 @@ public:
         });
 
         if (m_files.empty()) {
-            m_title->SetLabel("No configuration files of the installed package managers were found.");
+            m_title->SetLabel("No configuration files of the enabled package managers were found.");
             m_editor->Disable();
             UpdateButtons();
         } else {
