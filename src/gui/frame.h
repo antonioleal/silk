@@ -141,6 +141,8 @@ public:
     void OfferMissingTools();
     // Help > Using Silk (F1): shows the help window, created on first use.
     void ShowHelp();
+    // Help > About Silk: the version, the package managers found, the licence.
+    void ShowAbout();
     // True when the tool is enabled in the Preferences (installed or not).
     bool ToolEnabled(ToolId id) const;
     // The tool's place in the order of Preferences (0 = first; after all
