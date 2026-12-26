@@ -1,74 +1,26 @@
-// Silk - the graphical interface: the main window with its four tabs and
-// the log, and every dialog (confirmation, dependency tree, package
-// information, configuration files and merge, tool configuration, clean
-// caches, preferences, help, about). It runs as the user; everything that
-// needs root goes through the helper (HelperClient, helper.cpp).
-#include "common.h"
-#include "config.h"
-#include "newconfig.h"
-#include "pkginfo.h"
-#include "slackbuilds.h"
-#include "caches.h"
-#include "revdeps.h"
-#include "configfiles.h"
-#include "activitylog.h"
-#include "merge.h"
-#include "helptext.h"
-#include "helper.h"
-#include "helperclient.h"
-#include "parsers.h"
-#include "libcheck.h"
-#include "changelog.h"
-#include "runningtools.h"
-#include "guiutil.h"
-#include "pkglist.h"
+// Silk - the graphical interface: the main window (SilkFrame), built here
+// with its menus, log and status bar, and its settings. Its tabs are in
+// frame_pages.cpp, the job queue in frame_jobs.cpp, installing and removing
+// in frame_apply.cpp, and each dialog in its own file in src/gui/. It runs
+// as the user; everything that needs root goes through the helper
+// (HelperClient, helper.cpp).
 #include "frame.h"
 
-#include <wx/wx.h>
+#include "activitylog.h"
+#include "config.h"
+
+#include <wx/splitter.h>
 #ifdef __WXGTK__
 #include <gtk/gtk.h>
 #endif
-#include <wx/clrpicker.h>
-#include <wx/filename.h>
-#include <wx/listctrl.h>
-#include <wx/notebook.h>
-#include <wx/rearrangectrl.h>
-#include <wx/splitter.h>
-#include <wx/spinctrl.h>
-#include <wx/srchctrl.h>
-#include <wx/tokenzr.h>
-#include <wx/hyperlink.h>
-#include <wx/html/htmlwin.h>
-#include <wx/mstream.h>
-#include <wx/display.h>
-#include <wx/weakref.h>
-#include <wx/taskbar.h>
-#include <wx/graphics.h>
-#include <wx/imaglist.h>
-
-#include <gio/gio.h>
 
 #include <algorithm>
-#include <climits>
-#include <csignal>
-#include <ctime>
-#include <deque>
-#include <map>
-#include <memory>
-#include <optional>
-#include <mutex>
-#include <thread>
-#include <set>
-#include <sstream>
 #include <fstream>
-#include <sys/stat.h>
-#include <unistd.h>
-
-using silk::PkgRow;
-using silk::ToolId;
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace silk::gui {
-
 
 bool SilkFrame::ToolEnabled(ToolId id) const {
     for (const auto& t : m_tools)
@@ -81,7 +33,6 @@ size_t SilkFrame::ToolRank(ToolId id) const {
         if (m_tools[i].id == id) return i;
     return m_tools.size();
 }
-
 
 #ifdef __WXGTK__
 // GTK "event" signal of the log's text view: for a wheel turn with Ctrl
@@ -354,7 +305,6 @@ void SilkFrame::UpdateStatusBar() {
     SetStatusText(s);
 }
 
-
 void SilkFrame::SetBusy(bool busy) {
     m_busy = busy;
     UpdateTray();   // its "Check for updates" follows
@@ -366,8 +316,7 @@ void SilkFrame::SetBusy(bool busy) {
     }
 }
 
-// ------------------------------------------------------------ actions
-
+// ------------------------------------------------------------ cancelling, session and closing
 
 void SilkFrame::OnCancel() {
     if (!m_busy) return;
@@ -456,7 +405,6 @@ void SilkFrame::SetLogFontSize(int points) {
     m_log->Refresh();   // text not shown yet gets its style when it is (FlushLog)
 }
 
-
 void SilkFrame::OnClose(wxCloseEvent& e) {
     if (m_tray && !m_quitting && e.CanVeto()) {   // with the tray icon, the window only hides
         Hide();
@@ -481,7 +429,6 @@ void SilkFrame::OnClose(wxCloseEvent& e) {
     DropTray();
     Destroy();
 }
-
 
 // ------------------------------------------------------------ log
 
@@ -593,6 +540,5 @@ void SilkFrame::OnTimer(wxTimerEvent&) {
         AutoCheckTick();
     }
 }
-
 
 } // namespace silk::gui

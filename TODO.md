@@ -46,8 +46,13 @@
 
 ## Code health
 
-- [ ] **Split `src/gui.cpp`** (about half the program). Move the merge dialog,
+- [x] **Split `src/gui.cpp`** (about half the program). Move the merge dialog,
   package-info dialog, tray, job queue and preferences into their own files.
+  - Done: the graphical interface is in `src/gui/`: the main window in
+    `frame.h`/`frame.cpp`, its tabs, job queue and installing/removing in
+    `frame_pages.cpp`, `frame_jobs.cpp` and `frame_apply.cpp`, each dialog in
+    its own file, the shared helpers in `guiutil.h`/`.cpp` and the package
+    lists in `pkglist.h`/`.cpp`.
 - [ ] **Tests for the root helper's checks.** Today only the parsers are tested.
   Cover the allowed actions (`buildPlan`), `isCheckAction`, the `.new` path
   validation and `allowedEnv`.
