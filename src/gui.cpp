@@ -5654,11 +5654,13 @@ public:
         if (!silk::lockSingleInstance(lockPath, &other)) {
             std::string who = other ? " (pid " + std::to_string(other) + ")" : "";
             silk::activity::write("RESULT", "another Silk is already running" + who + "; quit");
-            if (!silk::g_autostart)   // at login: quietly
+            if (!silk::g_autostart) {   // at login: quietly
+                ApplyDarkMode(silk::loadSettings().darkMode);   // no main window has done it yet
                 wxMessageBox("Silk is already running" + U(who) +
                                  ".\n\nOnly one Silk can run at a time. Look for its window, or for its "
                                  "icon in the system tray.",
                              "Silk", wxOK | wxICON_WARNING);
+            }
             return false;
         }
         auto* frame = new SilkFrame;
