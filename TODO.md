@@ -15,14 +15,15 @@
   - Done: before a batch Silk lists the tools running outside it and stale
     slackpkg locks, and asks Cancel / Run anyway; background checks wait an
     hour; the terminal commands stop unless `--force`.
-- [ ] **Dry-run summary for every tool.** slapt-get jobs get a simulation step;
-  slackpkg and sbopkg jobs should also show a "this will do X" summary before
-  they run.
 - [ ] **Mirror status.** Show when the mirror was last refreshed, and warn if it
   is stale or unreachable, instead of only reporting a failed check.
-- [ ] **Only one Silk at a time.** When Silk is started while another Silk
+- [x] **Only one Silk at a time.** When Silk is started while another Silk
   is already running, show a warning and quit. Today nothing prevents two
   (for example the tray one started at login and a second from the menu).
+  - Done: one Silk window per user (a lock file next to the activity log,
+    released by the kernel when Silk ends, even after a crash). A second one
+    warns and quits; at login it quits quietly. Terminal commands are not
+    affected.
 - [ ] **Parallel builds (MAKEFLAGS) in Preferences.** A File > Preferences
   setting for the number of parallel build jobs (`MAKEFLAGS=-jN`) used when
   sbopkg or slapt-src build packages, overriding both the system environment
@@ -32,7 +33,8 @@
     MAKEFLAGS must be added there, with its value checked (`-j` and a number
     only). `/etc/sbopkg/sbopkg.conf` exports its own `MAKEFLAGS` (here `-j17`)
     after the environment is read, so overriding the `.conf` value needs more
-    than an environment variable.
+    than an environment variable. We never override MAKEFLAGS that are
+    set in a .conf file.
 - [x] **Taller activity bar.** The blue block that moves back and forth while a
   job runs (the gauge left of the status text, above the activity log) is too
   thin; make it a little taller.

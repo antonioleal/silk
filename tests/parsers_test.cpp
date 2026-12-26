@@ -904,6 +904,12 @@ int main(int argc, char** argv) {
         CHECK(o.staleLocks.size() == 1 && o.staleLocks[0] == lock + "/slackpkg.999");
         CHECK(!o.running.empty() && describe(o.running[0]).find("sbopkg -i foo (pid 200, running since ") == 0);
         CHECK(findOtherTools(200, proc, lock).running.size() == 1);   // seen from sbopkg: Silk's slackpkg
+        // one Silk at a time: a second lock on the same file fails, with the holder's pid
+        std::string lockFile = dir + "/silk.lock";
+        pid_t holder = -1;
+        CHECK(lockSingleInstance(lockFile, &holder) && holder == 0);
+        CHECK(!lockSingleInstance(lockFile, &holder) && holder == getpid());
+        CHECK(lockSingleInstance(dir + "/no/such/dir/silk.lock"));   // cannot lock: Silk still starts
         std::string cmdRm = "rm -rf " + dir;
         CHECK(std::system(cmdRm.c_str()) == 0);
     }

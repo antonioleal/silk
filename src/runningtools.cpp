@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cstdlib>
 #include <dirent.h>
+#include <fcntl.h>
+#include <sys/file.h>
 #include <fstream>
 #include <map>
 #include <set>
@@ -214,6 +216,27 @@ std::string describe(const RunningTool& t) {
         s += std::string(", running since ") + buf;
     }
     return s + ")";
+}
+
+bool lockSingleInstance(const std::string& path, pid_t* other) {
+    if (other) *other = 0;
+    int fd = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    if (fd < 0) return true;   // no lock possible: do not keep Silk from starting
+    if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
+        if (other) {
+            char buf[32] = {};
+            ssize_t n = pread(fd, buf, sizeof buf - 1, 0);
+            if (n > 0) *other = static_cast<pid_t>(std::atol(buf));
+        }
+        ::close(fd);
+        return false;
+    }
+    // ours until the process ends (the kernel releases it then, even after a crash)
+    std::string pid = std::to_string(getpid()) + "\n";
+    if (ftruncate(fd, 0) == 0 && pwrite(fd, pid.data(), pid.size(), 0) < 0) {
+        // the pid is only shown to a second Silk; the lock holds without it
+    }
+    return true;
 }
 
 } // namespace silk

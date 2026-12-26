@@ -3,7 +3,8 @@
 // slapt-get, slapt-src, installpkg, upgradepkg, removepkg, pkgtool) and for
 // slackpkg lock files left behind: two tools changing packages at once can
 // leave the package database inconsistent. Reads /proc and /var/lock only,
-// so it works without root.
+// so it works without root. Also the lock that allows one Silk window per
+// user.
 #pragma once
 
 #include <ctime>
@@ -47,5 +48,12 @@ OtherTools findOtherTools(pid_t self, const std::string& procDir = "/proc",
 // One line for a running tool: "slackpkg upgrade-all (pid 1234, running
 // since 14:02)".
 std::string describe(const RunningTool& t);
+
+// Only one Silk window per user: takes an exclusive lock on the file at path
+// (created if needed) and keeps it until the process ends; children do not
+// inherit it. Returns false when another process holds it, with its pid in
+// *other (0 when unknown); also true when the file cannot be opened at all,
+// so that Silk still starts.
+bool lockSingleInstance(const std::string& path, pid_t* other = nullptr);
 
 } // namespace silk

@@ -5608,6 +5608,21 @@ public:
         SetAppName("silk");
         SetAppDisplayName("Silk");
         wxInitAllImageHandlers();
+        // One Silk window per user: a second one (from the menu while the
+        // tray one runs, say) would run its own jobs and helper alongside.
+        std::string logPath = silk::activity::path();
+        std::string lockPath = logPath.substr(0, logPath.rfind('/') + 1) + "silk.lock";
+        pid_t other = 0;
+        if (!silk::lockSingleInstance(lockPath, &other)) {
+            std::string who = other ? " (pid " + std::to_string(other) + ")" : "";
+            silk::activity::write("RESULT", "another Silk is already running" + who + "; quit");
+            if (!silk::g_autostart)   // at login: quietly
+                wxMessageBox("Silk is already running" + U(who) +
+                                 ".\n\nOnly one Silk can run at a time. Look for its window, or for its "
+                                 "icon in the system tray.",
+                             "Silk", wxOK | wxICON_WARNING);
+            return false;
+        }
         auto* frame = new SilkFrame;
         // at login with the tray icon, Silk starts in the tray
         if (!(silk::g_autostart && frame->TrayActive())) frame->Show();

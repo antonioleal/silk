@@ -294,6 +294,9 @@ still asks for the password.</li>
 (<tt>~/.config/autostart/silk.desktop</tt>). With the tray icon, Silk starts in the
 tray; without it, the main window opens.</li>
 <li>Where the desktop has no system tray, the option is greyed out.</li>
+<li>Only one Silk runs at a time: starting Silk again (from the menu, say) while it
+is in the tray shows a warning and quits; use the tray icon's <b>Open Silk</b>
+instead. Started at login while another Silk runs, it quits without a word.</li>
 </ul>
 )"},
         {"File > Install package managers", R"(
