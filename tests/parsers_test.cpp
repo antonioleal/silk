@@ -334,6 +334,8 @@ int main(int argc, char** argv) {
         CHECK(originOf("1") == "Slackware");
         CHECK(originOf("3_slack15.0") == "Slackware");
         CHECK(originOf("1alien") == "alien");
+        CHECK(originOf("x64").empty());   // "RealVNC-Connect-8.0.1-Linux-x64": no build number
+        CHECK(originOf("").empty());
         CHECK(stripAnsi("\033[1;36mhello\033[0m") == "hello");
         CHECK(stripAnsi("Fetching...  0%\b\b\b\b 50%\b\b\b\b100%") == "Fetching...100%");
         CHECK(isValidPackageName("gtk+3"));

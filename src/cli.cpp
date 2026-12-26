@@ -343,13 +343,13 @@ bool printInfo(const std::string& name, bool withFiles, const InstalledMap& inst
         return false;
     }
     std::string origin = originOf(info.build);
-    if (origin == "Slackware" && !series.empty() && !series.count(info.name)) origin = "other (no build tag)";
+    if (origin == "Slackware" && !series.empty() && !series.count(info.name)) origin.clear();   // unknown
     std::string ser;
     if (origin == "Slackware" && series.count(info.name)) ser = series.at(info.name);
 
     const char* bold = g_colour ? "\033[1m" : "";
     std::cout << bold << info.name << " " << info.version << reset() << "  (" << info.arch << ", build "
-              << info.build << ", " << origin << ")\n";
+              << info.build << (origin.empty() ? "" : ", " + origin) << ")\n";
     if (!info.summary.empty()) std::cout << info.summary << "\n";
     std::cout << "\n";
     auto field = [](const std::string& label, const std::string& value) {

@@ -1429,7 +1429,8 @@ private:
     // lists when the tool gave none (sbopkg, slackpkg, upgrade lists).
     void FillDescription(PkgRow& r) const;
     // The origin shown in the Installed tab: originOf(build), except that a
-    // plain numeric build of a package Slackware does not ship is "other".
+    // plain numeric build of a package Slackware does not ship is unknown
+    // (empty), as is a build without a number.
     std::string OriginOf(const std::string& name, const std::string& build) const;
     std::deque<Job> m_queue;               // jobs waiting to run
     std::unique_ptr<Job> m_current;        // the running job
@@ -2557,7 +2558,7 @@ public:
         add("Installed", i.installed ? wxDateTime(i.installed).Format("%Y-%m-%d %H:%M") : wxString());
         add("Architecture", U(i.arch));
         add("Size", U(i.uncompressedSize) + " (package " + U(i.compressedSize) + ")");
-        add("Build", U(i.build) + "  (" + origin + ")");
+        add("Build", origin.empty() ? U(i.build) : U(i.build) + "  (" + origin + ")");
         add("Series / Category", series);
         grid->AddGrowableCol(1);
         grid->AddGrowableCol(3);
@@ -4900,7 +4901,7 @@ std::string SilkFrame::GroupOf(const PkgRow& r) const {
 // Slackware's (brave-browser-...-1 is not).
 std::string SilkFrame::OriginOf(const std::string& name, const std::string& build) const {
     std::string o = silk::originOf(build);
-    if (o == "Slackware" && !m_series.empty() && !m_series.count(name)) o = "other (no build tag)";
+    if (o == "Slackware" && !m_series.empty() && !m_series.count(name)) o.clear();   // unknown: blank
     return o;
 }
 

@@ -32,6 +32,10 @@ std::string versionOf(const std::string& fullId) {
 }
 
 std::string originOf(const std::string& build) {
+    // A Slackware build starts with its number; anything else (a package
+    // named outside the convention, e.g. "RealVNC-Connect-8.0.1-Linux-x64")
+    // has no build tag to tell where it came from.
+    if (build.empty() || !isdigit(static_cast<unsigned char>(build[0]))) return "";
     size_t i = 0;
     while (i < build.size() && isdigit(static_cast<unsigned char>(build[i]))) ++i;
     std::string tag = build.substr(i);

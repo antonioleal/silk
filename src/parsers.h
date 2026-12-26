@@ -44,7 +44,8 @@ std::string versionOf(const std::string& fullId);
 
 // Where a package comes from, from its build tag: "Slackware" for "1" or
 // "1_slack15.0", "SlackBuilds.org" for "1_SBo", otherwise the tag itself
-// ("1alien" -> "alien").
+// ("1alien" -> "alien"); empty when the build does not start with a number
+// (a package named outside the convention).
 std::string originOf(const std::string& build);
 
 // Compares two version numbers part by part, numbers as numbers
