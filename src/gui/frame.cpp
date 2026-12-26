@@ -69,7 +69,7 @@ extern "C" guint32 gdk_x11_get_server_time(GdkWindow* window);
 using silk::PkgRow;
 using silk::ToolId;
 
-namespace {
+namespace silk::gui {
 
 wxString U(const std::string& s) { return wxString::FromUTF8(s.c_str()); }
 std::string S(const wxString& s) { return std::string(s.utf8_str()); }
@@ -5670,6 +5670,6 @@ public:
     }
 };
 
-} // namespace
+} // namespace silk::gui
 
-wxIMPLEMENT_APP_NO_MAIN(SilkApp);
+wxIMPLEMENT_APP_NO_MAIN(silk::gui::SilkApp);
