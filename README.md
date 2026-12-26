@@ -167,6 +167,11 @@ The settings are stored in `~/.config/silk.conf` and are shared by both modes:
 By default every installed tool is enabled. The enabled tools are numbered
 1-4 in their order; these are the numbers used by the `-[1-4]` option.
 
+*Parallel build jobs* (Preferences, `MakeJobs=` in `[Options]`) sets
+`MAKEFLAGS=-jN` for the SlackBuilds sbopkg and slapt-src build, in both modes
+(the terminal mode passes it to sudo as `MAKEFLAGS=-jN`). A MAKEFLAGS set in a
+tool's own configuration file, such as `/etc/sbopkg/sbopkg.conf`, always wins.
+
 ## Activity log
 
 Silk keeps a detailed log of what it does, to help find out what happened

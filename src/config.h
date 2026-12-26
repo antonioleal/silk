@@ -27,7 +27,14 @@ struct Settings {
     bool autoCheck = false;           // GUI (tray): check for updates automatically
     int autoCheckHours = 24;          // ... every this many hours (1-40)
     long long lastAutoCheck = 0;      // time of the last automatic check (seconds since 1970), 0 = never
+    int makeJobs = 0;                 // parallel build jobs (MAKEFLAGS=-jN) for builds; 0 = not set by Silk
 };
+
+// The limits of Settings::makeJobs (when set).
+constexpr int kMaxMakeJobs = 256;
+
+// "-jN" for Settings::makeJobs, empty when it is 0.
+std::string makeflagsFor(int jobs);
 
 // The limits of Settings::autoCheckHours.
 constexpr int kMinAutoCheckHours = 1, kMaxAutoCheckHours = 40;

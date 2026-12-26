@@ -64,11 +64,15 @@ void note(const std::string& msg) {
 struct Runner {
     std::string colour;
     bool root = geteuid() == 0;
+    std::string makeflags;   // "-jN" from the settings, or empty (MAKEFLAGS left alone)
 
     // Runs argv attached to the terminal (through sudo when not root).
     // With capture, stdout is also collected into *out. Returns the exit code.
     int run(std::vector<std::string> argv, Lines* out = nullptr) {
         if (g_interrupted) return 130;
+        // MAKEFLAGS from the settings, for the builds; a tool's own .conf
+        // (sbopkg.conf) still sets its own. sudo passes it as VAR=value.
+        if (!root && !makeflags.empty()) argv.insert(argv.begin(), "MAKEFLAGS=" + makeflags);
         if (!root) argv.insert(argv.begin(), "/usr/bin/sudo");
         std::string line;
         for (size_t i = 0; i < argv.size(); ++i) line += (i ? " " : "") + argv[i];
@@ -92,6 +96,7 @@ struct Runner {
         if (pid == 0) {
             sigaction(SIGINT, &oldInt, nullptr);
             sigaction(SIGQUIT, &oldQuit, nullptr);
+            if (root && !makeflags.empty()) setenv("MAKEFLAGS", makeflags.c_str(), 1);
             if (out) {
                 dup2(pipefd[1], STDOUT_FILENO);
                 close(pipefd[0]);
@@ -784,6 +789,7 @@ int runCli(int argc, char** argv) {
         // once (through every tool it ran again for nothing, and slapt-get asked).
         // -[1-4] still removes through the tools chosen.
         Runner r;
+        r.makeflags = makeflagsFor(s.makeJobs);
         result = r.run(cat({"/sbin/removepkg"}, a.programs));
         std::cout << std::endl;
         selected.clear();
@@ -795,6 +801,7 @@ int runCli(int argc, char** argv) {
             continue;
         }
         Runner r;
+        r.makeflags = makeflagsFor(s.makeJobs);
         for (const auto& ts : s.tools)
             if (ts.id == t) r.colour = ts.colour;
         int c = 0;

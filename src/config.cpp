@@ -137,8 +137,16 @@ Settings loadSettings() {
         s.lastAutoCheck = 0;
     }
     if (s.lastAutoCheck < 0) s.lastAutoCheck = 0;
+    try {
+        s.makeJobs = std::stoi(get(ini, "Options", "MakeJobs", "0"));
+    } catch (...) {
+        s.makeJobs = 0;
+    }
+    if (s.makeJobs < 0 || s.makeJobs > kMaxMakeJobs) s.makeJobs = 0;
     return s;
 }
+
+std::string makeflagsFor(int jobs) { return jobs > 0 ? "-j" + std::to_string(jobs) : ""; }
 
 bool saveSettings(const Settings& s) {
     std::string path = configPath();
@@ -157,7 +165,7 @@ bool saveSettings(const Settings& s) {
         f << "[Options]\nRefreshFirst=" << (s.refreshFirst ? 1 : 0) << "\nLogFontSize=" << s.logFontSize
           << "\nDarkMode=" << (s.darkMode ? 1 : 0) << "\nTray=" << (s.tray ? 1 : 0)
           << "\nAutoCheck=" << (s.autoCheck ? 1 : 0) << "\nAutoCheckHours=" << s.autoCheckHours
-          << "\nLastAutoCheck=" << s.lastAutoCheck << "\n";
+          << "\nLastAutoCheck=" << s.lastAutoCheck << "\nMakeJobs=" << s.makeJobs << "\n";
         if (!f) return false;
     }
     fs::rename(tmp, path, ec);

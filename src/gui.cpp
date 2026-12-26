@@ -891,7 +891,7 @@ public:
     };
 
     PrefsDialog(wxWindow* parent, const std::vector<ToolCfg>& tools, int fontSize, bool darkMode,
-                const TraySettings& tray)
+                const TraySettings& tray, int makeJobs)
         : wxDialog(parent, wxID_ANY, "Preferences", wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_tools(tools) {
@@ -991,6 +991,27 @@ public:
         follow();
         top->Add(traySizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
 
+        // MAKEFLAGS for the SlackBuilds sbopkg and slapt-src build
+        auto* build = new wxStaticBoxSizer(wxVERTICAL, this, "Building (sbopkg, slapt-src)");
+        wxWindow* bb = build->GetStaticBox();
+        auto* jobsRow = new wxBoxSizer(wxHORIZONTAL);
+        m_makeOn = new wxCheckBox(bb, wxID_ANY, "Parallel build jobs (MAKEFLAGS=-jN):");
+        m_makeOn->SetValue(makeJobs > 0);
+        const int cpus = std::max(1, static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN)));
+        m_makeJobs = new wxSpinCtrl(bb, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1,
+                                    silk::kMaxMakeJobs, makeJobs > 0 ? makeJobs : cpus);
+        jobsRow->Add(m_makeOn, 0, wxALIGN_CENTER_VERTICAL);
+        jobsRow->Add(m_makeJobs, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
+        jobsRow->Add(new wxStaticText(bb, wxID_ANY, wxString::Format("(this computer has %d processors)", cpus)), 0,
+                     wxALIGN_CENTER_VERTICAL | wxLEFT, 6);
+        build->Add(jobsRow, 0, wxLEFT | wxRIGHT | wxTOP, 8);
+        auto* noteText = new wxStaticText(bb, wxID_ANY, "Unticked, Silk leaves MAKEFLAGS alone.");
+        noteText->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
+        build->Add(noteText, 0, wxALL, 8);
+        m_makeOn->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { m_makeJobs->Enable(m_makeOn->GetValue()); });
+        m_makeJobs->Enable(m_makeOn->GetValue());
+        top->Add(build, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+
         top->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 10);
         SetSizerAndFit(top);
     }
@@ -1002,6 +1023,8 @@ public:
 
     int FontSize() const { return m_fontSize->GetValue(); }
     bool DarkMode() const { return m_dark->GetValue(); }
+    // Parallel build jobs: 0 when Silk is not to set MAKEFLAGS.
+    int MakeJobs() const { return m_makeOn->GetValue() ? m_makeJobs->GetValue() : 0; }
 
     // The tools as edited: order, enabled state and colour.
     std::vector<ToolCfg> Result() const {
@@ -1027,6 +1050,8 @@ private:
     wxSpinCtrl* m_hours = nullptr;
     wxStaticText* m_hoursLabel = nullptr;
     wxCheckBox* m_atLogin = nullptr;
+    wxCheckBox* m_makeOn = nullptr;
+    wxSpinCtrl* m_makeJobs = nullptr;
     // The background will be dark with the dialog's settings.
     bool WillBeDark() const { return m_dark->GetValue() || g_themeDark; }
 };
@@ -1219,6 +1244,7 @@ private:
     bool m_trayOn = false;             // Preferences: show the tray icon
     bool m_autoCheck = false;          // Preferences: check for updates automatically
     int m_autoHours = 24;              // ... every so many hours
+    int m_makeJobs = 0;                // MAKEFLAGS=-jN for builds; 0 = not set by Silk
     long long m_lastAutoCheck = 0;     // when updates were last checked (seconds since 1970)
     time_t m_startTime = 0;            // when Silk started
     time_t m_lastAutoAttempt = 0;      // when an automatic check last could not start
@@ -3957,6 +3983,7 @@ void SilkFrame::LoadConfig() {
     m_autoCheck = s.autoCheck;
     m_autoHours = s.autoCheckHours;
     m_lastAutoCheck = s.lastAutoCheck;
+    m_makeJobs = s.makeJobs;
     ApplyDarkMode(m_darkMode);   // before any window is made
     for (const auto& t : s.tools) {
         wxColour c(U(t.colour));
@@ -3975,6 +4002,7 @@ void SilkFrame::SaveConfig() {
     s.autoCheck = m_autoCheck;
     s.autoCheckHours = m_autoHours;
     s.lastAutoCheck = m_lastAutoCheck;
+    s.makeJobs = m_makeJobs;
     if (!silk::saveSettings(s)) Log("Could not save settings to " + U(silk::configPath()) + "\n", LogError);
 }
 
@@ -5077,8 +5105,15 @@ void SilkFrame::SetLogFontSize(int points) {
 
 void SilkFrame::OnPreferences() {
     PrefsDialog dlg(this, m_tools, g_monoSize, m_darkMode,
-                    {m_trayOn, m_autoCheck, m_autoHours, silk::autostartEnabled()});
+                    {m_trayOn, m_autoCheck, m_autoHours, silk::autostartEnabled()}, m_makeJobs);
     if (dlg.ShowModal() != wxID_OK) return;
+    if (dlg.MakeJobs() != m_makeJobs) {
+        m_makeJobs = dlg.MakeJobs();
+        silk::activity::write("ACTION", "Preferences: parallel build jobs " +
+                                            (m_makeJobs ? "MAKEFLAGS=" + silk::makeflagsFor(m_makeJobs) : std::string("not set")));
+        // a running helper gets it for its next commands (empty: unset)
+        if (m_helper && m_helperReady) m_helper->Send({"ENV", "MAKEFLAGS", silk::makeflagsFor(m_makeJobs)});
+    }
     m_tools = dlg.Result();
     {
         auto t = dlg.Tray();
@@ -5258,6 +5293,9 @@ void SilkFrame::OnHelperLine(const std::string& line) {
         for (const char* p : proxies) {
             wxString v;
             if (wxGetEnv(p, &v) && !v.empty()) m_helper->Send({"ENV", p, S(v)});
+        }
+        if (m_makeJobs > 0) {   // Preferences > Building (a tool's own .conf still wins)
+            m_helper->Send({"ENV", "MAKEFLAGS", silk::makeflagsFor(m_makeJobs)});
         }
         RunNext();
         break;

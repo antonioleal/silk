@@ -132,29 +132,21 @@ std::string joinArgs(const std::vector<std::string>& v) {
     return s;
 }
 
-// Proxy settings sent by the GUI (ENV requests), passed on to every command.
-std::map<std::string, std::string> g_proxyEnv;
-
-// True for the environment variables the GUI may set: the proxy ones only.
-bool allowedEnv(const std::string& name) {
-    static const char* names[] = {"http_proxy", "https_proxy", "ftp_proxy", "no_proxy",
-                                  "HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "NO_PROXY"};
-    for (const char* n : names)
-        if (name == n) return true;
-    return false;
-}
+// Environment sent by the GUI (ENV requests: proxies, MAKEFLAGS), passed on
+// to every command.
+std::map<std::string, std::string> g_guiEnv;
 
 // ---------------------------------------------------------------- execution
 
 // Starts a command as a new process group, with stdin from inFd, stdout and
 // stderr into outFd, and a clean environment (fixed PATH, LANG=C, the proxy
-// settings, nothing from the user). Returns its process id, or -1.
+// settings and MAKEFLAGS sent by the GUI, nothing else from the user). Returns its process id, or -1.
 pid_t spawn(const std::vector<std::string>& argv, int inFd, int outFd) {
     std::vector<std::string> env = {
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
         "HOME=/root", "USER=root", "LOGNAME=root", "SHELL=/bin/bash",
         "TERM=dumb", "LANG=C", "LC_ALL=C"};
-    for (const auto& kv : g_proxyEnv) env.push_back(kv.first + "=" + kv.second);
+    for (const auto& kv : g_guiEnv) env.push_back(kv.first + "=" + kv.second);
 
     // Use stdbuf so C programs flush output line by line into the pipe.
     std::vector<std::string> args;
@@ -636,8 +628,9 @@ int runHelper(bool checkOnly) {
             auto f = splitTabs(line);
             if (f.empty()) continue;
             if (f[0] == "QUIT") return 0;
-            if (f[0] == "ENV" && f.size() == 3 && allowedEnv(f[1])) {
-                g_proxyEnv[f[1]] = f[2];
+            if (f[0] == "ENV" && f.size() == 3 && allowedEnv(f[1], f[2])) {
+                if (f[2].empty()) g_guiEnv.erase(f[1]);
+                else g_guiEnv[f[1]] = f[2];
                 continue;
             }
             if (f[0] != "RUN" || f.size() < 3) continue;
@@ -714,6 +707,20 @@ int runHelper(bool checkOnly) {
         if (poll(&p, 1, -1) < 0 && errno != EINTR) return 1;
         in.fill();
     }
+}
+
+bool allowedEnv(const std::string& name, const std::string& value) {
+    static const char* proxies[] = {"http_proxy", "https_proxy", "ftp_proxy", "no_proxy",
+                                    "HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "NO_PROXY"};
+    for (const char* n : proxies)
+        if (name == n) return true;
+    if (name != "MAKEFLAGS") return false;
+    if (value.empty()) return true;   // unset
+    // "-jN" only, N from 1 to 256: nothing else reaches make as root
+    if (value.size() < 3 || value.size() > 5 || value.compare(0, 2, "-j") != 0 || value[2] == '0') return false;
+    for (size_t i = 2; i < value.size(); ++i)
+        if (!isdigit(static_cast<unsigned char>(value[i]))) return false;
+    return std::stoi(value.substr(2)) <= 256;
 }
 
 } // namespace silk

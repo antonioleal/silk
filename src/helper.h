@@ -77,6 +77,11 @@ bool isCheckAction(const std::string& tool, const std::string& action, const std
 // check action is refused. Returns the process exit code.
 int runHelper(bool checkOnly = false);
 
+// Whether the GUI may set the environment variable name to value for the
+// commands the helper runs (an ENV request): the proxy variables, any value;
+// MAKEFLAGS, only "-jN" (N 1-256) or empty (unset).
+bool allowedEnv(const std::string& name, const std::string& value);
+
 // Replaces a file safely: the previous version is kept as
 // <path><backupSuffix>, the new contents go to a temporary file in the same
 // directory, which is then renamed over the old one, so the file is never

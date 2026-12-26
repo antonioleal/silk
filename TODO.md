@@ -24,7 +24,7 @@
     released by the kernel when Silk ends, even after a crash). A second one
     warns and quits; at login it quits quietly. Terminal commands are not
     affected.
-- [ ] **Parallel builds (MAKEFLAGS) in Preferences.** A File > Preferences
+- [x] **Parallel builds (MAKEFLAGS) in Preferences.** A File > Preferences
   setting for the number of parallel build jobs (`MAKEFLAGS=-jN`) used when
   sbopkg or slapt-src build packages, overriding both the system environment
   and the tool's `.conf` file.
@@ -35,6 +35,10 @@
     after the environment is read, so overriding the `.conf` value needs more
     than an environment variable. We never override MAKEFLAGS that are
     set in a .conf file.
+  - Done: Preferences > Building, "Parallel build jobs (MAKEFLAGS=-jN)",
+    saved as `MakeJobs`. The GUI sends it to the helper (which accepts only
+    `-jN`, N 1-256); the terminal mode sets it as root or passes it to sudo. A
+    `.conf` value wins (sbopkg reads its file after the environment).
 - [x] **Taller activity bar.** The blue block that moves back and forth while a
   job runs (the gauge left of the status text, above the activity log) is too
   thin; make it a little taller.

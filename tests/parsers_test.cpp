@@ -914,6 +914,15 @@ int main(int argc, char** argv) {
         CHECK(std::system(cmdRm.c_str()) == 0);
     }
 
+    {   // MAKEFLAGS: the setting and what the helper accepts
+        CHECK(makeflagsFor(0).empty() && makeflagsFor(8) == "-j8");
+        CHECK(allowedEnv("MAKEFLAGS", "-j8") && allowedEnv("MAKEFLAGS", "-j256") && allowedEnv("MAKEFLAGS", ""));
+        CHECK(!allowedEnv("MAKEFLAGS", "-j0") && !allowedEnv("MAKEFLAGS", "-j257") && !allowedEnv("MAKEFLAGS", "-j"));
+        CHECK(!allowedEnv("MAKEFLAGS", "-j8 CC=evil") && !allowedEnv("MAKEFLAGS", "-j8;x") && !allowedEnv("MAKEFLAGS", "8"));
+        CHECK(!allowedEnv("MAKEFLAGS", "-j08") && !allowedEnv("MAKEFLAGS", "-j1000"));
+        CHECK(allowedEnv("https_proxy", "http://proxy:3128") && !allowedEnv("LD_PRELOAD", "/x.so"));
+    }
+
     {   // activity log rotation: base -> .1 -> .2 ..., the oldest dropped
         char tmpl[] = "/tmp/silk-log-XXXXXX";
         std::string dir = mkdtemp(tmpl);
@@ -1163,6 +1172,7 @@ int main(int argc, char** argv) {
               d.tools[2].id == ToolId::SlaptGet && d.tools[3].id == ToolId::SlaptSrc);
         CHECK(d.logFontSize == 10);
         CHECK(!d.tray && !d.autoCheck && d.autoCheckHours == 24 && d.lastAutoCheck == 0);
+        CHECK(d.makeJobs == 0);   // MAKEFLAGS left alone
     }
 
     {   // tray settings saved and read back; the interval kept within 1-40;
@@ -1180,6 +1190,11 @@ int main(int argc, char** argv) {
         CHECK(saveSettings(s));
         Settings r = loadSettings();
         CHECK(r.tray && r.autoCheck && r.autoCheckHours == 6 && r.lastAutoCheck == 1767000000);
+        s.makeJobs = 8;   // parallel build jobs, kept within 0-256 (0 = not set)
+        CHECK(saveSettings(s) && loadSettings().makeJobs == 8);
+        s.makeJobs = 999;
+        CHECK(saveSettings(s) && loadSettings().makeJobs == 0);
+        s.makeJobs = 0;
         for (auto [given, kept] : std::initializer_list<std::pair<int, int>>{{0, 1}, {41, 40}, {-5, 1}, {40, 40}, {1, 1}}) {
             s.autoCheckHours = given;
             CHECK(saveSettings(s) && loadSettings().autoCheckHours == kept);

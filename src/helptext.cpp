@@ -244,6 +244,11 @@ theme (when the theme has one) and of the icon theme, so that icons stay visible
 default tool colours change with it; colours you chose stay.</li>
 <li><b>System tray and login</b>: the tray icon, automatic update checks and starting
 Silk at login (see <i>System tray</i>).</li>
+<li><b>Building</b>: <b>Parallel build jobs</b> sets <tt>MAKEFLAGS=-jN</tt> for the
+SlackBuilds that sbopkg and slapt-src build (up to 256; the dialog says how many
+processors the computer has), here and in the terminal mode. Unticked, Silk leaves
+MAKEFLAGS alone. A MAKEFLAGS set in a tool's own configuration file always wins:
+sbopkg reads <tt>/etc/sbopkg/sbopkg.conf</tt> after the environment.</li>
 </ul>
 <p>The enabled tools are numbered in this order; the terminal mode's
 <tt>-1</tt> ... <tt>-4</tt> options use these numbers. The settings are stored in
