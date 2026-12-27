@@ -105,7 +105,7 @@
   - Limits (in the help): build-time-only dependencies are not told apart
     (needed again at the next upgrade); `%README%` optional ones are never
     offered; a dependency may also be used directly (hence unticked).
-  - Done (the record is the next item): `revdeps.h`
+  - Done: `revdeps.h`
     `unusedDependencies()` follows REQUIRES (slapt-src's cache or sbopkg's
     repository) from the removed packages, keeps installed `_SBo` ones, and
     drops, until nothing changes, those another installed package requires
@@ -114,12 +114,6 @@
     by it. Confirmation: unticked italic lines; a ticked one needed by an
     unticked one stays ("Kept: ...", `unusedToRemove()`). Terminal `silk r`
     lists them and the command to remove them, removes nothing extra.
-- [ ] **Record dependency-only installs.** (The optional improvement of
-  "Unused SlackBuild dependencies".) From then on, record in
-  `~/.local/state/silk/` which packages Silk built only as dependencies, so
-  they can be told apart from packages installed on purpose, and add an
-  Installed-tab filter "SlackBuild dependencies no longer needed" (a hint:
-  packages installed before the record, or with other tools, are not in it).
 
 ## Code health
 
