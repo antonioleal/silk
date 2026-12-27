@@ -62,6 +62,7 @@
   update, "Don't update this package", writes the right entry for its tool
   (slackpkg's `blacklist`, slapt-get's `EXCLUDE=`, sbopkg's blacklist); a
   "Held" filter lists them and releases them again.
+  To re-analyse: Right-Click is already used. How it could be done.
 - [ ] **Disk space check before a batch.** Nothing checks free space today.
   Before a batch starts, warn when the space where the packages go or where
   SlackBuilds are built (e.g. `/tmp/SBo`) is low, so a long build does not

@@ -5,12 +5,14 @@
 
 ## Description
 
-Silk is a practical front end to various Slackware package management
+Silk is a powerful and practical front end to various Slackware package management
 tools, namely slackpkg, sbopkg, slapt-get and slapt-src.
-It implements the more common commands and simplifies the operation
+It implements the most common commands and simplifies the operation
 of multiple programs by unifying their syntax and execution. The idea is to
-handle all just as 'packages', independently if they are distributed as binary
+handle all just as 'packages', regardless of whether they are distributed as binary
 or source, and manage them through a simple and fast user interface.
+Its **power** comes from how it handles missing libraries, dependencies and notifications,
+allowing users to properly maintain a Slackware installation.
 
 Silk is a single program with two faces:
 
@@ -102,14 +104,14 @@ dark mode are set in *File > Preferences*.
 
 * The package information dialog (right-click on package name):
 <p align="center">
-<img src="media/Window_Package_Information.png"  alt="Slackware_Packages" style="width:80%; height:auto;"/>
+<img src="media/Window_Package_Information.png"  alt="Package_Information" style="width:80%; height:auto;"/>
 </p>
 
 
-* The help window:
+* The help window (here on missing libraries):
 
 <p align="center">
-<img src="media/Window_Missing_Libraries.png"  alt="Missing_Libraries" style="width:100%; height:auto;"/>
+<img src="media/Window_Missing_Libraries.png"  alt="Help_Missing_Libraries" style="width:100%; height:auto;"/>
 </p>
 
 
