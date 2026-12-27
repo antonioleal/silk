@@ -278,6 +278,25 @@ private:
     // ticked rows, works out the dependencies, asks for confirmation and
     // queues the jobs. verb names the action in the dialogs.
     void OnApply(PkgList* list, const wxString& verb);
+    // Held packages (holds.h), on the Updates, Search and Installed tabs:
+    // "Hold selected" adds the ticked packages to Silk's own list (any tool,
+    // installed packages too) and, for a row of a tool that keeps one, to
+    // that tool's list (written through the helper, write-config) so the
+    // tool leaves it out in the terminal too. "Held..." lists the held
+    // packages and releases the chosen ones from every list.
+    void OnHoldSelected(PkgList* list);
+    void OnShowHeld();
+    // Puts the two buttons into a tab's button row (from MakeSelectButtons),
+    // left of its action button.
+    void AddHoldButtons(wxWindow* parent, wxSizer* buttons, PkgList* list);
+    // rows without the packages in Silk's list (logged), for the Updates tab
+    std::vector<PkgRow> WithoutHeld(std::vector<PkgRow> rows, ToolId tool);
+    // Writes new contents of the tools' hold lists (tool -> contents), one
+    // job per file; what tells the log what was done ("Held", "Released"),
+    // names lists the packages per tool, and done runs for each file written.
+    void WriteHolds(const std::map<ToolId, std::string>& contents, const wxString& what,
+                    const std::map<ToolId, std::vector<std::string>>& names,
+                    std::function<void(ToolId)> done);
     // Simulations run as the user (no root needed) before the confirmation:
     // what slapt-src would also build, and what slapt-get would also
     // install, upgrade or remove. problem receives the tool's message when

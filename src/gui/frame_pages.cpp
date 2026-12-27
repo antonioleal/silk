@@ -29,6 +29,20 @@ wxSizer* SilkFrame::MakeSelectButtons(wxWindow* parent, PkgList* list, wxButton*
     return s;
 }
 
+void SilkFrame::AddHoldButtons(wxWindow* parent, wxSizer* buttons, PkgList* list) {
+    auto* held = new wxButton(parent, wxID_ANY, "Held...");
+    held->SetToolTip("The packages the tools keep back, and releasing them");
+    auto* hold = new wxButton(parent, wxID_ANY, "Hold selected");
+    hold->SetToolTip("Keep the ticked packages back: their tools will not upgrade them, in Silk and in the terminal");
+    // the row is: Select all, Select none, (space), the action button
+    buttons->Insert(3, held, 0, wxRIGHT, FromDIP(6));
+    buttons->Insert(4, hold, 0, wxRIGHT, FromDIP(6));
+    m_actionWidgets.push_back(held);
+    m_actionWidgets.push_back(hold);
+    held->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnShowHeld(); });
+    hold->Bind(wxEVT_BUTTON, [this, list](wxCommandEvent&) { OnHoldSelected(list); });
+}
+
 wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
     auto* p = new wxPanel(parent);
     auto* s = new wxBoxSizer(wxVERTICAL);
@@ -65,7 +79,9 @@ wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
 
     s->Add(top, 0, wxEXPAND | wxALL, FromDIP(6));
     s->Add(m_updates, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
-    s->Add(MakeSelectButtons(p, m_updates, apply), 0, wxEXPAND | wxALL, FromDIP(6));
+    wxSizer* buttons = MakeSelectButtons(p, m_updates, apply);
+    AddHoldButtons(p, buttons, m_updates);
+    s->Add(buttons, 0, wxEXPAND | wxALL, FromDIP(6));
     p->SetSizer(s);
 
     check->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnCheckUpdates(); });
@@ -113,7 +129,9 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
 
     s->Add(top, 0, wxEXPAND | wxALL, FromDIP(6));
     s->Add(m_search, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
-    s->Add(MakeSelectButtons(p, m_search, apply), 0, wxEXPAND | wxALL, FromDIP(6));
+    wxSizer* searchButtons = MakeSelectButtons(p, m_search, apply);
+    AddHoldButtons(p, searchButtons, m_search);
+    s->Add(searchButtons, 0, wxEXPAND | wxALL, FromDIP(6));
     p->SetSizer(s);
 
     go->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnSearch(); });
@@ -201,7 +219,9 @@ wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
 
     s->Add(top, 0, wxEXPAND | wxALL, FromDIP(6));
     s->Add(m_installed, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
-    s->Add(MakeSelectButtons(p, m_installed, apply), 0, wxEXPAND | wxALL, FromDIP(6));
+    wxSizer* installedButtons = MakeSelectButtons(p, m_installed, apply);
+    AddHoldButtons(p, installedButtons, m_installed);
+    s->Add(installedButtons, 0, wxEXPAND | wxALL, FromDIP(6));
     p->SetSizer(s);
 
     m_installedSeries->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
@@ -472,27 +492,27 @@ bool SilkFrame::StartUpdateCheck(bool background) {
         switch (t) {
         case ToolId::SlaptGet:
             j.action = "upgrades";
-            j.onDone = [this](Job& j) { m_updates->AddRows(silk::parseSlaptGetUpgrades(j.output)); };
+            j.onDone = [this](Job& j) { m_updates->AddRows(WithoutHeld(silk::parseSlaptGetUpgrades(j.output), j.tool)); };
             break;
         case ToolId::SlaptSrc:
             j.action = "list";
             j.quiet = true;   // the whole SlackBuild catalogue: about 10,000 lines
-            j.onDone = [this](Job& j) { m_updates->AddRows(silk::slaptSrcUpgrades(j.output, m_installedMap)); };
+            j.onDone = [this](Job& j) { m_updates->AddRows(WithoutHeld(silk::slaptSrcUpgrades(j.output, m_installedMap), j.tool)); };
             break;
         case ToolId::Sbopkg:
             j.action = "upgrades";
-            j.onDone = [this](Job& j) { m_updates->AddRows(silk::parseSbopkgUpdates(j.output)); };
+            j.onDone = [this](Job& j) { m_updates->AddRows(WithoutHeld(silk::parseSbopkgUpdates(j.output), j.tool)); };
             break;
         case ToolId::Slackpkg: {
             j.action = "upgrades";
             j.onDone = [this](Job& j) {
-                m_updates->AddRows(silk::parseSlackpkgList(j.output, m_installedMap, "upgrade"));
+                m_updates->AddRows(WithoutHeld(silk::parseSlackpkgList(j.output, m_installedMap, "upgrade"), j.tool));
             };
             Enqueue(j);
             j = Job(t, "newpkgs");
             j.keepOutput = true;
             j.onDone = [this](Job& j) {
-                m_updates->AddRows(silk::parseSlackpkgList(j.output, m_installedMap, "install"));
+                m_updates->AddRows(WithoutHeld(silk::parseSlackpkgList(j.output, m_installedMap, "install"), j.tool));
             };
             break;
         }

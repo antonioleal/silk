@@ -53,6 +53,16 @@ the package's ChangeLog marks a change
 since the installed version as a security fix (<tt>(* Security fix *)</tt>). The count
 above the list says how many there are. Right-click the row to read the changes in the
 <b>Changelog</b> tab (see <i>Package information</i>).</li>
+<li><b>Hold selected</b> keeps the ticked packages back: Silk adds them to its own list
+(<tt>~/.config/silk-held</tt>) and no longer offers or upgrades them, whatever the tool,
+slapt-src included. A row of slackpkg, slapt-get or sbopkg is also added to that tool's own
+list (slackpkg's <tt>/etc/slackpkg/blacklist</tt>, slapt-get's <tt>EXCLUDE=</tt> in
+<tt>slapt-getrc</tt>, sbopkg's <tt>/etc/sbopkg/blacklist</tt>), so the tool leaves it out
+in the terminal too. <b>Held...</b> lists the held packages and where each is held; tick
+the ones to release (from every list) and check for updates again to see them. Patterns
+in the tools' lists (e.g. <tt>kernel-.*</tt>) are edited in <i>File &gt; Tool
+configuration</i>. Both buttons are also on the <i>Search &amp; Install</i> and
+<i>Installed</i> tabs.</li>
 </ul>
 <p>The ChangeLogs are those the tools download when they refresh: slackpkg's (and
 slackpkg+'s repositories), slapt-get's and sbopkg's. slapt-src keeps none, so its
@@ -81,6 +91,8 @@ can be compared.</li>
 already is upgraded when a newer version is offered; one from slackpkg or slapt-get
 installed in the same version is reinstalled (<tt>slackpkg reinstall</tt>,
 <tt>slapt-get --install --reinstall</tt>).</li>
+<li><b>Hold selected</b> and <b>Held...</b>: keep packages from being upgraded, as on
+the <i>Updates tab</i>.</li>
 </ul>
 <p>A package from SlackBuilds.org can usually be built with slapt-src or with sbopkg:
 the Tool column tells which row is which.</p>
@@ -118,6 +130,9 @@ value in one sets the other back to <i>All</i>.</li>
 <li><b>Reload</b>: read the list again (Silk also does this after every change).</li>
 <li>Tick packages and press <b>Remove selected</b>. Silk warns when other installed
 packages need what you are removing.</li>
+<li><b>Hold selected</b> and <b>Held...</b>: keep packages from being upgraded, as on
+the <i>Updates tab</i>. Installed packages are held in Silk's own list, whatever tool
+installed them.</li>
 </ul>
 )"},
         {"Lists: mouse and keys", R"(
@@ -443,6 +458,10 @@ which order (e.g. <tt>silk u -31</tt>); <tt>-f</tt> or <tt>--files</tt> with inf
 list the files; <tt>-p</tt> or <tt>--plugins</tt> with libs, also plugins and modules;
 <tt>-h</tt> or <tt>--help</tt> shows all of this and the current numbering of the tools;
 <tt>--version</tt> shows the version.</p>
+<p>Held packages: <tt>update</tt> leaves the packages held in Silk's own list out of
+sbopkg's upgrade. slackpkg, slapt-get and slapt-src upgrade all they offer there (Silk
+says so when packages are held); slackpkg, slapt-get and sbopkg follow their own lists,
+which <b>Hold selected</b> also fills.</p>
 )"},
         {"Activity log and problems", R"(
 <h2>Activity log</h2>

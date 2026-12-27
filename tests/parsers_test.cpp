@@ -22,6 +22,7 @@
 #include "changelog.h"
 #include "runningtools.h"
 #include "mirrorstatus.h"
+#include "holds.h"
 #include <zlib.h>
 #include <fstream>
 #include <fcntl.h>
@@ -565,6 +566,97 @@ int main(int argc, char** argv) {
         for (const char* n : {"PATH", "LD_PRELOAD", "LD_LIBRARY_PATH", "HOME", "SHELL", "IFS", "BASH_ENV", "ENV",
                               "makeflags", "MAKEFLAGS ", "http_proxy ", "", "SBO_ARCH", "TMP", "OUTPUT"})
             CHECK(!allowedEnv(n, "-j4"));
+    }
+
+    {   // held packages: the line each tool's list gets, and reading them back
+        using VS = std::vector<std::string>;
+        CHECK(holdFile(ToolId::Slackpkg) == "/etc/slackpkg/blacklist");
+        CHECK(holdFile(ToolId::SlaptGet) == "/etc/slapt-get/slapt-getrc");
+        CHECK(holdFile(ToolId::Sbopkg) == "/etc/sbopkg/blacklist");
+        CHECK(holdFile(ToolId::SlaptSrc).empty() && holdFile(ToolId::Pkgtools).empty());
+
+        // slackpkg: a line with the name ('+' and '.' escaped); patterns are not names
+        const std::string sp = "# This is a blacklist file.\nkernel-generic\n[0-9]+_SBo\nwxGTK3-3.2.1-x86_64-1alien\n"
+                               "kdenlive-21.12.*\n";
+        CHECK(heldNames(ToolId::Slackpkg, sp) == (VS{"kernel-generic"}));
+        std::string sp2 = addHold(ToolId::Slackpkg, sp, "gtk+3");
+        CHECK(sp2 == sp + "gtk\\+3\n");
+        sp2 = addHold(ToolId::Slackpkg, sp2, "python3.11");
+        CHECK(sp2.find("\npython3\\.11\n") != std::string::npos);
+        CHECK(heldNames(ToolId::Slackpkg, sp2) == (VS{"kernel-generic", "gtk+3", "python3.11"}));
+        CHECK(addHold(ToolId::Slackpkg, sp2, "gtk+3") == sp2);                      // held already
+        CHECK(removeHold(ToolId::Slackpkg, removeHold(ToolId::Slackpkg, sp2, "gtk+3"), "python3.11") == sp);
+        CHECK(removeHold(ToolId::Slackpkg, sp, "kdenlive") == sp);                  // a pattern: left alone
+        CHECK(removeHold(ToolId::Slackpkg, sp, "kernel-generic") ==
+              "# This is a blacklist file.\n[0-9]+_SBo\nwxGTK3-3.2.1-x86_64-1alien\nkdenlive-21.12.*\n");
+        CHECK(addHold(ToolId::Slackpkg, "", "vim") == "vim\n");
+        CHECK(addHold(ToolId::Slackpkg, "x", "vim") == "x\nvim\n");                // no newline at the end before
+        CHECK(addHold(ToolId::Slackpkg, sp, "a b") == sp && addHold(ToolId::Slackpkg, sp, "-x") == sp);   // not names
+
+        // sbopkg: anchored to the whole package file name; a plain name also counts
+        const std::string sb = "# blacklist\ndwm\nardour\n";
+        CHECK(heldNames(ToolId::Sbopkg, sb) == (VS{"dwm", "ardour"}));
+        std::string sb2 = addHold(ToolId::Sbopkg, sb, "MuseScore");
+        CHECK(sb2 == sb + "^MuseScore-[^-]*-[^-]*-[^-]*$\n");
+        sb2 = addHold(ToolId::Sbopkg, sb2, "python3.11-x");
+        CHECK(sb2.find("^python3\\.11-x-[^-]*-[^-]*-[^-]*$") != std::string::npos);
+        CHECK(heldNames(ToolId::Sbopkg, sb2) == (VS{"dwm", "ardour", "MuseScore", "python3.11-x"}));
+        CHECK(addHold(ToolId::Sbopkg, sb2, "dwm") == sb2);                         // a plain line holds it already
+        CHECK(removeHold(ToolId::Sbopkg, sb, "dwm") == "# blacklist\nardour\n");  // the plain line goes too
+        CHECK(removeHold(ToolId::Sbopkg, sb2, "MuseScore").find("MuseScore") == std::string::npos);
+        CHECK(removeHold(ToolId::Sbopkg, sb, "nothing") == sb);
+        CHECK(addHold(ToolId::Sbopkg, "", "gtk+3") == "^gtk+3-[^-]*-[^-]*-[^-]*$\n");   // '+' is plain in grep's regex
+
+        // slapt-get: an item of EXCLUDE=, the other items and lines kept
+        const std::string sg = "WORKINGDIR=/var/cache/slapt-get\nEXCLUDE=^kernel-(generic|huge|modules|firmware)$\n"
+                               "SOURCE=https://x/:OFFICIAL\n";
+        CHECK(heldNames(ToolId::SlaptGet, sg).empty());                            // a pattern
+        std::string sg2 = addHold(ToolId::SlaptGet, sg, "vim");
+        CHECK(sg2.find("\nEXCLUDE=^kernel-(generic|huge|modules|firmware)$,^vim$\nSOURCE=") != std::string::npos);
+        sg2 = addHold(ToolId::SlaptGet, sg2, "gtk+3");
+        CHECK(sg2.find(",^vim$,^gtk\\+3$\n") != std::string::npos);
+        CHECK(heldNames(ToolId::SlaptGet, sg2) == (VS{"vim", "gtk+3"}));
+        CHECK(addHold(ToolId::SlaptGet, sg2, "vim") == sg2);
+        CHECK(removeHold(ToolId::SlaptGet, removeHold(ToolId::SlaptGet, sg2, "vim"), "gtk+3") == sg);
+        CHECK(addHold(ToolId::SlaptGet, "WORKINGDIR=/x\n", "vim") == "WORKINGDIR=/x\nEXCLUDE=^vim$\n");   // no EXCLUDE yet
+        CHECK(addHold(ToolId::SlaptGet, "EXCLUDE=\n", "vim") == "EXCLUDE=^vim$\n");                      // an empty one
+        CHECK(addHold(ToolId::SlaptGet, "#EXCLUDE=^a$\n", "vim") == "#EXCLUDE=^a$\nEXCLUDE=^vim$\n");   // commented out
+        CHECK(removeHold(ToolId::SlaptGet, "EXCLUDE=^vim$\n", "vim") == "EXCLUDE=\n");
+        CHECK(heldNames(ToolId::SlaptGet, "EXCLUDE=^a$, ^b$ ,^c.*$,d\n") == (VS{"a", "b"}));
+
+        // Silk's own list: names only, sorted, each once
+        CHECK(parseSilkHeld("# c\n\npartclone\n  MuseScore \nbad name\npartclone\n") == (VS{"MuseScore", "partclone"}));
+        CHECK(formatSilkHeld({"b", "a", "b", "-x"}).find("\na\nb\n") != std::string::npos);
+        CHECK(parseSilkHeld(formatSilkHeld({"gtk+3", "zstd"})) == (VS{"gtk+3", "zstd"}));
+        CHECK(parseSilkHeld(formatSilkHeld({})).empty());
+        {
+            const char* old = getenv("XDG_CONFIG_HOME");
+            const std::string saved = old ? old : "";
+            char dir[] = "/tmp/silk-held-test-XXXXXX";
+            CHECK(mkdtemp(dir) != nullptr);
+            setenv("XDG_CONFIG_HOME", dir, 1);
+            CHECK(silkHeldPath() == std::string(dir) + "/silk-held");
+            CHECK(readSilkHeld().empty());                                         // no file yet
+            CHECK(writeSilkHeld({"partclone", "MuseScore"}));
+            CHECK(readSilkHeld() == (VS{"MuseScore", "partclone"}));
+            unlink((std::string(dir) + "/silk-held").c_str());
+            rmdir(dir);
+            if (old) setenv("XDG_CONFIG_HOME", saved.c_str(), 1);
+            else unsetenv("XDG_CONFIG_HOME");
+        }
+
+        // slapt-src and pkgtools keep no list: nothing changes
+        CHECK(addHold(ToolId::SlaptSrc, "x\n", "vim") == "x\n" && heldNames(ToolId::SlaptSrc, "vim\n").empty());
+        CHECK(removeHold(ToolId::Pkgtools, "vim\n", "vim") == "vim\n");
+        // the files on this system can be read (no root needed to see what is held)
+        for (ToolId t : {ToolId::Slackpkg, ToolId::SlaptGet, ToolId::Sbopkg}) {
+            std::ifstream in(holdFile(t));
+            if (in) {
+                std::stringstream ss;
+                ss << in.rdbuf();
+                for (const auto& n : heldNames(t, ss.str())) CHECK(isValidPackageName(n));
+            }
+        }
     }
 
     {   // private temporary files: $XDG_RUNTIME_DIR when it is safe, else /tmp

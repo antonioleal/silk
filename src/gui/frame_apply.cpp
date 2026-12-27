@@ -6,6 +6,10 @@
 #include "activitylog.h"
 #include "libcheck.h"
 #include "runningtools.h"
+#include "holds.h"
+#include "configfiles.h"
+#include <fstream>
+#include <sstream>
 #include <algorithm>
 #include <map>
 #include <set>
@@ -341,6 +345,19 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     if (rows.empty()) {
         wxMessageBox("No packages are selected.", "Silk", wxICON_INFORMATION, this);
         return;
+    }
+    {   // packages held in Silk's list are not upgraded
+        const auto held = silk::readSilkHeld();
+        wxString names;
+        for (const auto& r : rows)
+            if (r.op == "upgrade" && std::binary_search(held.begin(), held.end(), r.name))
+                names += "\n    " + U(r.name);
+        if (!names.empty()) {
+            wxMessageBox("These packages are held, so Silk does not upgrade them:" + names +
+                             "\n\nRelease them with Held... first.",
+                         "Silk", wxOK | wxICON_INFORMATION, this);
+            return;
+        }
     }
     if (!OtherToolsAllowed(false)) return;
     if (!m_busy) m_batchStart = time(nullptr);
@@ -801,6 +818,220 @@ std::vector<std::string> SilkFrame::SlaptSrcDependencies(const std::vector<std::
         Log("slapt-src will also build and install:" + list + "\n", LogInfo);
     }
     return deps;
+}
+
+
+// ---------------------------------------------------------------- held packages
+
+namespace {
+
+// The contents of a tool's hold list; a list that does not exist yet is
+// empty (sbopkg's blacklist). false when it exists but cannot be read.
+bool readHoldFile(ToolId tool, std::string& content) {
+    const std::string path = silk::holdFile(tool);
+    content.clear();
+    if (access(path.c_str(), F_OK) != 0) return true;
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return false;
+    std::stringstream ss;
+    ss << in.rdbuf();
+    content = ss.str();
+    return true;
+}
+
+} // namespace
+
+void SilkFrame::WriteHolds(const std::map<ToolId, std::string>& contents, const wxString& what,
+                           const std::map<ToolId, std::vector<std::string>>& names, std::function<void(ToolId)> done) {
+    for (const auto& [tool, content] : contents) {
+        std::string list;
+        for (const auto& n : names.at(tool)) list += (list.empty() ? "" : ", ") + n;
+        silk::activity::write("ACTION", S(what) + " (" + silk::toolName(tool) + ", " + silk::holdFile(tool) + "): " + list);
+        RunConfigJob("write-config", {silk::holdFile(tool), silk::toHex(content)},
+                     [this, tool, what, list, done](int code, const std::vector<std::string>& out) {
+                         if (code != 0) {
+                             wxString msg = wxString::Format("%s was not changed.", U(silk::holdFile(tool)));
+                             for (const auto& l : out) msg += "\n" + U(l);
+                             wxMessageBox(msg, "Held packages", wxOK | wxICON_ERROR, this);
+                             return;
+                         }
+                         Log(wxString::Format("%s (%s): %s\n", what, silk::toolName(tool), U(list)), LogInfo);
+                         if (done) done(tool);
+                     });
+    }
+}
+
+std::vector<PkgRow> SilkFrame::WithoutHeld(std::vector<PkgRow> rows, ToolId tool) {
+    const auto held = silk::readSilkHeld();
+    std::string hidden;
+    rows.erase(std::remove_if(rows.begin(), rows.end(),
+                              [&](const PkgRow& r) {
+                                  if (!std::binary_search(held.begin(), held.end(), r.name)) return false;
+                                  hidden += (hidden.empty() ? "" : ", ") + r.name;
+                                  return true;
+                              }),
+               rows.end());
+    if (!hidden.empty())
+        Log(wxString::Format("Held in Silk, not shown: %s (Held... releases them)\n", U(hidden)), LogInfo, tool);
+    return rows;
+}
+
+void SilkFrame::OnHoldSelected(PkgList* list) {
+    auto rows = list->CheckedRows();
+    if (rows.empty()) {
+        wxMessageBox("No packages are selected.", "Silk", wxICON_INFORMATION, this);
+        return;
+    }
+    // every package goes into Silk's list; a row of a tool that keeps a list
+    // of its own also into that one, so the tool leaves it out in the terminal
+    std::vector<std::string> silkNames = silk::readSilkHeld();
+    const size_t before = silkNames.size();
+    std::map<ToolId, std::vector<std::string>> names;
+    wxString lines;
+    for (const auto& r : rows) {
+        silkNames.push_back(r.name);
+        wxString where = "Silk";
+        if (!silk::holdFile(r.tool).empty()) {
+            names[r.tool].push_back(r.name);
+            where += wxString(", ") + silk::toolName(r.tool);
+        }
+        lines += wxString::Format("\n    %s  (%s)", U(r.name), where);
+    }
+    std::map<ToolId, std::string> contents;
+    for (auto& [tool, list] : names) {
+        std::sort(list.begin(), list.end());
+        list.erase(std::unique(list.begin(), list.end()), list.end());   // a name ticked twice
+        std::string content;
+        if (!readHoldFile(tool, content)) {
+            wxMessageBox(U(silk::holdFile(tool)) + " cannot be read.", "Hold selected", wxOK | wxICON_ERROR, this);
+            return;
+        }
+        std::string updated = content;
+        for (const auto& n : list) updated = silk::addHold(tool, updated, n);
+        if (updated != content) contents[tool] = updated;
+    }
+    wxString msg = "Hold these packages?" + lines +
+                   "\n\nSilk will not offer or upgrade them until you release them (Held...).";
+    if (!names.empty())
+        msg += " Where a tool is named too, the package is also added to that tool's list (slackpkg's and "
+               "sbopkg's blacklist, slapt-get's EXCLUDE), so the tool leaves it out in the terminal too.";
+    if (wxMessageBox(msg, "Hold selected", wxYES_NO | wxICON_QUESTION, this) != wxYES) return;
+
+    silkNames = silk::parseSilkHeld(silk::formatSilkHeld(silkNames));
+    if (silkNames.size() != before) {
+        std::string list;
+        for (const auto& r : rows) list += (list.empty() ? "" : ", ") + r.name;
+        if (!silk::writeSilkHeld(silkNames)) {
+            wxMessageBox(U(silk::silkHeldPath()) + " cannot be written.", "Hold selected", wxOK | wxICON_ERROR, this);
+            return;
+        }
+        silk::activity::write("ACTION", "Held (Silk, " + silk::silkHeldPath() + "): " + list);
+        Log(wxString::Format("Held (Silk): %s\n", U(list)), LogInfo);
+    }
+    // no longer offered: gone from the updates
+    m_updates->Transform([&](PkgRow& r) {
+        return !std::binary_search(silkNames.begin(), silkNames.end(), r.name);
+    });
+    UpdateCounts();
+    UpdateTray();
+    if (!contents.empty()) WriteHolds(contents, "Held", names, nullptr);
+}
+
+void SilkFrame::OnShowHeld() {
+    // one entry per package: where it is held (Silk's list, tools' lists)
+    std::map<std::string, std::vector<ToolId>> where;   // Pkgtools stands for Silk's list
+    for (const auto& n : silk::readSilkHeld()) where[n].push_back(ToolId::Pkgtools);
+    std::map<ToolId, std::string> files;
+    wxString unreadable;
+    for (ToolId t : ActiveTools()) {
+        if (silk::holdFile(t).empty()) continue;
+        std::string content;
+        if (!readHoldFile(t, content)) {
+            unreadable += "\n" + U(silk::holdFile(t));
+            continue;
+        }
+        files[t] = content;
+        for (const auto& n : silk::heldNames(t, content)) where[n].push_back(t);
+    }
+    std::vector<std::string> entries;
+    wxArrayString items;
+    for (const auto& [name, tools] : where) {
+        wxString in;
+        for (ToolId t : tools) in += (in.empty() ? "" : ", ") + wxString(t == ToolId::Pkgtools ? "Silk" : silk::toolName(t));
+        entries.push_back(name);
+        items.Add(wxString::Format("%s  (%s)", U(name), in));
+    }
+
+    wxDialog dlg(this, wxID_ANY, "Held packages", wxDefaultPosition, wxDefaultSize,
+                 wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    auto* s = new wxBoxSizer(wxVERTICAL);
+    wxString intro = entries.empty()
+                         ? wxString("No packages are held.")
+                         : wxString("These packages are kept back: Silk (and the tools named) do not offer or "
+                                    "upgrade them. Tick the ones to release.");
+    auto* text = new wxStaticText(&dlg, wxID_ANY, intro);
+    text->Wrap(dlg.FromDIP(460));
+    s->Add(text, 0, wxALL, dlg.FromDIP(10));
+    auto* list = new wxCheckListBox(&dlg, wxID_ANY, wxDefaultPosition, dlg.FromDIP(wxSize(460, 220)), items);
+    s->Add(list, 1, wxEXPAND | wxLEFT | wxRIGHT, dlg.FromDIP(10));
+    std::string shown = silk::silkHeldPath();
+    const char* home = getenv("HOME");
+    if (home && *home && shown.rfind(std::string(home) + "/", 0) == 0) shown = "~" + shown.substr(strlen(home));
+    wxString note = "Silk's list is " + U(shown) +
+                    ". Patterns in the tools' lists (e.g. kernel-.*) are not shown here: edit them in File > "
+                    "Tool configuration.";
+    if (!unreadable.empty()) note += "\nCannot be read:" + unreadable;
+    auto* noteText = new wxStaticText(&dlg, wxID_ANY, note);
+    noteText->SetForegroundColour(GreyText(dlg.GetBackgroundColour()));
+    noteText->Wrap(dlg.FromDIP(460));
+    s->Add(noteText, 0, wxALL, dlg.FromDIP(10));
+    auto* btns = new wxBoxSizer(wxHORIZONTAL);
+    auto* release = new wxButton(&dlg, wxID_OK, "Release selected");
+    release->Enable(false);
+    btns->AddStretchSpacer();
+    btns->Add(release, 0, wxRIGHT, dlg.FromDIP(6));
+    btns->Add(new wxButton(&dlg, wxID_CANCEL, "Close"), 0);
+    s->Add(btns, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, dlg.FromDIP(10));
+    list->Bind(wxEVT_CHECKLISTBOX, [list, release](wxCommandEvent&) {
+        wxArrayInt checked;
+        release->Enable(list->GetCheckedItems(checked) > 0);
+    });
+    dlg.SetSizerAndFit(s);
+    dlg.CentreOnParent();
+    if (dlg.ShowModal() != wxID_OK) return;
+
+    std::vector<std::string> released;
+    std::map<ToolId, std::vector<std::string>> names;
+    std::map<ToolId, std::string> contents;
+    for (unsigned i = 0; i < list->GetCount(); ++i) {
+        if (!list->IsChecked(i)) continue;
+        const std::string& name = entries[i];
+        for (ToolId t : where[name]) {
+            if (t == ToolId::Pkgtools) {
+                released.push_back(name);
+                continue;
+            }
+            names[t].push_back(name);
+            std::string& c = contents.count(t) ? contents[t] : (contents[t] = files[t]);
+            c = silk::removeHold(t, c, name);
+        }
+    }
+    if (!released.empty()) {
+        auto kept = silk::readSilkHeld();
+        std::string list;
+        for (const auto& n : released) {
+            kept.erase(std::remove(kept.begin(), kept.end(), n), kept.end());
+            list += (list.empty() ? "" : ", ") + n;
+        }
+        if (!silk::writeSilkHeld(kept)) {
+            wxMessageBox(U(silk::silkHeldPath()) + " cannot be written.", "Held packages", wxOK | wxICON_ERROR, this);
+            return;
+        }
+        silk::activity::write("ACTION", "Released (Silk, " + silk::silkHeldPath() + "): " + list);
+        Log(wxString::Format("Released (Silk): %s\n", U(list)), LogInfo);
+    }
+    if (!contents.empty()) WriteHolds(contents, "Released", names, nullptr);
+    Log("Check for updates to see their updates again.\n", LogInfo);
 }
 
 } // namespace silk::gui

@@ -13,6 +13,7 @@
 #include "revdeps.h"
 #include "activitylog.h"
 #include "changelog.h"
+#include "holds.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -263,8 +264,11 @@ int runSbopkg(Runner& r, const CliArgs& a) {
         int c = r.run({bin, "-r"});
         Lines out;
         c = worst(c, r.run({bin, "-c"}, &out));
-        std::vector<std::string> names;
-        for (const auto& row : parseSbopkgUpdates(out)) names.push_back(row.name);
+        std::vector<std::string> names, held;
+        const auto silkHeld = readSilkHeld();
+        for (const auto& row : parseSbopkgUpdates(out))
+            (std::binary_search(silkHeld.begin(), silkHeld.end(), row.name) ? held : names).push_back(row.name);
+        if (!held.empty()) note("sbopkg: held in Silk, not upgraded: " + joined(held) + ".");
         if (names.empty()) {
             note("sbopkg: no SlackBuilds to upgrade.");
             return c;
@@ -781,6 +785,19 @@ int runCli(int argc, char** argv) {
     if (a.cmd != Cmd::Search && a.cmd != Cmd::List && !otherToolsAllowed(a.force)) return 1;
 
     if (a.cmd == Cmd::Remove && !confirmRemoval(a)) return 1;
+
+    if (a.cmd == Cmd::Update) {
+        // Silk's own held list: only sbopkg's upgrade is run by name here; the
+        // other tools upgrade all they offer and do not know the list.
+        const auto held = readSilkHeld();
+        std::string others;
+        for (ToolId t : selected)
+            if (t != ToolId::Sbopkg && t != ToolId::Pkgtools) others += (others.empty() ? "" : ", ") + std::string(toolName(t));
+        if (!held.empty() && !others.empty())
+            note("Held in Silk: " + joined(held) + ". Only sbopkg leaves them out here; " + others +
+                 " upgrade all they offer (slackpkg, slapt-get and sbopkg also keep their own lists: "
+                 "Hold selected in the window adds them there too).");
+    }
 
     int result = 0;
     const time_t started = time(nullptr);
