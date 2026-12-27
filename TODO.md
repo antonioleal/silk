@@ -127,10 +127,14 @@
     real directory owned by the user and closed to others, otherwise in
     `/tmp`, and removes them when done. Used by the four places that had
     their own mkstemp code.
-- [ ] **Automatic build and tests on GitHub (CI).** A GitHub Actions workflow
+- [x] **Automatic build and tests on GitHub (CI).** A GitHub Actions workflow
   that builds Silk and runs `silk-tests` on every push, so a broken build or a
   failing test shows before a package is built. Needs a Slackware container,
   or a generic Linux image with wxWidgets 3.2.
+  - Done: `.github/workflows/build.yml`, on every push and pull request (and
+    by hand): Ubuntu 24.04 with wxWidgets 3.2 from its packages (Slackware
+    15.0 has no wxWidgets), CMake build, then `ctest`. The tests were checked
+    to pass with the Slackware files and tools hidden.
 
 ## Reach
 
@@ -150,3 +154,7 @@
   - Steps: first the interface (GUI, messages from the core, terminal mode);
     the help pages ("Using Silk") are a second step and stay English until
     then.
+- [ ] **Screenshots in dark mode.** Remake the README screenshots
+  (`media/Window_*.png`) with Silk's dark mode, those that can be made without
+  root: Slackware packages, Package information, Missing libraries, Terminal.
+  The Search window needs a search, which runs as root.

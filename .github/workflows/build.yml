@@ -1,0 +1,37 @@
+# Builds Silk and runs its tests on every push and pull request, so a broken
+# build or a failing test shows before a package is built.
+#
+# Ubuntu, not Slackware: Slackware 15.0 does not ship wxWidgets, which Silk
+# needs (3.2), and Ubuntu has it as a package. The tests need no Slackware
+# files (they use tests/samples and temporary directories), and the tool
+# paths they check are fixed strings.
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install the build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake g++ pkg-config libwxgtk3.2-dev libgtk-3-dev zlib1g-dev
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

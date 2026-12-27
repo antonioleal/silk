@@ -8,6 +8,7 @@
 #include "activitylog.h"
 #include <wx/splitter.h>
 #include <algorithm>
+#include <cstdint>
 #include <fstream>
 #include <sstream>
 
