@@ -235,8 +235,15 @@ private:
     bool CanCheckInBackground(wxString& why);
     wxDialog* m_help = nullptr;        // Help > Using Silk, created on first use
     // Status bar: the enabled tools with their numbers, "(not installed)"
-    // for missing ones.
+    // for missing ones. Also brings the mirror status up to date.
     void UpdateStatusBar();
+    // ---- mirror status (mirrorstatus.h), on the Updates tab
+    // Next to "Check for updates": when the active tools' data was refreshed,
+    // or how many warnings there are about their mirrors (amber); each
+    // tool's mirrors, dates and the warnings in its tooltip.
+    void UpdateMirrorStatus();
+    wxStaticText* m_mirrorInfo = nullptr;
+    std::vector<std::string> m_refreshProblems;   // what went wrong in the last check's refreshes
 
     // ---- UI: each Make...Page builds one tab and returns it
     wxPanel* MakeUpdatesPage(wxWindow* parent);

@@ -4,9 +4,11 @@
 #include "frame.h"
 
 #include "activitylog.h"
+#include "mirrorstatus.h"
 #include "pkginfo.h"
 
 #include <algorithm>
+#include <ctime>
 #include <set>
 
 namespace silk::gui {
@@ -35,8 +37,10 @@ wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
     m_refreshFirst = new wxCheckBox(p, wxID_ANY, "Refresh repository data first");
     m_refreshFirst->SetValue(m_refreshDefault);
     m_updatesInfo = new wxStaticText(p, wxID_ANY, "");
+    m_mirrorInfo = new wxStaticText(p, wxID_ANY, "");
     top->Add(check, 0, wxRIGHT, FromDIP(10));
     top->Add(m_refreshFirst, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+    top->Add(m_mirrorInfo, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
     top->AddStretchSpacer();
     top->Add(m_updatesInfo, 0, wxALIGN_CENTER_VERTICAL);
     m_actionWidgets.push_back(check);
@@ -342,6 +346,54 @@ void SilkFrame::UpdateCounts() {
     if (m_distroInfo && m_distro) set(m_distroInfo, fmt(m_distro));
 }
 
+void SilkFrame::UpdateMirrorStatus() {
+    if (!m_mirrorInfo) return;
+    const time_t now = time(nullptr);
+    std::vector<silk::MirrorInfo> mirrors;
+    for (ToolId t : ActiveTools())
+        for (auto& m : silk::readMirrors(t)) mirrors.push_back(std::move(m));
+    std::vector<std::string> warnings = m_refreshProblems;
+    for (auto& w : silk::mirrorWarnings(mirrors, now)) warnings.push_back(std::move(w));
+
+    // the label: the warnings, or the oldest refresh that is known
+    wxString text;
+    time_t oldest = 0;
+    for (const auto& m : mirrors)
+        if (m.refreshed && (!oldest || m.refreshed < oldest)) oldest = m.refreshed;
+    if (!warnings.empty())
+        text = wxString::Format("Mirror status: %zu warning%s", warnings.size(), warnings.size() == 1 ? "" : "s");
+    else if (oldest)
+        text = "Data refreshed " + U(silk::timeAgo(oldest, now));
+    m_mirrorInfo->SetForegroundColour(warnings.empty() ? GreyText(m_mirrorInfo->GetParent()->GetBackgroundColour())
+                                                       : HueColour(Hue::Warning));
+
+    // the tooltip: each mirror, then the warnings
+    wxString tip;
+    for (const auto& m : mirrors) {
+        tip += wxString::Format("%s: %s\n    ", silk::toolName(m.tool),
+                                m.source.empty() ? wxString("no mirror enabled") : U(m.source));
+        tip += m.refreshed ? "refreshed " + U(silk::timeAgo(m.refreshed, now)) : wxString("refresh time not known");
+        if (m.changeLog) {
+            char day[32];
+            struct tm tm;
+            gmtime_r(&m.changeLog, &tm);
+            strftime(day, sizeof day, "%e %b %Y", &tm);
+            tip += ", newest ChangeLog entry " + wxString(day).Trim(false);
+        }
+        tip += "\n";
+    }
+    if (!warnings.empty()) {
+        tip += "\n";
+        for (const auto& w : warnings) tip += "- " + U(w) + "\n";
+    }
+    tip.Trim();
+    if (m_mirrorInfo->GetLabel() != text) {
+        m_mirrorInfo->SetLabel(text);
+        m_mirrorInfo->GetParent()->Layout();
+    }
+    m_mirrorInfo->SetToolTip(tip);
+}
+
 void SilkFrame::OnCheckUpdates() { StartUpdateCheck(false); }
 
 bool SilkFrame::StartUpdateCheck(bool background) {
@@ -374,10 +426,19 @@ bool SilkFrame::StartUpdateCheck(bool background) {
     m_checkRunning = true;   // before the first job: it decides which helper starts
     m_checkBackground = background;
     m_checkError = false;
+    m_refreshProblems.clear();
     for (ToolId t : tools) {
         if (refresh) {
             Job r(t, "refresh");
-            r.keepOutput = (t == ToolId::Slackpkg);
+            r.keepOutput = true;   // to find unreachable or outdated mirrors
+            r.onDone = [this](Job& j) {
+                auto problems = silk::refreshProblems(j.tool, j.output, j.code);
+                if (problems.empty()) silk::recordRefresh(j.tool, time(nullptr));
+                for (const auto& p : problems) {
+                    Log(U(p) + "\n", LogWarning, j.tool);
+                    m_refreshProblems.push_back(p);
+                }
+            };
             Enqueue(std::move(r));
         }
         Job j(t);

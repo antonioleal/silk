@@ -6,6 +6,7 @@
 #include "activitylog.h"
 #include "config.h"
 #include "libcheck.h"
+#include "mirrorstatus.h"
 #include "newconfig.h"
 #include "helper.h"
 
@@ -245,6 +246,12 @@ void SilkFrame::BatchFinished() {
         m_checkFailed = m_checkError;
         m_lastAutoCheck = time(nullptr);   // the next automatic check counts from here
         SaveConfig();
+        // what the refreshes did not report themselves: an outdated mirror
+        std::vector<silk::MirrorInfo> mirrors;
+        for (ToolId t : ActiveTools())
+            for (auto& m : silk::readMirrors(t)) mirrors.push_back(std::move(m));
+        for (const auto& w : silk::mirrorWarnings(mirrors, time(nullptr))) Log(U(w) + "\n", LogWarning);
+        UpdateMirrorStatus();
     }
     if (m_helperCheckOnly) {   // the check-only helper is not kept between checks
         m_helper.reset();

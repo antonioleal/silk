@@ -303,6 +303,7 @@ void SilkFrame::UpdateStatusBar() {
         }
     if (!n) s += "none enabled (see File > Preferences)";
     SetStatusText(s);
+    UpdateMirrorStatus();
 }
 
 void SilkFrame::SetBusy(bool busy) {
@@ -538,6 +539,7 @@ void SilkFrame::OnTimer(wxTimerEvent&) {
     if (++m_autoTicks >= 600) {   // every minute (the timer runs every 100 ms)
         m_autoTicks = 0;
         AutoCheckTick();
+        if (!m_busy) UpdateMirrorStatus();   // "refreshed 2 hours ago" moves on
     }
 }
 

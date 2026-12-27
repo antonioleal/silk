@@ -15,8 +15,14 @@
   - Done: before a batch Silk lists the tools running outside it and stale
     slackpkg locks, and asks Cancel / Run anyway; background checks wait an
     hour; the terminal commands stop unless `--force`.
-- [ ] **Mirror status.** Show when the mirror was last refreshed, and warn if it
+- [x] **Mirror status.** Show when the mirror was last refreshed, and warn if it
   is stale or unreachable, instead of only reporting a failed check.
+  - Done: a line next to "Check for updates" ("Data refreshed 2 hours ago", or
+    "Mirror status: N warnings" in amber) with each tool's mirror, refresh time
+    and newest ChangeLog date in its tooltip. Warns about unreachable mirrors
+    (from the refresh output), data older than 7 days, and a Slackware mirror
+    behind another source of the same release. No network: only what the
+    tools downloaded.
 - [x] **Only one Silk at a time.** When Silk is started while another Silk
   is already running, show a warning and quit. Today nothing prevents two
   (for example the tray one started at login and a second from the menu).

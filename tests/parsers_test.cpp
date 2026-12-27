@@ -3,7 +3,7 @@
 // libslapt, slapt-src, sbopkg and slackpkg sources); the helper's whitelist;
 // the terminal mode's arguments; and the core modules (.new files, package
 // records, dependencies, caches, configuration files, merging, activity log,
-// changelogs).
+// changelogs, mirror status).
 // Prints "all tests passed", or one FAIL line per failed check (exit code 1).
 // "silk-tests --write-expect" rewrites the samples' .expect files instead.
 #include "cli.h"
@@ -20,6 +20,7 @@
 #include "libcheck.h"
 #include "changelog.h"
 #include "runningtools.h"
+#include "mirrorstatus.h"
 #include <zlib.h>
 #include <fstream>
 #include <fcntl.h>
@@ -1303,6 +1304,112 @@ int main(int argc, char** argv) {
         CHECK(changesFor(sbo, "plus42", "1.5.6-x86_64-1_SBo").empty());
         CHECK(changesFor(sbo, "plus42", "2.0-x86_64-1_SBo").empty());   // built newer than the repository
         CHECK(changesFor(sbo, "free42", "3.5.5c-x86_64-1_SBo").size() == 1);
+    }
+
+    {   // mirror status: dates, releases, warnings, refresh problems, the files
+        const time_t dec25 = changeLogDate("Fri Dec 25 23:50:39 UTC 2026");
+        CHECK(dec25 == 1798242639);
+        CHECK(changeLogDate("Sat Dec 19 01:20:55 UTC 2026") == dec25 - 6 * 86400 - 22 * 3600 - 29 * 60 - 44);
+        CHECK(changeLogDate("patches/packages/lz4-1.12.0-x86_64-1_slack15.0.txz:  Upgraded.") == 0);
+        CHECK(changeLogDate("") == 0);
+        CHECK(changeLogDate("Fri Foo 25 23:50:39 UTC 2026") == 0);
+        CHECK(slackwareRelease("http://ftp.gwdg.de/pub/linux/slackware/slackware64-15.0/") == "slackware64-15.0");
+        CHECK(slackwareRelease("https://mirrors.kernel.org/slackware/slackware-current") == "slackware-current");
+        CHECK(slackwareRelease("file:///mnt/slackwarearm-15.0/") == "slackwarearm-15.0");
+        CHECK(slackwareRelease("http://slackware.uk/salix/x86_64/15.0/").empty());
+        CHECK(slackwareRelease("http://www.slackbuilds.org/slackbuilds/15.0/").empty());
+        CHECK(timeAgo(1000, 1030) == "just now");
+        CHECK(timeAgo(1000, 1000 + 60) == "1 minute ago");
+        CHECK(timeAgo(1000, 1000 + 7200) == "2 hours ago");
+        CHECK(timeAgo(1000, 1000 + 3 * 86400 + 5) == "3 days ago");
+
+        const time_t now = dec25 + 3 * 86400;
+        MirrorInfo pkg{ToolId::Slackpkg, "http://a/slackware64-15.0/", "slackware64-15.0", now - 3600, dec25};
+        MirrorInfo get{ToolId::SlaptGet, "http://b/slackware64-15.0/", "slackware64-15.0", now - 3600, dec25};
+        MirrorInfo sbo{ToolId::Sbopkg, "SBo 15.0", "", 0, dec25};
+        CHECK(mirrorWarnings({pkg, get, sbo}, now).empty());
+        // behind: refreshed two days after the other's newest entry, still without it
+        get.changeLog = dec25 - 5 * 86400;
+        auto w = mirrorWarnings({pkg, get}, now);
+        CHECK(w.size() == 1 && w[0].find("slapt-get: the mirror http://b/slackware64-15.0/ is behind") == 0 &&
+              w[0].find("20 Dec 2026") != std::string::npos && w[0].find("25 Dec 2026") != std::string::npos);
+        // refreshed soon after the other's entry appeared: the mirror may still be syncing
+        get.refreshed = dec25 + 3600;
+        CHECK(mirrorWarnings({pkg, get}, now).empty());
+        // another release is not compared
+        get.refreshed = now - 3600;
+        get.release = "slackware64-current";
+        CHECK(mirrorWarnings({pkg, get}, now).empty());
+        // not refreshed for a week (once per tool)
+        pkg.refreshed = now - 8 * 86400;
+        w = mirrorWarnings({pkg}, now);
+        CHECK(w.size() == 1 && w[0] == "slackpkg: its data was last refreshed 8 days ago.");
+        CHECK(mirrorWarnings({pkg}, now, 9).empty());
+
+        auto p = refreshProblems(ToolId::Slackpkg, {"", "Error downloading from http://a/slackware64-15.0/.",
+                                                    "Please check your mirror and try again."}, 0);
+        CHECK(p.size() == 1 && p[0] == "slackpkg: could not download from the mirror http://a/slackware64-15.0/; it may be unreachable.");
+        p = refreshProblems(ToolId::Slackpkg, {"\t\tFILELIST.TXT seems to be older than the last one."}, 0);
+        CHECK(p.size() == 1 && p[0].find("is behind") != std::string::npos);
+        CHECK(refreshProblems(ToolId::Slackpkg, {"Updating the package lists..."}, 0).empty());
+        p = refreshProblems(ToolId::SlaptGet, {"Retrieving package data [http://b/slackware64-15.0/]...Failed",
+                                               "Failed to download: Couldn't resolve host name",
+                                               "Retrieving patch list [http://b/slackware64-15.0/]...Failed",
+                                               "Retrieving ChangeLog.txt [http://c/x/]...Done"}, 1);
+        CHECK(p.size() == 1 && p[0] == "slapt-get: could not download from the source http://b/slackware64-15.0/; it may be unreachable.");
+        p = refreshProblems(ToolId::SlaptGet, {"Retrieving package data [http://b/x/]...", "Failed to download: timeout"}, 1);
+        CHECK(p.size() == 1 && p[0].find("http://b/x/") != std::string::npos);
+        p = refreshProblems(ToolId::Sbopkg, {"rsync: [Receiver] failed to connect to slackbuilds.org: Connection refused (111)"}, 1);
+        CHECK(p.size() == 1 && p[0].find("could not sync with its repository") != std::string::npos);
+        p = refreshProblems(ToolId::SlaptSrc, {"Download failed: Couldn't resolve host name"}, 1);
+        CHECK(p.size() == 1 && p[0].find("the source may be unreachable") != std::string::npos);
+        p = refreshProblems(ToolId::Sbopkg, {"something else"}, 2);
+        CHECK(p.size() == 1 && p[0] == "sbopkg: the refresh failed (exit code 2); the data of its last refresh is used.");
+
+        char tmpl[] = "/tmp/silk-mirror-XXXXXX";
+        std::string dir = mkdtemp(tmpl);
+        namespace fs = std::filesystem;
+        auto write = [](const std::string& path, const std::string& text, time_t when) {
+            fs::create_directories(fs::path(path).parent_path());
+            std::ofstream(path) << text;
+            struct timespec ts[2] = {{when, 0}, {when, 0}};
+            utimensat(AT_FDCWD, path.c_str(), ts, 0);
+        };
+        MirrorPaths mp;
+        mp.slackpkgMirrors = dir + "/mirrors";
+        mp.slackpkgData = dir + "/slackpkg";
+        mp.slaptGetRc = dir + "/slapt-getrc";
+        mp.slaptSrcRc = dir + "/slapt-srcrc";
+        mp.sbopkgConf = dir + "/sbopkg.conf";
+        mp.record = dir + "/state/refreshed";
+        write(mp.slackpkgMirrors, "# http://old/slackware64-15.0/\n\nhttp://a/slackware64-15.0/\nhttp://b/slackware64-15.0/\n", 0);
+        write(mp.slackpkgData + "/ChangeLog.txt", "Fri Dec 25 23:50:39 UTC 2026\nl/x.txz: Upgraded.\n", now - 100);
+        auto m = readMirrors(ToolId::Slackpkg, mp);
+        CHECK(m.size() == 1 && m[0].source == "http://a/slackware64-15.0/" && m[0].release == "slackware64-15.0" &&
+              m[0].changeLog == dec25 && m[0].refreshed == now - 100);
+        write(mp.slaptGetRc, "WORKINGDIR=" + dir + "/work\nSOURCE=http://b/slackware64-15.0/:OFFICIAL\nSOURCE=http://c/extra\n", 0);
+        write(dir + "/work/.http:##b#slackware64-15.0#ChangeLog.txt", "Sat Dec 19 01:20:55 UTC 2026\n", now - 500);
+        write(dir + "/work/.http:##b#slackware64-15.0#patches#PACKAGES.TXT", "x", now - 200);
+        m = readMirrors(ToolId::SlaptGet, mp);
+        CHECK(m.size() == 2 && m[0].source == "http://b/slackware64-15.0/" && m[0].refreshed == now - 200 &&
+              m[0].changeLog == changeLogDate("Sat Dec 19 01:20:55 UTC 2026"));
+        CHECK(m.size() == 2 && m[1].source == "http://c/extra/" && m[1].refreshed == 0 && m[1].changeLog == 0 &&
+              m[1].release.empty());
+        write(mp.sbopkgConf, "REPO_ROOT=${REPO_ROOT:-" + dir + "/sbo}\nREPO_BRANCH=${REPO_BRANCH:-15.0}\n", 0);
+        write(dir + "/sbo/SBo/15.0/ChangeLog.txt", "Fri Dec 25 23:50:39 UTC 2026\n", 0);
+        m = readMirrors(ToolId::Sbopkg, mp);
+        CHECK(m.size() == 1 && m[0].source == "SBo 15.0" && m[0].changeLog == dec25 && m[0].refreshed == 0);
+        // Silk's record: sbopkg's refresh time, and newer than slapt-get's files
+        recordRefresh(ToolId::Sbopkg, now - 60, mp.record);
+        recordRefresh(ToolId::SlaptGet, now - 30, mp.record);
+        CHECK(recordedRefreshes(mp.record).size() == 2);
+        CHECK(readMirrors(ToolId::Sbopkg, mp)[0].refreshed == now - 60);
+        CHECK(readMirrors(ToolId::SlaptGet, mp)[0].refreshed == now - 30);
+        write(mp.slaptSrcRc, "BUILDDIR=" + dir + "/src\nSOURCE=http://www.slackbuilds.org/slackbuilds/15.0/\n", 0);
+        write(dir + "/src/slackbuilds_data", "x", now - 7);
+        m = readMirrors(ToolId::SlaptSrc, mp);
+        CHECK(m.size() == 1 && m[0].refreshed == now - 7 && m[0].source == "http://www.slackbuilds.org/slackbuilds/15.0/");
+        fs::remove_all(dir);
     }
 
     if (failures) std::printf("%d failure(s)\n", failures);

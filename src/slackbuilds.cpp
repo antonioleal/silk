@@ -107,8 +107,8 @@ SlackBuildRepo readSlaptSrcRepo() {
     return parseSlaptSrcData(readLines(builddir + "/slackbuilds_data"));
 }
 
-std::string sbopkgRepoDir() {
-    auto conf = readLines("/etc/sbopkg/sbopkg.conf");
+std::string sbopkgRepoDir(const std::string& confPath) {
+    auto conf = readLines(confPath);
     return shellValue(conf, "REPO_ROOT", "/var/lib/sbopkg") + "/" + shellValue(conf, "REPO_NAME", "SBo") + "/" +
            shellValue(conf, "REPO_BRANCH", "15.0");
 }

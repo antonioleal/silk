@@ -37,8 +37,9 @@ SlackBuildRepo readSlaptSrcRepo();
 SlackBuildRepo readSbopkgRepo();
 
 // sbopkg's copy of the repository: REPO_ROOT/REPO_NAME/REPO_BRANCH from
-// /etc/sbopkg/sbopkg.conf (default /var/lib/sbopkg/SBo/15.0).
-std::string sbopkgRepoDir();
+// /etc/sbopkg/sbopkg.conf (default /var/lib/sbopkg/SBo/15.0); conf: another
+// sbopkg.conf (tests).
+std::string sbopkgRepoDir(const std::string& conf = "/etc/sbopkg/sbopkg.conf");
 
 // What the repository's index says about one SlackBuild.
 struct SlackBuildEntry {

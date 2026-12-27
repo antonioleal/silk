@@ -33,6 +33,16 @@ itself and tells you if something did not complete.</li>
 Preferences, which installed packages have newer versions.</li>
 <li><b>Refresh repository data first</b>: download the tools' package lists before
 checking (recommended; untick it to check quickly against the lists you have).</li>
+<li>Next to it: <b>Data refreshed 2 hours ago</b> (the oldest refresh of the enabled tools),
+or <b>Mirror status: 1 warning</b> in amber. Hold the mouse over it to see each tool's
+mirror, when its data was refreshed and the date of its newest ChangeLog entry, and the
+warnings: a mirror a refresh could not reach, data not refreshed for 7 days or more, or
+a Slackware mirror that is behind (its newest ChangeLog entry is older than another
+source of the same release has, e.g. slapt-get's OFFICIAL source, although it was
+refreshed more than a day later). The warnings also go to the log after each check.
+Silk contacts no server for this: it reads what the tools downloaded. sbopkg keeps
+the server's file times, so its refresh time is known only once Silk has refreshed
+it.</li>
 <li>Each row is one update offered by one tool, coloured by tool. The same package can
 appear twice when two tools offer it; upgrade it with one of them and the other row
 disappears.</li>
