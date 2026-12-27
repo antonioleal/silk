@@ -567,6 +567,61 @@ int main(int argc, char** argv) {
             CHECK(!allowedEnv(n, "-j4"));
     }
 
+    {   // private temporary files: $XDG_RUNTIME_DIR when it is safe, else /tmp
+        char tmpl[] = "/tmp/silk-test-tmpXXXXXX";
+        char real[PATH_MAX];
+        std::string dir = realpath(mkdtemp(tmpl), real) ? real : tmpl;   // mode 0700, ours
+        CHECK(privateTempDir(dir.c_str()) == dir);
+        CHECK(privateTempDir(nullptr) == "/tmp");
+        CHECK(privateTempDir("") == "/tmp");
+        CHECK(privateTempDir("run/user/1000") == "/tmp");             // not absolute
+        CHECK(privateTempDir((dir + "/missing").c_str()) == "/tmp");
+        CHECK(symlink(dir.c_str(), (dir + "/link").c_str()) == 0);
+        CHECK(privateTempDir((dir + "/link").c_str()) == "/tmp");      // a symbolic link
+        mkdir((dir + "/open").c_str(), 0700);
+        chmod((dir + "/open").c_str(), 0755);
+        CHECK(privateTempDir((dir + "/open").c_str()) == "/tmp");      // others may look in
+        chmod((dir + "/open").c_str(), 0710);
+        CHECK(privateTempDir((dir + "/open").c_str()) == "/tmp");
+        std::ofstream(dir + "/file") << "x";
+        chmod((dir + "/file").c_str(), 0600);
+        CHECK(privateTempDir((dir + "/file").c_str()) == "/tmp");      // not a directory
+        CHECK(privateTempDir("/") == "/tmp");                          // root's, and open
+        const char* rt = getenv("XDG_RUNTIME_DIR");
+        CHECK(privateTempDir() == privateTempDir(rt));
+
+        std::string path;
+        {
+            TempFile t("silk-test", "line 1\nline 2", dir);
+            CHECK(t.ok() && t.path().rfind(dir + "/silk-test-", 0) == 0 && t.path().size() == dir.size() + 17);
+            path = t.path();
+            std::ifstream in(path);
+            std::stringstream ss;
+            ss << in.rdbuf();
+            CHECK(ss.str() == "line 1\nline 2");
+            struct stat st;
+            CHECK(stat(path.c_str(), &st) == 0 && (st.st_mode & 0777) == 0600 && st.st_uid == geteuid());
+            TempFile t2("silk-test", "", dir);                             // an empty one, another name
+            CHECK(t2.ok() && t2.path() != path);
+        }
+        CHECK(access(path.c_str(), F_OK) != 0);                         // removed with the object
+        {
+            TempFile big("silk-test", std::string(3 * 1024 * 1024, 'x'), dir);   // written in full
+            struct stat st;
+            CHECK(big.ok() && stat(big.path().c_str(), &st) == 0 && st.st_size == 3 * 1024 * 1024);
+        }
+        CHECK(!TempFile("silk-test", "x", dir + "/missing").ok());       // no such directory
+        {
+            TempFile d("silk-test", "x");                                 // the default place
+            CHECK(d.ok() && d.path().rfind(privateTempDir() + "/silk-test-", 0) == 0);
+        }
+        unlink((dir + "/link").c_str());
+        unlink((dir + "/file").c_str());
+        rmdir((dir + "/open").c_str());
+        rmdir(dir.c_str());
+        CHECK(access(dir.c_str(), F_OK) != 0);                          // nothing left behind
+    }
+
     {   // root helper: the file checks of a .new path (in a private directory)
         char tmpl[] = "/tmp/silk-test-newXXXXXX";
         char real[PATH_MAX];

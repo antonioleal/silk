@@ -2,7 +2,9 @@
 #include "common.h"
 
 #include <cerrno>
+#include <cstdlib>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -185,6 +187,38 @@ std::string trim(const std::string& s) {
     if (a == std::string::npos) return "";
     size_t b = s.find_last_not_of(" \t");
     return s.substr(a, b - a + 1);
+}
+
+std::string privateTempDir() { return privateTempDir(getenv("XDG_RUNTIME_DIR")); }
+
+std::string privateTempDir(const char* runtimeDir) {
+    struct stat st;
+    if (runtimeDir && runtimeDir[0] == '/' && lstat(runtimeDir, &st) == 0 && S_ISDIR(st.st_mode) &&
+        st.st_uid == geteuid() && (st.st_mode & 077) == 0)
+        return runtimeDir;
+    return "/tmp";
+}
+
+TempFile::TempFile(const std::string& prefix, const std::string& content, const std::string& dir) {
+    std::string tmpl = dir + "/" + prefix + "-XXXXXX";
+    int fd = mkstemp(tmpl.data());   // mode 0600: only this user can read it
+    if (fd < 0) return;
+    size_t done = 0;
+    while (done < content.size()) {
+        ssize_t n = write(fd, content.data() + done, content.size() - done);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        done += static_cast<size_t>(n);
+    }
+    if (close(fd) != 0 || done != content.size()) {
+        unlink(tmpl.c_str());
+        return;
+    }
+    m_path = tmpl;
+}
+
+TempFile::~TempFile() {
+    if (!m_path.empty()) unlink(m_path.c_str());
 }
 
 } // namespace silk

@@ -71,4 +71,31 @@ std::string trim(const std::string& s);
 // process could be created.
 int runAndCapture(const std::vector<std::string>& argv, std::vector<std::string>& lines);
 
+// Where Silk puts its short-lived private files: $XDG_RUNTIME_DIR when it is
+// an absolute path to a real directory (not a symbolic link) owned by this
+// user and closed to others (no group/other access): the user's own
+// directory in memory, emptied at logout. Otherwise /tmp.
+// Input: runtimeDir, the value to check; by default $XDG_RUNTIME_DIR.
+std::string privateTempDir();
+std::string privateTempDir(const char* runtimeDir);
+
+// A private temporary file holding the given text, removed when the object
+// goes out of scope. Created with mkstemp (mode 0600, a name nobody can
+// guess) in privateTempDir(). For copies of configuration files, which may
+// come from files only root can read, given to diff or bash -n.
+class TempFile {
+public:
+    // Input: prefix of the file name ("silk-merge"), and the text. ok()
+    // tells whether the file could be created and written in full.
+    TempFile(const std::string& prefix, const std::string& content, const std::string& dir = privateTempDir());
+    ~TempFile();
+    TempFile(const TempFile&) = delete;
+    TempFile& operator=(const TempFile&) = delete;
+    bool ok() const { return !m_path.empty(); }
+    const std::string& path() const { return m_path; }
+
+private:
+    std::string m_path;
+};
+
 } // namespace silk

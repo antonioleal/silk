@@ -209,15 +209,12 @@ private:
         problems.Trim();
         if (!fixOnly) {
             // diff between the file on disk and the new text, as the user
-            char tmpl[] = "/tmp/silk-edit-XXXXXX";
-            int fd = mkstemp(tmpl);
-            if (fd < 0) return;
-            ssize_t ignored = write(fd, content.data(), content.size());
-            (void)ignored;
-            close(fd);
             std::vector<std::string> diff;
-            silk::runAndCapture({"/usr/bin/diff", "-u", f.path, tmpl}, diff);
-            unlink(tmpl);
+            {
+                silk::TempFile tmp("silk-edit", content);
+                if (!tmp.ok()) return;
+                silk::runAndCapture({"/usr/bin/diff", "-u", f.path, tmp.path()}, diff);
+            }
             for (auto& l : diff)   // show the real file name instead of the temporary one
                 if (l.rfind("+++ ", 0) == 0) l = "+++ " + f.path + " (new)";
             bool yes = ShowDiff(this, "Save " + U(f.path), diff,

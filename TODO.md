@@ -68,9 +68,13 @@
     (and that they never install), the ENV names and MAKEFLAGS values. The
     `.new` file checks (regular file, no symbolic link in the path or as the
     current file) are now `isPlainNewFile`, tested in a private directory.
-- [ ] **Private temporary files.** The merge, edit and config-check temporary
+- [x] **Private temporary files.** The merge, edit and config-check temporary
   files are created in `/tmp` (with mkstemp). Use `$XDG_RUNTIME_DIR` when it is
   set.
+  - Done: `TempFile` (common.h) writes them in `$XDG_RUNTIME_DIR` when it is a
+    real directory owned by the user and closed to others, otherwise in
+    `/tmp`, and removes them when done. Used by the four places that had
+    their own mkstemp code.
 
 ## Reach
 

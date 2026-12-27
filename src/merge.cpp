@@ -4,7 +4,6 @@
 
 #include <fstream>
 #include <sstream>
-#include <unistd.h>
 
 namespace silk {
 
@@ -55,30 +54,20 @@ bool diffTextsForMerge(const std::string& mineText, const std::string& theirsTex
                        std::vector<MergeBlock>& blocks, std::string& err) {
     // Compare copies that always end with a newline: otherwise diff treats a
     // last line without one as different from the same line with one.
-    std::string copies[2];
-    const std::string* texts[2] = {&mineText, &theirsText};
-    for (int i = 0; i < 2; ++i) {
-        std::string text = *texts[i];
+    auto withNewline = [](std::string text) {
         if (!text.empty() && text.back() != '\n') text += '\n';
-        char tmpl[] = "/tmp/silk-merge-XXXXXX";
-        int fd = mkstemp(tmpl);   // created with mode 0600: only this user can read it
-        if (fd < 0) {
-            err = "cannot create a temporary file";
-            for (int k = 0; k < i; ++k) unlink(copies[k].c_str());
-            return false;
-        }
-        ssize_t ignored = write(fd, text.data(), text.size());
-        (void)ignored;
-        close(fd);
-        copies[i] = tmpl;
+        return text;
+    };
+    TempFile mine("silk-merge", withNewline(mineText)), theirs("silk-merge", withNewline(theirsText));
+    if (!mine.ok() || !theirs.ok()) {
+        err = "cannot create a temporary file";
+        return false;
     }
     // %l is the line without its newline; the newline is added explicitly.
     std::vector<std::string> out;
     int code = runAndCapture({"/usr/bin/diff", "--unchanged-line-format= %l\n", "--old-line-format=-%l\n",
-                              "--new-line-format=+%l\n", copies[0], copies[1]},
+                              "--new-line-format=+%l\n", mine.path(), theirs.path()},
                              out);
-    unlink(copies[0].c_str());
-    unlink(copies[1].c_str());
     if (code > 1) {   // 0 same, 1 different, 2 trouble
         err = "diff failed";
         for (const auto& l : out) err += ": " + l;

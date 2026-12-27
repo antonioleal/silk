@@ -6,7 +6,6 @@
 #include <cstdlib>
 #include <sstream>
 #include <sys/stat.h>
-#include <unistd.h>
 
 namespace silk {
 
@@ -95,21 +94,16 @@ std::vector<std::string> checkConfig(const std::string& path, const std::string&
         problems.push_back("there is no BUILDDIR= line");
 
     if (e->shell) {   // bash -n: parse only, nothing is executed
-        char tmpl[] = "/tmp/silk-check-XXXXXX";
-        int fd = mkstemp(tmpl);
-        if (fd >= 0) {
-            ssize_t ignored = write(fd, content.data(), content.size());
-            (void)ignored;
-            close(fd);
+        TempFile tmp("silk-check", content);
+        if (tmp.ok()) {
             std::vector<std::string> out;
             // bash -n can report an error and still exit 0 (an unclosed "(" for
             // example), and says nothing about a file without errors
-            if (runAndCapture({"/bin/bash", "-n", tmpl}, out) != 0 || !out.empty()) {
+            if (runAndCapture({"/bin/bash", "-n", tmp.path()}, out) != 0 || !out.empty()) {
                 std::string msg = "shell syntax error";
                 for (const auto& o : out) msg += ": " + trim(o.substr(o.find(':') == std::string::npos ? 0 : o.find(':') + 1));
                 problems.push_back(msg);
             }
-            unlink(tmpl);
         }
     }
     return problems;

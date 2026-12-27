@@ -166,24 +166,12 @@ private:
         }
         // what changes in the current file (from its contents: it may be
         // readable only by root); private temporary files, removed at once
-        std::string files[2];
-        const std::string* texts[2] = {&m_mine, &content};
-        for (int i = 0; i < 2; ++i) {
-            char tmpl[] = "/tmp/silk-merged-XXXXXX";
-            int fd = mkstemp(tmpl);
-            if (fd < 0) {
-                if (i) unlink(files[0].c_str());
-                return;
-            }
-            ssize_t ignored = write(fd, texts[i]->data(), texts[i]->size());
-            (void)ignored;
-            close(fd);
-            files[i] = tmpl;
-        }
         std::vector<std::string> diff;
-        silk::runAndCapture({"/usr/bin/diff", "-u", files[0], files[1]}, diff);
-        unlink(files[0].c_str());
-        unlink(files[1].c_str());
+        {
+            silk::TempFile mine("silk-merged", m_mine), merged("silk-merged", content);
+            if (!mine.ok() || !merged.ok()) return;
+            silk::runAndCapture({"/usr/bin/diff", "-u", mine.path(), merged.path()}, diff);
+        }
         for (auto& l : diff)
             if (l.rfind("--- ", 0) == 0) l = "--- " + m_file.current;
         for (auto& l : diff)
