@@ -886,15 +886,23 @@ void SilkFrame::OnHoldSelected(PkgList* list) {
     // of its own also into that one, so the tool leaves it out in the terminal
     std::vector<std::string> silkNames = silk::readSilkHeld();
     const size_t before = silkNames.size();
+    // Slackware tab: a Slackware package goes into both binary tools' lists
+    // (those enabled), whichever of them installs it
+    std::vector<ToolId> distroTools;
+    if (list == m_distro)
+        for (ToolId t : ActiveTools())
+            if (t == ToolId::Slackpkg || t == ToolId::SlaptGet) distroTools.push_back(t);
     std::map<ToolId, std::vector<std::string>> names;
     wxString lines;
     for (const auto& r : rows) {
         silkNames.push_back(r.name);
         wxString where = "Silk";
-        if (!silk::holdFile(r.tool).empty()) {
-            names[r.tool].push_back(r.name);
-            where += wxString(", ") + silk::toolName(r.tool);
-        }
+        std::vector<ToolId> tools = list == m_distro ? distroTools : std::vector<ToolId>{r.tool};
+        for (ToolId t : tools)
+            if (!silk::holdFile(t).empty()) {
+                names[t].push_back(r.name);
+                where += wxString(", ") + silk::toolName(t);
+            }
         lines += wxString::Format("\n    %s  (%s)", U(r.name), where);
     }
     std::map<ToolId, std::string> contents;
@@ -920,7 +928,12 @@ void SilkFrame::OnHoldSelected(PkgList* list) {
     silkNames = silk::parseSilkHeld(silk::formatSilkHeld(silkNames));
     if (silkNames.size() != before) {
         std::string list;
-        for (const auto& r : rows) list += (list.empty() ? "" : ", ") + r.name;
+        std::vector<std::string> logged;   // a package ticked in two tools' rows: once
+        for (const auto& r : rows)
+            if (std::find(logged.begin(), logged.end(), r.name) == logged.end()) {
+                logged.push_back(r.name);
+                list += (list.empty() ? "" : ", ") + r.name;
+            }
         if (!silk::writeSilkHeld(silkNames)) {
             wxMessageBox(U(silk::silkHeldPath()) + " cannot be written.", "Hold selected", wxOK | wxICON_ERROR, this);
             return;

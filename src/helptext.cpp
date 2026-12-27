@@ -61,8 +61,8 @@ list (slackpkg's <tt>/etc/slackpkg/blacklist</tt>, slapt-get's <tt>EXCLUDE=</tt>
 in the terminal too. <b>Held...</b> lists the held packages and where each is held; tick
 the ones to release (from every list) and check for updates again to see them. Patterns
 in the tools' lists (e.g. <tt>kernel-.*</tt>) are edited in <i>File &gt; Tool
-configuration</i>. Both buttons are also on the <i>Search &amp; Install</i> and
-<i>Installed</i> tabs.</li>
+configuration</i>. Both buttons are also on the <i>Slackware</i>, <i>Search &amp;
+Install</i> and <i>Installed</i> tabs.</li>
 </ul>
 <p>The ChangeLogs are those the tools download when they refresh: slackpkg's (and
 slackpkg+'s repositories), slapt-get's and sbopkg's. slapt-src keeps none, so its
@@ -111,6 +111,9 @@ installed</i>.</li>
 <li><b>Install selected</b> uses slackpkg or slapt-get, whichever comes first among the
 enabled tools; the note above the list tells which. A package installed in the version
 listed is reinstalled (untick <b>Only packages not installed</b> to see it).</li>
+<li><b>Hold selected</b> and <b>Held...</b>: keep packages from being upgraded, as on
+the <i>Updates tab</i>. A package is held in Silk's list and in both slackpkg's
+<tt>blacklist</tt> and slapt-get's <tt>EXCLUDE=</tt> (those enabled), whichever installs it.</li>
 </ul>
 <p>The list comes from the package lists slackpkg (or slapt-get) downloads. If the tab
 says it was not found, check for updates once with one of them enabled.</p>

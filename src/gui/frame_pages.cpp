@@ -282,7 +282,9 @@ wxPanel* SilkFrame::MakeDistroPage(wxWindow* parent) {
     s->Add(top, 0, wxEXPAND | wxALL, FromDIP(6));
     s->Add(m_distroNote, 0, wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
     s->Add(m_distro, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
-    s->Add(MakeSelectButtons(p, m_distro, apply), 0, wxEXPAND | wxALL, FromDIP(6));
+    wxSizer* distroButtons = MakeSelectButtons(p, m_distro, apply);
+    AddHoldButtons(p, distroButtons, m_distro);
+    s->Add(distroButtons, 0, wxEXPAND | wxALL, FromDIP(6));
     p->SetSizer(s);
 
     m_seriesChoice->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { m_distro->Rebuild(); });

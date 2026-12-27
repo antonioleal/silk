@@ -278,11 +278,12 @@ private:
     // ticked rows, works out the dependencies, asks for confirmation and
     // queues the jobs. verb names the action in the dialogs.
     void OnApply(PkgList* list, const wxString& verb);
-    // Held packages (holds.h), on the Updates, Search and Installed tabs:
+    // Held packages (holds.h), on the Slackware, Updates, Search and Installed tabs:
     // "Hold selected" adds the ticked packages to Silk's own list (any tool,
     // installed packages too) and, for a row of a tool that keeps one, to
     // that tool's list (written through the helper, write-config) so the
-    // tool leaves it out in the terminal too. "Held..." lists the held
+    // tool leaves it out in the terminal too; on the Slackware tab, to both
+    // slackpkg's and slapt-get's (those enabled). "Held..." lists the held
     // packages and releases the chosen ones from every list.
     void OnHoldSelected(PkgList* list);
     void OnShowHeld();

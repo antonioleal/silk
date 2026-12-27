@@ -64,11 +64,12 @@
   "Held" filter lists them and releases them again.
   To re-analyse: Right-Click is already used. How it could be done.
   - Done: buttons instead of the right-click (which keeps opening the package
-    information), on the Updates, Search and Installed tabs. "Hold selected"
+    information), on the Slackware, Updates, Search and Installed tabs. "Hold selected"
     adds the ticked packages to Silk's own list (`~/.config/silk-held`, by
     name, any tool, slapt-src and installed packages included): Silk no
     longer offers or upgrades them. A row of slackpkg, slapt-get or sbopkg
-    also goes into that tool's list, through the helper with a backup
+    also goes into that tool's list (a Slackware tab row into both
+    slackpkg's and slapt-get's), through the helper with a backup
     (slackpkg: a line with the name; slapt-get: `^name$` in `EXCLUDE=`;
     sbopkg: `^name-[^-]*-[^-]*-[^-]*$`, since sbopkg's `grep -v` would also
     hide names containing a plain name), so the terminal follows it too.
