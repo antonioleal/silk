@@ -80,3 +80,17 @@
 
 - [ ] **Translations.** Make the interface text translatable with gettext
   (`_()`). There are none yet, so all text is English only.
+  - Languages: English, Portuguese (Portugal, `pt`), French (`fr`), German
+    (`de`), Italian (`it`) and Spanish (`es`).
+  - Language choice: File > Preferences, "Language:" with "System default"
+    (follow the locale) first, then the languages in alphabetical order, each
+    named in its own language: Deutsch, English, Español, Français, Italiano,
+    Português (only those with a `silk.mo`, English always). Saved in
+    `silk.conf` (`Language=pt`, empty for the system default). Takes effect
+    at the next start (wx loads the language once); Preferences says so and
+    may offer "Restart now" (the running Silk quits and starts the new one,
+    after the queue is idle). The tray follows it; the terminal mode follows
+    `LANG`. The activity log, tool output and settings stay English.
+  - Steps: first the interface (GUI, messages from the core, terminal mode);
+    the help pages ("Using Silk") are a second step and stay English until
+    then.
