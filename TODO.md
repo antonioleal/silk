@@ -66,6 +66,26 @@
   Before a batch starts, warn when the space where the packages go or where
   SlackBuilds are built (e.g. `/tmp/SBo`) is low, so a long build does not
   fail after an hour because the disk filled up.
+- [ ] **Unused SlackBuild dependencies.** When a SlackBuild package is removed,
+  offer the SlackBuild packages that were only there for it. Slackware
+  records neither dependencies nor why a package was installed, so this
+  works from the removal, not from the whole system.
+  - Candidates: the removed package's dependencies from REQUIRES (slapt-src
+    or sbopkg data, directly and through others) that are installed with the
+    `_SBo` tag (never Slackware's own), that no other installed package
+    requires (reverse lookup, `revdeps.h`), and whose shared libraries no
+    other installed program uses (the removal's library check). Repeated
+    down the tree: removing X may free Y.
+  - Shown in the confirmation as unticked lines, e.g. `libfoo  (sbopkg, no
+    longer needed)`: nothing extra is removed unless ticked.
+  - Limits (in the help): build-time-only dependencies are not told apart
+    (needed again at the next upgrade); `%README%` optional ones are never
+    offered; a dependency may also be used directly (hence unticked).
+  - Optional improvement: from then on, record in `~/.local/state/silk/` which
+    packages Silk built only as dependencies, so they can be told apart from
+    packages installed on purpose, and add an Installed-tab filter
+    "SlackBuild dependencies no longer needed" (a hint: packages installed
+    before the record, or with other tools, are not in it).
 
 ## Code health
 
