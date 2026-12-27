@@ -2,12 +2,14 @@
 // big, and the checked commands the root helper uses to clean them.
 #include "caches.h"
 
+#include <algorithm>
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 
 namespace silk {
@@ -215,6 +217,90 @@ std::string humanSize(std::uint64_t bytes) {
     if (u == 0) std::snprintf(buf, sizeof buf, "%llu bytes", static_cast<unsigned long long>(bytes));
     else std::snprintf(buf, sizeof buf, "%.1f %s", v, units[u]);
     return buf;
+}
+
+// ---------------------------------------------------------------- free space
+
+std::vector<BatchDir> batchDirs(const std::vector<ToolId>& tools) {
+    std::vector<BatchDir> out;
+    auto add = [&](const std::string& dir, const std::string& what, bool build) {
+        if (dir.empty() || dir[0] != '/') return;
+        for (auto& d : out)
+            if (d.dir == dir) {   // one entry per directory: what it is for, joined
+                if (d.what.find(what) == std::string::npos) d.what += ", " + what;
+                d.build |= build;
+                return;
+            }
+        out.push_back({dir, what, build});
+    };
+    for (ToolId t : tools) switch (t) {
+        case ToolId::Slackpkg: add(dirOf(CacheKind::SlackpkgPackages), "slackpkg downloads", false); break;
+        case ToolId::SlaptGet: add(dirOf(CacheKind::SlaptGetPackages), "slapt-get downloads", false); break;
+        case ToolId::SlaptSrc:
+            add(dirOf(CacheKind::SlaptSrcBuild), "slapt-src builds", true);
+            add("/tmp", "built packages", false);   // the SlackBuilds' OUTPUT
+            break;
+        case ToolId::Sbopkg:
+            add(dirOf(CacheKind::SbopkgBuild), "sbopkg builds", true);
+            add(dirOf(CacheKind::SbopkgSources), "sbopkg sources", false);
+            add(dirOf(CacheKind::SbopkgPackages), "built packages", false);
+            break;
+        case ToolId::Pkgtools: break;
+        }
+    if (!out.empty()) add("/", "installed packages", false);
+    return out;
+}
+
+bool freeSpace(const std::string& path, std::uint64_t& device, std::uint64_t& freeBytes) {
+    std::string p = path;
+    struct stat st;
+    while (stat(p.c_str(), &st) != 0) {   // not made yet: its parent's file system
+        if (p == "/" || p.empty()) return false;
+        size_t slash = p.rfind('/');
+        p = slash == 0 ? "/" : p.substr(0, slash);
+    }
+    struct statvfs vfs;
+    if (statvfs(p.c_str(), &vfs) != 0) return false;
+    device = static_cast<std::uint64_t>(st.st_dev);
+    freeBytes = static_cast<std::uint64_t>(vfs.f_bfree) * vfs.f_frsize;   // root may use the reserved blocks
+    return true;
+}
+
+std::vector<LowSpace> lowSpace(const std::vector<BatchDir>& dirs, FreeSpaceFn fn) {
+    struct Fs {
+        std::uint64_t device;
+        LowSpace l;
+    };
+    std::vector<Fs> fss;
+    for (const auto& d : dirs) {
+        std::uint64_t dev = 0, free = 0;
+        if (!fn(d.dir, dev, free)) continue;
+        const std::uint64_t advised = d.build ? kBuildSpace : kOtherSpace;
+        Fs* f = nullptr;
+        for (auto& x : fss)
+            if (x.device == dev) f = &x;
+        if (!f) {
+            fss.push_back({dev, {}});
+            f = &fss.back();
+            f->l.freeBytes = free;
+        }
+        f->l.dirs.push_back(d.dir);
+        f->l.whats.push_back(d.what);
+        f->l.advised = std::max(f->l.advised, advised);
+    }
+    std::vector<LowSpace> out;
+    for (auto& f : fss)
+        if (f.l.freeBytes < f.l.advised) out.push_back(f.l);
+    return out;
+}
+
+std::string describe(const LowSpace& l) {
+    std::string dirs, whats;
+    for (size_t i = 0; i < l.dirs.size(); ++i) {
+        dirs += (i ? ", " : "") + l.dirs[i];
+        whats += (i ? ", " : "") + l.whats[i];
+    }
+    return dirs + " (" + whats + "): " + humanSize(l.freeBytes) + " free, " + humanSize(l.advised) + " advised";
 }
 
 } // namespace silk

@@ -278,6 +278,10 @@ private:
     // ticked rows, works out the dependencies, asks for confirmation and
     // queues the jobs. verb names the action in the dialogs.
     void OnApply(PkgList* list, const wxString& verb);
+    // Before a batch: warns when a file system the tools write to (downloads,
+    // build directories, /) has less free space than advised (caches.h), and
+    // asks whether to start anyway. Returns whether to go on.
+    bool SpaceAllowed(const std::vector<ToolId>& tools);
     // Held packages (holds.h), on the Slackware, Updates, Search and Installed tabs:
     // "Hold selected" adds the ticked packages to Silk's own list (any tool,
     // installed packages too) and, for a row of a tool that keeps one, to

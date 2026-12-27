@@ -77,10 +77,19 @@
     in the tools' lists) and releases the ticked ones from all lists.
     Terminal mode `update` leaves them out of sbopkg's upgrade and warns that
     the other tools upgrade all they offer. `holds.h`, with tests.
-- [ ] **Disk space check before a batch.** Nothing checks free space today.
+- [x] **Disk space check before a batch.** Nothing checks free space today.
   Before a batch starts, warn when the space where the packages go or where
   SlackBuilds are built (e.g. `/tmp/SBo`) is low, so a long build does not
   fail after an hour because the disk filled up.
+  - Done: before a batch (window: Install/Upgrade selected, before the
+    confirmation; terminal: update, install, build), Silk checks the file
+    systems the tools write to, from their configuration files: downloads
+    (slackpkg `TEMP`, slapt-get `WORKINGDIR`), build directories (sbopkg
+    `TMP`, slapt-src `BUILDDIR`), sbopkg's sources and packages, `/tmp` for
+    slapt-src's packages, and `/`. Each file system once; 5 GB advised where
+    SlackBuilds are built, 1 GB elsewhere (free space as root). The window
+    asks Cancel / Start anyway; the terminal asks, `-y`/`--force` go on, no
+    terminal stops. `caches.h` (`batchDirs`, `lowSpace`), with tests.
 - [ ] **Unused SlackBuild dependencies.** When a SlackBuild package is removed,
   offer the SlackBuild packages that were only there for it. Slackware
   records neither dependencies nor why a package was installed, so this

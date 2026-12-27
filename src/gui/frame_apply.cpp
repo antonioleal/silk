@@ -7,6 +7,7 @@
 #include "libcheck.h"
 #include "runningtools.h"
 #include "holds.h"
+#include "caches.h"
 #include "configfiles.h"
 #include <fstream>
 #include <sstream>
@@ -340,6 +341,24 @@ bool SilkFrame::OtherToolsAllowed(bool background) {
     return go;
 }
 
+bool SilkFrame::SpaceAllowed(const std::vector<ToolId>& tools) {
+    auto low = silk::lowSpace(silk::batchDirs(tools));
+    if (low.empty()) return true;
+    wxString text = "Little free disk space where this batch writes:\n";
+    std::string what;
+    for (const auto& l : low) {
+        text += "\n    " + U(silk::describe(l));
+        what += (what.empty() ? "" : "; ") + silk::describe(l);
+    }
+    text += "\n\nA build or download that fills the disk fails part way, possibly after a long time. "
+            "Free some space first (File > Clean caches), or start anyway if the packages are small.";
+    wxMessageDialog dlg(this, text, "Low disk space", wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+    dlg.SetYesNoLabels("Start anyway", "Cancel");
+    bool go = dlg.ShowModal() == wxID_YES;
+    silk::activity::write(go ? "WARN" : "RESULT", "low disk space (" + what + "); " + (go ? "started anyway" : "cancelled"));
+    return go;
+}
+
 void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     auto rows = list->CheckedRows();
     if (rows.empty()) {
@@ -360,6 +379,13 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
         }
     }
     if (!OtherToolsAllowed(false)) return;
+    {   // free space where the tools download, build and install
+        std::vector<ToolId> tools;
+        for (const auto& r : rows)
+            if (r.op != "remove" && std::find(tools.begin(), tools.end(), r.tool) == tools.end())
+                tools.push_back(r.tool);
+        if (!SpaceAllowed(tools)) return;
+    }
     if (!m_busy) m_batchStart = time(nullptr);
 
     // SlackBuilds are built in dependency order: each after the selected

@@ -682,6 +682,43 @@ bool confirmRemoval(const CliArgs& a) {
     return false;
 }
 
+// Before update, install or build: warns when a file system the tools write
+// to has less free space than advised and asks whether to start; -y or
+// --force start after the warning; without a terminal to ask, stops.
+// Returns whether to go on.
+static bool spaceAllowed(const std::vector<ToolId>& tools, const CliArgs& a) {
+    auto low = lowSpace(batchDirs(tools));
+    if (low.empty()) return true;
+    std::string what;
+    std::cout << ansiFor("#C62828") << "Little free disk space where the tools write:" << reset() << "\n";
+    for (const auto& l : low) {
+        std::cout << "    " << describe(l) << "\n";
+        what += (what.empty() ? "" : "; ") + describe(l);
+    }
+    std::cout << "A build or download that fills the disk fails part way. Free some space\n"
+                 "first ('silk c' cleans the caches), or start anyway if the packages are small.\n";
+    if (a.yes || a.force) {
+        std::cout << "Starting anyway (" << (a.yes ? "-y" : "--force") << ").\n\n";
+        activity::write("WARN", "low disk space (" + what + "); started anyway");
+        return true;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        std::cerr << "silk: not started: no terminal to ask; use -y or --force to start anyway.\n";
+        activity::write("RESULT", "low disk space (" + what + "); not started");
+        return false;
+    }
+    std::cout << "Start anyway? [y/N] " << std::flush;
+    std::string answer;
+    std::getline(std::cin, answer);
+    if (answer == "y" || answer == "Y" || answer == "yes") {
+        activity::write("WARN", "low disk space (" + what + "); started anyway");
+        return true;
+    }
+    std::cout << "Not started.\n";
+    activity::write("RESULT", "low disk space (" + what + "); cancelled by the user");
+    return false;
+}
+
 // Before a command that runs the tools as root: stops when another package
 // tool is at work (or slackpkg left a lock), unless force. Returns whether to
 // go on.
@@ -785,6 +822,8 @@ int runCli(int argc, char** argv) {
     if (a.cmd != Cmd::Search && a.cmd != Cmd::List && !otherToolsAllowed(a.force)) return 1;
 
     if (a.cmd == Cmd::Remove && !confirmRemoval(a)) return 1;
+    if ((a.cmd == Cmd::Update || a.cmd == Cmd::Install || a.cmd == Cmd::Build) && !spaceAllowed(selected, a))
+        return 1;
 
     if (a.cmd == Cmd::Update) {
         // Silk's own held list: only sbopkg's upgrade is run by name here; the

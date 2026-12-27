@@ -170,6 +170,13 @@ Preferences.</p>
 confirmation listing the packages. Nothing happens until you answer <b>Yes</b>.
 Right-click a package in the list (or press the Menu key) for its information; that
 window stays on top until you close it.</p>
+<p>Before that, Silk checks the free disk space where the tools will write: their
+download directories, the SlackBuild build directories (sbopkg's <tt>TMP</tt>, e.g.
+<tt>/tmp/SBo</tt>, and slapt-src's <tt>BUILDDIR</tt>), sbopkg's sources and built
+packages, and <tt>/</tt>, where packages are installed. When a file system has less
+than 5 GB free and SlackBuilds are built on it, or less than 1 GB otherwise, Silk
+says which and asks: <b>Cancel</b> (free some space, e.g. with <i>File &gt; Clean
+caches</i>) or <b>Start anyway</b> (fine when the packages are small).</p>
 <ul>
 <li><i>Packages in italics</i> are added by the tools: dependencies that will also be
 installed or built, or other packages slapt-get upgrades on the way. Silk finds them
@@ -461,6 +468,9 @@ which order (e.g. <tt>silk u -31</tt>); <tt>-f</tt> or <tt>--files</tt> with inf
 list the files; <tt>-p</tt> or <tt>--plugins</tt> with libs, also plugins and modules;
 <tt>-h</tt> or <tt>--help</tt> shows all of this and the current numbering of the tools;
 <tt>--version</tt> shows the version.</p>
+<p>Before <tt>update</tt>, <tt>install</tt> and <tt>build</tt>, Silk checks the free
+disk space as the window does and asks whether to start when it is low; <tt>-y</tt> or
+<tt>--force</tt> start after the warning, and without a terminal to ask it stops.</p>
 <p>Held packages: <tt>update</tt> leaves the packages held in Silk's own list out of
 sbopkg's upgrade. slackpkg, slapt-get and slapt-src upgrade all they offer there (Silk
 says so when packages are held); slackpkg, slapt-get and sbopkg follow their own lists,

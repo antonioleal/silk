@@ -659,6 +659,55 @@ int main(int argc, char** argv) {
         }
     }
 
+    {   // free space before a batch: the directories, one warning per file system
+        // fake file systems: /tmp on its own (2 GB free), the rest on / (40 GB),
+        // /var/cache on a nearly full one (300 MB)
+        struct Fake {
+            static bool fn(const std::string& p, std::uint64_t& dev, std::uint64_t& free) {
+                if (p.rfind("/tmp", 0) == 0) { dev = 2; free = 2ull << 30; }
+                else if (p.rfind("/var/cache", 0) == 0) { dev = 3; free = 300ull << 20; }
+                else if (p.rfind("/nowhere", 0) == 0) return false;
+                else { dev = 1; free = 40ull << 30; }
+                return true;
+            }
+        };
+        std::vector<BatchDir> d = {{"/tmp/SBo", "sbopkg builds", true},
+                                   {"/var/cache/sbopkg", "sbopkg sources", false},
+                                   {"/tmp", "built packages", false},
+                                   {"/nowhere", "x", true},
+                                   {"/", "installed packages", false}};
+        auto low = lowSpace(d, Fake::fn);
+        CHECK(low.size() == 2);
+        CHECK(low[0].dirs == std::vector<std::string>({"/tmp/SBo", "/tmp"}) && low[0].advised == kBuildSpace &&
+              low[0].freeBytes == (2ull << 30));
+        CHECK(low[1].dirs == std::vector<std::string>({"/var/cache/sbopkg"}) && low[1].advised == kOtherSpace);
+        CHECK(describe(low[0]) == "/tmp/SBo, /tmp (sbopkg builds, built packages): 2.0 GB free, 5.0 GB advised");
+        // the same /tmp without the builds: enough
+        CHECK(lowSpace({{"/tmp", "built packages", false}, {"/", "installed packages", false}}, Fake::fn).empty());
+        CHECK(lowSpace({}, Fake::fn).empty());
+
+        // the directories of each tool, / last, each once
+        CHECK(batchDirs({}).empty() && batchDirs({ToolId::Pkgtools}).empty());
+        auto sb = batchDirs({ToolId::Sbopkg, ToolId::SlaptSrc});
+        CHECK(!sb.empty() && sb.back().dir == "/" && sb.back().what == "installed packages");
+        int builds = 0, tmp = 0;
+        for (const auto& b : sb) {
+            CHECK(!b.dir.empty() && b.dir[0] == '/');
+            builds += b.build;
+            tmp += b.dir == "/tmp";
+        }
+        CHECK(builds >= 1 && tmp == 1);   // sbopkg's OUTPUT (default /tmp) and slapt-src's packages: one entry
+        auto bin = batchDirs({ToolId::Slackpkg, ToolId::SlaptGet});
+        CHECK(bin.size() >= 2 && bin.back().dir == "/");
+        for (const auto& b : bin) CHECK(!b.build);
+
+        // the real thing: a directory not made yet counts as its parent
+        std::uint64_t dev1 = 0, free1 = 0, dev2 = 0, free2 = 0;
+        CHECK(freeSpace("/tmp/silk-does-not-exist/a/b", dev1, free1) && freeSpace("/tmp", dev2, free2));
+        CHECK(dev1 == dev2 && free1 > 0);
+        CHECK(freeSpace("/", dev1, free1) && free1 > 0);
+    }
+
     {   // private temporary files: $XDG_RUNTIME_DIR when it is safe, else /tmp
         char tmpl[] = "/tmp/silk-test-tmpXXXXXX";
         char real[PATH_MAX];
