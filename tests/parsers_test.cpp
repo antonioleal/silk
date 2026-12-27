@@ -1,6 +1,7 @@
 // Silk's tests (build/silk-tests): the parsers, against real output in
 // tests/samples/ and against the tools' own format strings (slapt-get/
-// libslapt, slapt-src, sbopkg and slackpkg sources); the helper's whitelist;
+// libslapt, slapt-src, sbopkg and slackpkg sources); the root helper's checks
+// (allowed actions, arguments, check-only requests, ENV, .new files);
 // the terminal mode's arguments; and the core modules (.new files, package
 // records, dependencies, caches, configuration files, merging, activity log,
 // changelogs, mirror status).
@@ -38,10 +39,11 @@ using namespace silk;
 
 // Number of failed checks; CHECK(cond) counts and reports a false condition.
 static int failures = 0;
-#define CHECK(cond)                                                          \
+// variadic: a condition may hold commas of brace lists ({"a", "b"})
+#define CHECK(...)                                                           \
     do {                                                                     \
-        if (!(cond)) {                                                       \
-            std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);      \
+        if (!(__VA_ARGS__)) {                                                \
+            std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #__VA_ARGS__); \
             ++failures;                                                      \
         }                                                                    \
     } while (0)
@@ -402,6 +404,203 @@ int main(int argc, char** argv) {
         CHECK(buildPlan("sbopkg", "install", {"a", "b"}, p, err));
         CHECK(p.steps[0].back() == "a b");
         CHECK(buildPlan("slackpkg", "upgrade", {"openssl"}, p, err) && p.feed == "K\n");
+    }
+
+    {   // root helper: every action it accepts, its arguments, and what it refuses
+        Plan p;
+        std::string err;
+        auto ok = [&](const char* tool, const char* action, std::vector<std::string> args) {
+            err.clear();
+            return buildPlan(tool, action, args, p, err) && err.empty();
+        };
+        auto refused = [&](const char* tool, const char* action, std::vector<std::string> args) {
+            err.clear();
+            return !buildPlan(tool, action, args, p, err) && !err.empty();   // always with a reason
+        };
+        using V = std::vector<std::string>;
+        // the package managers: the actions and their exact commands
+        CHECK(ok("slapt-get", "refresh", {}) && p.steps == std::vector<V>{{"/usr/sbin/slapt-get", "--update"}});
+        CHECK(ok("slapt-get", "upgrades", {}) &&
+              p.steps == std::vector<V>{{"/usr/sbin/slapt-get", "--upgrade", "--simulate"}});
+        CHECK(ok("slapt-get", "search", {"vim"}) && p.steps == std::vector<V>{{"/usr/sbin/slapt-get", "--search", "vim"}});
+        CHECK(ok("slapt-get", "upgrade", {"vim"}) &&
+              p.steps == std::vector<V>{{"/usr/sbin/slapt-get", "-y", "--install", "vim"}});
+        CHECK(ok("slapt-src", "refresh", {}) && p.steps == std::vector<V>{{"/usr/bin/slapt-src", "--update"}});
+        CHECK(ok("slapt-src", "list", {}) && p.steps == std::vector<V>{{"/usr/bin/slapt-src", "--list"}});
+        CHECK(ok("slapt-src", "search", {"vim"}) && p.steps == std::vector<V>{{"/usr/bin/slapt-src", "--search", "vim"}});
+        CHECK(ok("slapt-src", "install", {"vim"}) &&
+              p.steps == std::vector<V>{{"/usr/bin/slapt-src", "-y", "--install", "vim"}});
+        CHECK(ok("slapt-src", "upgrade-nodep", {"a", "b"}) &&
+              p.steps == std::vector<V>{{"/usr/bin/slapt-src", "-y", "-n", "--install", "a", "b"}});
+        CHECK(ok("sbopkg", "refresh", {}) && p.steps == std::vector<V>{{"/usr/sbin/sbopkg", "-r"}});
+        CHECK(ok("sbopkg", "upgrades", {}) && p.steps == std::vector<V>{{"/usr/sbin/sbopkg", "-c"}});
+        CHECK(ok("sbopkg", "search", {"vim"}) && p.steps == std::vector<V>{{"/usr/sbin/sbopkg", "-g", "vim"}});
+        CHECK(ok("sbopkg", "upgrade", {"a", "b"}) &&
+              p.steps == std::vector<V>{{"/usr/sbin/sbopkg", "-B", "-e", "continue", "-i", "a b"}});
+        const V sp = {"/usr/sbin/slackpkg", "-dialog=off", "-batch=on"};
+        auto slackpkg = [&](V extra) {
+            V v = sp;
+            v.insert(v.end(), extra.begin(), extra.end());
+            return std::vector<V>{v};
+        };
+        CHECK(ok("slackpkg", "refresh", {}) && p.steps == slackpkg({"-default_answer=y", "update"}));
+        CHECK(ok("slackpkg", "upgrades", {}) && p.steps == slackpkg({"-default_answer=n", "upgrade-all"}));
+        CHECK(ok("slackpkg", "newpkgs", {}) && p.steps == slackpkg({"-default_answer=n", "install-new"}));
+        CHECK(ok("slackpkg", "search", {"vim"}) && p.steps == slackpkg({"search", "vim"}));
+        CHECK(ok("slackpkg", "install", {"vim"}) && p.steps == slackpkg({"-default_answer=y", "install", "vim"}));
+        CHECK(ok("slackpkg", "reinstall", {"a", "b"}) &&
+              p.steps == slackpkg({"-default_answer=y", "reinstall", "a", "b"}));
+        // nothing is run through a shell and no command takes its path from the request
+        for (const char* t : {"slapt-get", "slapt-src", "sbopkg", "slackpkg"})
+            for (const char* a : {"refresh", "upgrades", "list", "newpkgs", "search", "install", "upgrade"})
+                if (ok(t, a, std::string(a) == "search" || std::string(a) == "install" || std::string(a) == "upgrade"
+                                 ? V{"vim"} : V{}))
+                    for (const auto& step : p.steps)
+                        CHECK(step[0][0] == '/' && step[0] != "/bin/sh" && step[0] != "/bin/bash");
+
+        // wrong number of arguments
+        CHECK(refused("slapt-get", "refresh", {"x"}));
+        CHECK(refused("slackpkg", "upgrades", {"x"}));
+        CHECK(refused("slapt-get", "search", {}));
+        CHECK(refused("sbopkg", "search", {"a", "b"}));
+        CHECK(refused("slackpkg", "install", {}));
+        CHECK(refused("slapt-src", "install", {}));
+        CHECK(ok("slapt-get", "install", V(1000, "a")));
+        CHECK(refused("slapt-get", "install", V(1001, "a")));
+        CHECK(refused("pkgtools", "remove", V(1001, "a")));
+        // unknown tools and actions
+        CHECK(refused("", "refresh", {}));
+        CHECK(refused("SLAPT-GET", "refresh", {}));
+        CHECK(refused("slapt-get", "", {}));
+        CHECK(refused("slapt-get", "remove", {"vim"}));           // removing is removepkg's (pkgtools)
+        CHECK(refused("sbopkg", "remove", {"vim"}));
+        CHECK(refused("slackpkg", "clean-system", {}));
+        CHECK(refused("slackpkg", "list", {}));
+        CHECK(refused("slapt-get", "newpkgs", {}));
+        CHECK(refused("pkgtools", "refresh", {}));
+        CHECK(refused("pkgtools", "install", {"vim"}));
+        CHECK(refused("slapt-get", "write-config", {"/etc/slapt-get/slapt-getrc", "61"}));   // pkgtools only
+        // package names: no options, no shell or path characters, no spaces
+        // (sbopkg gets the names joined in one argument)
+        for (const char* bad : {"-y", "--remove", "a b", "a;b", "a|b", "a&b", "$(id)", "`id`", "a/b", "../x", "a\nb",
+                                "a\tb", "", "*", "a'b", "a\"b", "a>b", "a<b", "~root"}) {
+            CHECK(refused("sbopkg", "install", {"ok", bad}));
+            CHECK(refused("slackpkg", "install", {bad}));
+            CHECK(refused("slapt-get", "search", {bad}));
+            CHECK(refused("pkgtools", "remove", {bad}));
+        }
+        CHECK(ok("slapt-get", "install", {"gtk+3", "libstdc++-compat", "python3.11", "font_x"}));
+
+        // removepkg: package names only, any number
+        CHECK(ok("pkgtools", "remove", {"a-1-x86_64-1", "b-2-noarch-1_SBo"}) &&
+              p.steps == std::vector<V>{{"/sbin/removepkg", "a-1-x86_64-1", "b-2-noarch-1_SBo"}});
+        CHECK(refused("pkgtools", "remove", {}));
+
+        // write-config: a configuration file from the fixed list, and its contents in hex
+        CHECK(ok("pkgtools", "write-config", {"/etc/slackpkg/mirrors", toHex("http://x/\n")}));
+        CHECK(p.writePath == "/etc/slackpkg/mirrors" && p.writeContent == "http://x/\n" && p.steps.empty() &&
+              p.backupSuffix == ".silk.bak" && !p.keepOwner);
+        CHECK(ok("pkgtools", "write-config", {"/etc/slackpkg/mirrors", ""}) && p.writeContent.empty());
+        CHECK(refused("pkgtools", "write-config", {"/etc/passwd", toHex("x")}));
+        CHECK(refused("pkgtools", "write-config", {"/etc/slackpkg/../passwd", toHex("x")}));
+        CHECK(refused("pkgtools", "write-config", {"/etc/slackpkg/mirrors", "6"}));     // odd length
+        CHECK(refused("pkgtools", "write-config", {"/etc/slackpkg/mirrors", "zz"}));    // not hex
+        CHECK(refused("pkgtools", "write-config", {"/etc/slackpkg/mirrors", std::string(2 * kMaxConfigSize + 2, '6')}));
+        CHECK(ok("pkgtools", "write-config", {"/etc/slackpkg/mirrors", std::string(2 * kMaxConfigSize, '6')}));
+        CHECK(refused("pkgtools", "write-config", {"/etc/slackpkg/mirrors"}));
+        CHECK(refused("pkgtools", "write-config", {"/etc/slackpkg/mirrors", "61", "61"}));
+        // config-merge: only a .new file that passes every check
+        CHECK(refused("pkgtools", "config-merge", {"/etc/passwd.new", toHex("x")}));
+        CHECK(refused("pkgtools", "config-merge", {"/etc/does-not-exist.conf.new", toHex("x")}));
+        CHECK(refused("pkgtools", "config-merge", {"/etc/x.new"}));
+        CHECK(refused("slackpkg", "config-merge", {"/etc/x.new", toHex("x")}));
+        // the other config-* actions take only .new paths, also when mixed with good ones
+        for (const char* a : {"config-diff", "config-overwrite", "config-read", "config-remove"}) {
+            CHECK(refused("pkgtools", a, {}));
+            CHECK(refused("pkgtools", a, {"vim"}));                  // a package name is not a path
+            CHECK(refused("pkgtools", a, {"/tmp/x.new"}));
+            CHECK(refused("pkgtools", a, {"/etc/does-not-exist.conf.new"}));
+        }
+        // clean-cache: only the known caches, by name; the directories come from the tools' files
+        CHECK(refused("pkgtools", "clean-cache", {}));
+        CHECK(refused("pkgtools", "clean-cache", {"/var/cache/slapt-get"}));
+        CHECK(refused("pkgtools", "clean-cache", {"home"}));
+        CHECK(refused("pkgtools", "clean-cache", V(7, "slapt-get-packages")));
+        CHECK(refused("slapt-get", "clean-cache", {"slapt-get-packages"}));
+        // install-tool: see above
+
+        // the check-only helper (tray icon, no password): refresh and list
+        // updates of a package manager, without arguments
+        for (const char* t : {"slackpkg", "sbopkg", "slapt-get", "slapt-src"}) {
+            for (const char* a : {"refresh", "upgrades", "list", "newpkgs"}) {
+                CHECK(isCheckAction(t, a, {}));
+                CHECK(!isCheckAction(t, a, {"x"}));
+            }
+            for (const char* a : {"install", "upgrade", "reinstall", "install-nodep", "search", "remove", "write-config",
+                                  "config-merge", "config-overwrite", "config-read", "config-remove", "config-diff",
+                                  "clean-cache", "install-tool", "", "REFRESH"})
+                CHECK(!isCheckAction(t, a, {}));
+        }
+        for (const char* a : {"refresh", "upgrades", "list", "newpkgs", "remove", "install-tool", "clean-cache"})
+            CHECK(!isCheckAction("pkgtools", a, {}));
+        CHECK(!isCheckAction("", "refresh", {}) && !isCheckAction("bash", "refresh", {}));
+        // and what it accepts only reads: no install, no answer "yes" to slackpkg's questions
+        for (const char* t : {"slackpkg", "sbopkg", "slapt-get", "slapt-src"})
+            for (const char* a : {"upgrades", "list", "newpkgs"})
+                if (ok(t, a, {}))
+                    for (const auto& step : p.steps)
+                        for (const auto& w : step)
+                            CHECK(w != "--install" && w != "-i" && w != "-default_answer=y" && w != "-y");
+
+        // ENV requests: the proxy variables with any value; MAKEFLAGS only "-jN", N 1-256
+        for (const char* n : {"http_proxy", "https_proxy", "ftp_proxy", "no_proxy", "HTTP_PROXY", "HTTPS_PROXY",
+                              "FTP_PROXY", "NO_PROXY"}) {
+            CHECK(allowedEnv(n, "http://proxy.example:3128/"));
+            CHECK(allowedEnv(n, ""));
+        }
+        for (const char* v : {"", "-j1", "-j9", "-j16", "-j99", "-j100", "-j256"}) CHECK(allowedEnv("MAKEFLAGS", v));
+        for (const char* v : {"-j0", "-j00", "-j01", "-j257", "-j999", "-j1000", "-j", "j16", "16", "-l4", "-j 4",
+                              "-j4 ", " -j4", "-j4 -l2", "-j4;id", "-j8 CC=evil", "-j08", "-j4\n", "-J4", "--jobs=4", "-j+4", "-j-4"})
+            CHECK(!allowedEnv("MAKEFLAGS", v));
+        for (const char* n : {"PATH", "LD_PRELOAD", "LD_LIBRARY_PATH", "HOME", "SHELL", "IFS", "BASH_ENV", "ENV",
+                              "makeflags", "MAKEFLAGS ", "http_proxy ", "", "SBO_ARCH", "TMP", "OUTPUT"})
+            CHECK(!allowedEnv(n, "-j4"));
+    }
+
+    {   // root helper: the file checks of a .new path (in a private directory)
+        char tmpl[] = "/tmp/silk-test-newXXXXXX";
+        char real[PATH_MAX];
+        std::string dir = realpath(mkdtemp(tmpl), real) ? real : tmpl;
+        auto put = [](const std::string& f) { std::ofstream(f) << "x\n"; };
+        put(dir + "/a.conf.new");
+        CHECK(isPlainNewFile(dir + "/a.conf.new"));                 // no current file
+        put(dir + "/a.conf");
+        CHECK(isPlainNewFile(dir + "/a.conf.new"));                 // current file a regular file
+        CHECK(!isPlainNewFile(dir + "/a.conf"));                     // not a .new file
+        CHECK(!isPlainNewFile(dir + "/missing.new"));
+        CHECK(!isPlainNewFile(dir + "//a.conf.new"));                // not the canonical path
+        CHECK(!isPlainNewFile(dir + "/./a.conf.new"));
+        mkdir((dir + "/sub").c_str(), 0700);
+        CHECK(!isPlainNewFile(dir + "/sub/../a.conf.new"));
+        mkdir((dir + "/d.new").c_str(), 0700);
+        CHECK(!isPlainNewFile(dir + "/d.new"));                      // a directory
+        CHECK(symlink((dir + "/a.conf.new").c_str(), (dir + "/link.new").c_str()) == 0);
+        CHECK(!isPlainNewFile(dir + "/link.new"));                   // the .new file is a link
+        CHECK(symlink(dir.c_str(), (dir + "/linkdir").c_str()) == 0);
+        CHECK(!isPlainNewFile(dir + "/linkdir/a.conf.new"));         // a link in its path
+        put(dir + "/b.conf.new");
+        CHECK(symlink("/etc/passwd", (dir + "/b.conf").c_str()) == 0);
+        CHECK(!isPlainNewFile(dir + "/b.conf.new"));                 // the current file is a link
+        put(dir + "/c.conf.new");
+        mkdir((dir + "/c.conf").c_str(), 0700);
+        CHECK(!isPlainNewFile(dir + "/c.conf.new"));                 // the current file is a directory
+        CHECK(mkfifo((dir + "/f.new").c_str(), 0600) == 0);
+        CHECK(!isPlainNewFile(dir + "/f.new"));                      // a fifo
+        for (const char* f : {"a.conf.new", "a.conf", "link.new", "linkdir", "b.conf.new", "b.conf", "c.conf.new",
+                              "f.new"})
+            unlink((dir + "/" + f).c_str());
+        for (const char* d : {"sub", "d.new", "c.conf", ""}) rmdir((dir + "/" + d).c_str());
+        CHECK(access(dir.c_str(), F_OK) != 0);                       // all cleaned up
     }
 
     {   // terminal mode arguments (same as the original silk)
@@ -923,13 +1122,8 @@ int main(int argc, char** argv) {
         CHECK(std::system(cmdRm.c_str()) == 0);
     }
 
-    {   // MAKEFLAGS: the setting and what the helper accepts
+    {   // MAKEFLAGS: the setting (what the helper accepts: see the root helper's checks)
         CHECK(makeflagsFor(0).empty() && makeflagsFor(8) == "-j8");
-        CHECK(allowedEnv("MAKEFLAGS", "-j8") && allowedEnv("MAKEFLAGS", "-j256") && allowedEnv("MAKEFLAGS", ""));
-        CHECK(!allowedEnv("MAKEFLAGS", "-j0") && !allowedEnv("MAKEFLAGS", "-j257") && !allowedEnv("MAKEFLAGS", "-j"));
-        CHECK(!allowedEnv("MAKEFLAGS", "-j8 CC=evil") && !allowedEnv("MAKEFLAGS", "-j8;x") && !allowedEnv("MAKEFLAGS", "8"));
-        CHECK(!allowedEnv("MAKEFLAGS", "-j08") && !allowedEnv("MAKEFLAGS", "-j1000"));
-        CHECK(allowedEnv("https_proxy", "http://proxy:3128") && !allowedEnv("LD_PRELOAD", "/x.so"));
     }
 
     {   // activity log rotation: base -> .1 -> .2 ..., the oldest dropped
@@ -1227,21 +1421,6 @@ int main(int argc, char** argv) {
         if (old) setenv("XDG_CONFIG_HOME", saved.c_str(), 1);
         else unsetenv("XDG_CONFIG_HOME");
         std::filesystem::remove_all(dir);
-    }
-
-    {   // the check-only helper (tray): refresh and list updates, nothing else
-        CHECK(isCheckAction("slackpkg", "refresh", {}) && isCheckAction("slackpkg", "upgrades", {}) &&
-              isCheckAction("slackpkg", "newpkgs", {}));
-        CHECK(isCheckAction("slapt-get", "upgrades", {}) && isCheckAction("slapt-src", "list", {}) &&
-              isCheckAction("sbopkg", "refresh", {}));
-        for (const char* a : {"install", "upgrade", "remove", "search", "install-nodep", "write-config",
-                              "config-merge", "config-overwrite", "config-remove", "config-read", "install-tool",
-                              "clean-cache"})
-            for (const char* t : {"slackpkg", "slapt-get", "slapt-src", "sbopkg", "pkgtools"})
-                CHECK(!isCheckAction(t, a, {"x"}) && !isCheckAction(t, a, {}));
-        CHECK(!isCheckAction("pkgtools", "refresh", {}));      // not a package manager
-        CHECK(!isCheckAction("slackpkg", "upgrades", {"x"}));  // no arguments
-        CHECK(!isCheckAction("bash", "refresh", {}));
     }
 
     {   // runAndCapture: the program gets stdin, stdout and stderr only, not

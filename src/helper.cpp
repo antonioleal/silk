@@ -340,10 +340,10 @@ bool exists(const std::string& p) {
     return lstat(p.c_str(), &st) == 0;
 }
 
-// A .new file the helper may act on: allowed name and location, a regular
-// file, and no symbolic link anywhere in its path (realpath must not change it).
-bool isSafeNewConfig(const std::string& p) {
-    if (!isNewConfigPath(p)) return false;
+} // namespace
+
+bool isPlainNewFile(const std::string& p) {
+    if (p.size() < 5 || p.compare(p.size() - 4, 4, ".new") != 0) return false;
     struct stat st;
     if (lstat(p.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
     char real[PATH_MAX];
@@ -353,6 +353,12 @@ bool isSafeNewConfig(const std::string& p) {
     if (lstat(cur.c_str(), &st) == 0 && !S_ISREG(st.st_mode)) return false;
     return true;
 }
+
+namespace {
+
+// A .new file the helper may act on: allowed name and location
+// (isNewConfigPath), and a plain file (isPlainNewFile).
+bool isSafeNewConfig(const std::string& p) { return isNewConfigPath(p) && isPlainNewFile(p); }
 
 } // namespace
 

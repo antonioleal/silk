@@ -59,9 +59,15 @@
     `frame_pages.cpp`, `frame_jobs.cpp` and `frame_apply.cpp`, each dialog in
     its own file, the shared helpers in `guiutil.h`/`.cpp` and the package
     lists in `pkglist.h`/`.cpp`.
-- [ ] **Tests for the root helper's checks.** Today only the parsers are tested.
+- [x] **Tests for the root helper's checks.** Today only the parsers are tested.
   Cover the allowed actions (`buildPlan`), `isCheckAction`, the `.new` path
   validation and `allowedEnv`.
+  - Done: every accepted action with its exact command, argument counts and
+    limits, refused tools/actions/package names, `write-config` and
+    `config-merge` arguments, `clean-cache` names, the check-only requests
+    (and that they never install), the ENV names and MAKEFLAGS values. The
+    `.new` file checks (regular file, no symbolic link in the path or as the
+    current file) are now `isPlainNewFile`, tested in a private directory.
 - [ ] **Private temporary files.** The merge, edit and config-check temporary
   files are created in `/tmp` (with mkstemp). Use `$XDG_RUNTIME_DIR` when it is
   set.

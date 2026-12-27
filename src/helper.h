@@ -94,4 +94,11 @@ bool allowedEnv(const std::string& name, const std::string& value);
 int writeConfigFile(const std::string& path, const std::string& content, std::string& msg,
                     const std::string& backupSuffix = ".silk.bak", bool keepOwner = false);
 
+// The file checks for a .new path the helper acts on, after its name and
+// place were allowed (isNewConfigPath): it exists and is a regular file,
+// no symbolic link is anywhere in its path (realpath gives the same path),
+// and its current file, if present, is a regular file too. Declared here
+// for the tests.
+bool isPlainNewFile(const std::string& path);
+
 } // namespace silk
