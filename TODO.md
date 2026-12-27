@@ -57,6 +57,15 @@
     packages keep the list's order; circles do not hang. The confirmation
     lists them in build order, and each SlackBuild tool builds them in one
     job. Tools still run one after the other in the Preferences order.
+- [ ] **Hold or ignore an update.** Today a package can only be kept back by
+  editing each tool's blacklist in Tool configuration (F3). Right-click an
+  update, "Don't update this package", writes the right entry for its tool
+  (slackpkg's `blacklist`, slapt-get's `EXCLUDE=`, sbopkg's blacklist); a
+  "Held" filter lists them and releases them again.
+- [ ] **Disk space check before a batch.** Nothing checks free space today.
+  Before a batch starts, warn when the space where the packages go or where
+  SlackBuilds are built (e.g. `/tmp/SBo`) is low, so a long build does not
+  fail after an hour because the disk filled up.
 
 ## Code health
 
@@ -83,6 +92,10 @@
     real directory owned by the user and closed to others, otherwise in
     `/tmp`, and removes them when done. Used by the four places that had
     their own mkstemp code.
+- [ ] **Automatic build and tests on GitHub (CI).** A GitHub Actions workflow
+  that builds Silk and runs `silk-tests` on every push, so a broken build or a
+  failing test shows before a package is built. Needs a Slackware container,
+  or a generic Linux image with wxWidgets 3.2.
 
 ## Reach
 
