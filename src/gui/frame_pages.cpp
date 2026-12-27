@@ -303,7 +303,9 @@ void SilkFrame::BuildDistroRows() {
         r.description = d.description;
         auto it = m_installedMap.find(d.name);
         if (it != m_installedMap.end()) r.installed = silk::versionOf(it->second);
-        r.op = r.installed.empty() ? "install" : "upgrade";
+        r.op = r.installed.empty()                                 ? "install"
+               : silk::compareFullVersions(r.available, r.installed) == 0 ? "reinstall"
+                                                                         : "upgrade";
         rows.push_back(r);
         series.insert(d.series);
         if (!d.description.empty()) m_slackDescriptions[d.name] = d.description;

@@ -418,6 +418,8 @@ std::vector<PkgRow> parseSlaptGetSearch(const Lines& out, const InstalledMap& in
     for (auto& r : rows) {
         if (r.installed.empty()) r.op = "install";
         else if (compareFullVersions(r.available, r.installed) > 0) r.op = "upgrade";
+        // the same version again: reinstall it (an installed newer one is left as is)
+        else if (compareFullVersions(r.available, r.installed) == 0) r.op = "reinstall";
         else r.op = "install";   // the version columns show that it is installed
     }
     return rows;
@@ -661,7 +663,7 @@ std::vector<PkgRow> parseSlackpkgSearch(const Lines& out) {
             r.op = "install";
         } else if (status == "installed") {
             r.installed = r.available = versionOf(stripPkgExt(first));
-            r.op = "install";   // the version columns show that it is up to date
+            r.op = "reinstall";   // the version columns show that it is up to date
         } else {
             r.installed = versionOf(stripPkgExt(first));
             r.op = "upgrade";

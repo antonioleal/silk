@@ -78,7 +78,9 @@ description. For SlackBuilds the version offered is given in full, with architec
 build and tag (e.g. <tt>1.5.5-x86_64-1_SBo</tt>), as the installed one is, so the two
 can be compared.</li>
 <li>Tick packages and press <b>Install selected</b>. A package that is installed
-already is upgraded when a newer version is offered.</li>
+already is upgraded when a newer version is offered; one from slackpkg or slapt-get
+installed in the same version is reinstalled (<tt>slackpkg reinstall</tt>,
+<tt>slapt-get --install --reinstall</tt>).</li>
 </ul>
 <p>A package from SlackBuilds.org can usually be built with slapt-src or with sbopkg:
 the Tool column tells which row is which.</p>
@@ -95,7 +97,8 @@ up to date. Untick it to see the whole release.</li>
 <li>The Status column says <i>not installed</i>, <i>installed</i> or <i>older version
 installed</i>.</li>
 <li><b>Install selected</b> uses slackpkg or slapt-get, whichever comes first among the
-enabled tools; the note above the list tells which.</li>
+enabled tools; the note above the list tells which. A package installed in the version
+listed is reinstalled (untick <b>Only packages not installed</b> to see it).</li>
 </ul>
 <p>The list comes from the package lists slackpkg (or slapt-get) downloads. If the tab
 says it was not found, check for updates once with one of them enabled.</p>

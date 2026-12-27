@@ -309,7 +309,7 @@ void SilkFrame::VerifyApplied() {
         bool ok;
         if (r.op == "remove") {
             ok = !wxFileExists("/var/lib/pkgtools/packages/" + U(r.id));
-        } else if (r.op == "rebuild") {   // its package record must be newer than the batch start
+        } else if (r.op == "rebuild" || r.op == "reinstall") {   // its package record must be newer than the batch start
             auto it = m_installedMap.find(r.name);
             struct stat st;
             ok = it != m_installedMap.end() &&

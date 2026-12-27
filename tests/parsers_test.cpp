@@ -259,7 +259,7 @@ int main(int argc, char** argv) {
                      "            --> glibc-2.33-x86_64-7_slack15.0"};
         auto r = parseSlackpkgSearch(out);
         CHECK(r.size() == 4);
-        CHECK(r[0].name == "bash" && r[0].installed == "5.1.016-x86_64-1");
+        CHECK(r[0].name == "bash" && r[0].installed == "5.1.016-x86_64-1" && r[0].op == "reinstall");
         CHECK(r[1].name == "libressl" && r[1].installed.empty() && r[1].op == "install");
         CHECK(r[2].name == "openssl" && r[2].available == "1.1.1zb-x86_64-1_slack15.0");
         CHECK(r[3].name == "glibc" && r[3].available == "2.33-x86_64-7_slack15.0");
@@ -290,7 +290,7 @@ int main(int argc, char** argv) {
                      "curl-8.17.0-x86_64-1_slack15.0 [inst=no]: curl (command line URL data transfer tool)"};
         auto r = parseSlaptGetSearch(out, i2);
         CHECK(r.size() == 2);
-        CHECK(r[0].name == "brotli" && r[0].available == "1.2.1-x86_64-1_slack15.0" && r[0].op == "install");
+        CHECK(r[0].name == "brotli" && r[0].available == "1.2.1-x86_64-1_slack15.0" && r[0].op == "reinstall");
         CHECK(r[0].description == "brotli (Brotli compression format)");   // no "(installed)": see the versions
         CHECK(r[1].name == "curl" && r[1].available == "8.17.0-x86_64-1_slack15.0" && r[1].op == "upgrade");
     }
@@ -356,6 +356,14 @@ int main(int argc, char** argv) {
         CHECK(p.steps.size() == 1 &&
               p.steps[0] == std::vector<std::string>({"/usr/bin/slapt-src", "-y", "-n", "--install", "chrpath", "letos"}));
         CHECK(!buildPlan("slapt-get", "install-nodep", {"foo"}, p, err));   // slapt-src only
+        // reinstalling the installed version: slackpkg and slapt-get only
+        CHECK(buildPlan("slapt-get", "reinstall", {"bash"}, p, err));
+        CHECK(p.steps.size() == 1 &&
+              p.steps[0] == std::vector<std::string>({"/usr/sbin/slapt-get", "-y", "--install", "--reinstall", "bash"}));
+        CHECK(buildPlan("slackpkg", "reinstall", {"bash"}, p, err));
+        CHECK(p.steps.size() == 1 && p.steps[0].back() == "bash" && p.steps[0][p.steps[0].size() - 2] == "reinstall");
+        CHECK(!buildPlan("sbopkg", "reinstall", {"foo"}, p, err));
+        CHECK(!buildPlan("slapt-src", "reinstall", {"foo"}, p, err));
         CHECK(!buildPlan("sbopkg", "install-nodep", {"foo"}, p, err));
         CHECK(!buildPlan("slapt-get", "install", {"foo;rm"}, p, err));
         CHECK(!buildPlan("slapt-get", "install", {"--remove"}, p, err));
@@ -490,7 +498,7 @@ int main(int argc, char** argv) {
         auto r = parseSlaptGetSearch({"at-3.2.4-x86_64-1 [inst=no]: at (delayed command execution)",
                                       "at-3.2.3-x86_64-1_slack15.0 [inst=yes]: at (delayed command execution)"},
                                      i3);
-        CHECK(r.size() == 1 && r[0].available == "3.2.3-x86_64-1_slack15.0" && r[0].op == "install");
+        CHECK(r.size() == 1 && r[0].available == "3.2.3-x86_64-1_slack15.0" && r[0].op == "reinstall");
         Lines txt = {"PACKAGE NAME:  at-3.2.4-x86_64-1.txz", "PACKAGE LOCATION:  ./slackware64/ap", "",
                      "PACKAGE NAME:  at-3.2.3-x86_64-1_slack15.0.txz", "PACKAGE LOCATION:  ./patches/packages", ""};
         auto d = parsePackagesTxt(txt);

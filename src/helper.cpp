@@ -491,6 +491,8 @@ bool buildPlan(const std::string& toolStr, const std::string& action,
         else if (action == "search" && needArgs(1, 1)) plan.steps = {withArgs({bin, "--search"})};
         else if ((action == "install" || action == "upgrade") && needArgs(1, 1000))
             plan.steps = {withArgs({bin, "-y", "--install"})};
+        else if (action == "reinstall" && needArgs(1, 1000))
+            plan.steps = {withArgs({bin, "-y", "--install", "--reinstall"})};
         break;
     case ToolId::SlaptSrc:
         if (action == "refresh" && needArgs(0, 0)) plan.steps = {{bin, "--update"}};
@@ -540,6 +542,8 @@ bool buildPlan(const std::string& toolStr, const std::string& action,
             plan.steps = {cmd({"-default_answer=y", "install"}, true)};
         else if (action == "upgrade" && needArgs(1, 1000))
             plan.steps = {cmd({"-default_answer=y", "upgrade"}, true)};
+        else if (action == "reinstall" && needArgs(1, 1000))
+            plan.steps = {cmd({"-default_answer=y", "reinstall"}, true)};
         break;
     }
     case ToolId::Pkgtools:

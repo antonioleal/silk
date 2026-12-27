@@ -351,7 +351,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
         if (r.op == "remove") continue;
         if (r.tool == ToolId::SlaptSrc) srcNames.push_back(r.id);
         if (r.tool == ToolId::Sbopkg) sboNames.push_back(r.id);
-        if (r.tool == ToolId::SlaptGet) getNames.push_back(r.id);
+        if (r.tool == ToolId::SlaptGet && r.op != "reinstall") getNames.push_back(r.id);
     }
     wxString warning;
 
@@ -498,7 +498,9 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
         for (size_t k = 0; k < rows.size(); ++k) {
             const auto& r = rows[k];
             items.push_back({r.tool == ToolId::Pkgtools ? U(r.id)
-                                                        : wxString::Format("%s  (%s)", U(r.name), silk::toolName(r.tool)),
+                             : r.op == "reinstall"
+                                 ? wxString::Format("%s  (%s, reinstall)", U(r.name), silk::toolName(r.tool))
+                                 : wxString::Format("%s  (%s)", U(r.name), silk::toolName(r.tool)),
                              false, r.name});
             bool lastOfTool = true;
             for (size_t m = k + 1; m < rows.size(); ++m)
