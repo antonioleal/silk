@@ -90,4 +90,13 @@ struct DepNode {
 std::vector<DepNode> walkDependencies(const SlackBuildRepo& repo, const std::vector<std::string>& requested,
                                       const InstalledMap& installed, std::vector<std::string>& problems);
 
+// The order in which to build SlackBuilds: names sorted so that each comes
+// after every other one of names it depends on, directly or through a chain
+// of SlackBuilds in repo (also through packages that are not in names).
+// Packages with no dependency between them keep the order of names; names
+// given twice appear once. In a circular dependency the packages of the
+// circle that cannot be ordered keep the order of names.
+// Example: A requires B, B requires C and D: {A, B, C, D} -> {C, D, B, A}.
+std::vector<std::string> buildOrder(const SlackBuildRepo& repo, const std::vector<std::string>& names);
+
 } // namespace silk

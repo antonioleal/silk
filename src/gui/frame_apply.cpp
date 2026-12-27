@@ -345,6 +345,44 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     if (!OtherToolsAllowed(false)) return;
     if (!m_busy) m_batchStart = time(nullptr);
 
+    // SlackBuilds are built in dependency order: each after the selected
+    // packages it depends on (directly or through other SlackBuilds), the
+    // others in the list's order. The repositories are read once here.
+    silk::SlackBuildRepo srcRepo, sboRepo;
+    auto repoOf = [&](ToolId tool) -> const silk::SlackBuildRepo& {
+        return tool == ToolId::SlaptSrc ? srcRepo : sboRepo;
+    };
+    {
+        bool src = false, sbo = false;
+        for (const auto& r : rows)
+            if (r.op != "remove") {
+                src |= r.tool == ToolId::SlaptSrc;
+                sbo |= r.tool == ToolId::Sbopkg;
+            }
+        wxBusyCursor busy;
+        if (src) srcRepo = silk::readSlaptSrcRepo();
+        if (sbo) sboRepo = silk::readSbopkgRepo();
+        for (ToolId tool : {ToolId::SlaptSrc, ToolId::Sbopkg}) {
+            std::vector<size_t> slots;   // where this tool's rows are, kept for them
+            std::vector<std::string> names;
+            for (size_t k = 0; k < rows.size(); ++k)
+                if (rows[k].tool == tool && rows[k].op != "remove") {
+                    slots.push_back(k);
+                    names.push_back(rows[k].id);
+                }
+            if (slots.size() < 2) continue;
+            std::vector<PkgRow> mine;
+            for (size_t k : slots) mine.push_back(rows[k]);
+            size_t i = 0;
+            for (const auto& n : silk::buildOrder(repoOf(tool), names))
+                for (const auto& r : mine)
+                    if (r.id == n) {
+                        rows[slots[i++]] = r;
+                        break;
+                    }
+        }
+    }
+
     // Packages being installed or upgraded, per tool that resolves dependencies
     std::vector<std::string> srcNames, sboNames, getNames;
     for (const auto& r : rows) {
@@ -385,7 +423,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     std::vector<std::string> sboProblems;
     if (!sboNames.empty()) {
         wxBusyCursor busy;
-        sboTree = silk::walkDependencies(silk::readSbopkgRepo(), sboNames, m_installedMap, sboProblems);
+        sboTree = silk::walkDependencies(sboRepo, sboNames, m_installedMap, sboProblems);
         for (const auto& pr : sboProblems) warning += "sbopkg: " + U(pr) + "\n";
     }
     if (verb == "Remove") {
@@ -470,15 +508,38 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
         return it;
     };
 
+    auto rowItem = [](const PkgRow& r) -> ConfirmItem {
+        return {r.tool == ToolId::Pkgtools ? U(r.id)
+                : r.op == "reinstall"      ? wxString::Format("%s  (%s, reinstall)", U(r.name), silk::toolName(r.tool))
+                                           : wxString::Format("%s  (%s)", U(r.name), silk::toolName(r.tool)),
+                false, r.name};
+    };
     auto makeItems = [&]() {
         std::vector<ConfirmItem> items;
-        auto add = [&](ToolId tool) {
+        // a SlackBuild tool: the selected packages, the dependencies to build
+        // and the ones to rebuild, together in the order they are built
+        auto addBuild = [&](ToolId tool) {
             const char* name = silk::toolName(tool);
             const auto& tree = tool == ToolId::SlaptSrc ? srcTree : sboTree;
             const auto& rebuild = tool == ToolId::SlaptSrc ? srcRebuild : sboRebuild;
+            std::map<std::string, ConfirmItem> byName;
+            std::vector<std::string> names;
+            auto put = [&](const std::string& n, ConfirmItem it) {
+                if (byName.emplace(n, it).second) names.push_back(n);
+            };
             for (const auto& n : tree)
                 if (rebuild.count(n.name))
-                    items.push_back({wxString::Format("%s  (%s, rebuild)", U(n.name), name), true, n.name});
+                    put(n.name, {wxString::Format("%s  (%s, rebuild)", U(n.name), name), true, n.name});
+            if (tool == ToolId::SlaptSrc)
+                for (const auto& d : srcMissing) put(d, missingItem(ToolId::SlaptSrc, d));
+            else
+                for (const auto& n : sboTree)
+                    if (n.installed.empty()) put(n.name, missingItem(ToolId::Sbopkg, n.name));
+            for (const auto& r : rows)
+                if (r.tool == tool && r.op != "remove") put(r.id, rowItem(r));
+            for (const auto& n : silk::buildOrder(repoOf(tool), names)) items.push_back(byName.at(n));
+        };
+        auto add = [&](ToolId tool) {
             if (tool == ToolId::SlaptGet) {
                 auto nameOf = [](const std::string& id) {
                     silk::PkgId p;
@@ -488,20 +549,15 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
                     items.push_back({wxString::Format("%s  (slapt-get, dependency)", U(id)), true, nameOf(id)});
                 for (const auto& id : getSim.upgrade)
                     items.push_back({wxString::Format("%s  (slapt-get, upgraded too)", U(id)), true, nameOf(id)});
-            } else if (tool == ToolId::SlaptSrc)
-                for (const auto& d : srcMissing) items.push_back(missingItem(ToolId::SlaptSrc, d));
-            else
-                for (const auto& n : sboTree)
-                    if (n.installed.empty()) items.push_back(missingItem(ToolId::Sbopkg, n.name));
+            } else {
+                addBuild(tool);
+            }
         };
         bool srcDone = false, sboDone = false, getDone = false;
         for (size_t k = 0; k < rows.size(); ++k) {
             const auto& r = rows[k];
-            items.push_back({r.tool == ToolId::Pkgtools ? U(r.id)
-                             : r.op == "reinstall"
-                                 ? wxString::Format("%s  (%s, reinstall)", U(r.name), silk::toolName(r.tool))
-                                 : wxString::Format("%s  (%s)", U(r.name), silk::toolName(r.tool)),
-                             false, r.name});
+            const bool built = (r.tool == ToolId::SlaptSrc || r.tool == ToolId::Sbopkg) && r.op != "remove";
+            if (!built) items.push_back(rowItem(r));   // SlackBuilds: in addBuild, in build order
             bool lastOfTool = true;
             for (size_t m = k + 1; m < rows.size(); ++m)
                 if (rows[m].tool == r.tool && rows[m].op != "remove") lastOfTool = false;
@@ -519,7 +575,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             readSkips(items);   // what was unticked in the confirmation so far
             if (!srcNames.empty() && !srcTreeLoaded) {
                 wxBusyCursor busy;   // only while reading: not while the tree is open
-                srcTree = silk::walkDependencies(silk::readSlaptSrcRepo(), srcNames, m_installedMap, srcProblems);
+                srcTree = silk::walkDependencies(srcRepo, srcNames, m_installedMap, srcProblems);
                 srcTreeLoaded = true;
             }
             std::vector<TreeEntry> entries;
@@ -646,9 +702,13 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     order.push_back(ToolId::Pkgtools);
 
     for (ToolId tool : order) {
+        // SlackBuild tools build new and upgraded packages in one job, so the
+        // whole set is in dependency order ("install" and "upgrade" run the
+        // same command for them)
+        const bool builds = tool == ToolId::SlaptSrc || tool == ToolId::Sbopkg;
         std::map<std::string, std::vector<PkgRow>> byOp;
         for (const auto& r : rows)
-            if (r.tool == tool) byOp[r.op].push_back(r);
+            if (r.tool == tool) byOp[builds && r.op != "remove" ? "build" : r.op].push_back(r);
         for (auto& kv : byOp) {
             std::vector<std::string> ids;
             // dependencies first, once per tool, in build order
@@ -657,8 +717,14 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
                 extraIds.erase(tool);
             }
             for (const auto& r : kv.second) ids.push_back(r.id);
-            // slapt-src without its own dependency lookup when one is skipped
             std::string action = kv.first;
+            if (action == "build") {
+                ids = silk::buildOrder(repoOf(tool), ids);
+                action = "install";
+                for (const auto& r : kv.second)
+                    if (r.op == "upgrade") action = "upgrade";   // as the log names it
+            }
+            // slapt-src without its own dependency lookup when one is skipped
             if (tool == ToolId::SlaptSrc && srcNoDep && action != "remove") action += "-nodep";
             Job j(tool, action, ids);
             j.keepOutput = true;

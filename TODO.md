@@ -49,6 +49,14 @@
   job runs (the gauge left of the status text, above the activity log) is too
   thin; make it a little taller.
   - Done: the bar is 12 px tall (Breeze draws it 6 px).
+- [x] **Ordered build.** When several SlackBuilds are selected (e.g. A needs B,
+  B needs C and D), build them in dependency order, not in the list's order.
+  - Done: `buildOrder` (slackbuilds.h) sorts the selected packages together
+    with the dependencies Silk adds, so each comes after everything it needs,
+    also through packages not selected (A, B, C, D -> C, D, B, A). Unrelated
+    packages keep the list's order; circles do not hang. The confirmation
+    lists them in build order, and each SlackBuild tool builds them in one
+    job. Tools still run one after the other in the Preferences order.
 
 ## Code health
 

@@ -957,6 +957,44 @@ int main(int argc, char** argv) {
         walkDependencies(repo, {"a"}, none, problems);
         CHECK(!problems.empty() && problems[0].find("circular") != std::string::npos);
 
+        // build order of selected packages: each after what it depends on
+        using VS = std::vector<std::string>;
+        SlackBuildRepo bo;
+        auto sb = [&](const std::string& n, VS deps) { bo[n] = SlackBuild{n, "1", deps, false}; };
+        sb("A", {"B"});
+        sb("B", {"C", "D"});
+        sb("C", {});
+        sb("D", {});
+        CHECK(buildOrder(bo, {"A", "B", "C", "D"}) == (VS{"C", "D", "B", "A"}));
+        CHECK(buildOrder(bo, {"D", "C", "B", "A"}) == (VS{"D", "C", "B", "A"}));   // already right: unchanged
+        CHECK(buildOrder(bo, {"B", "A", "D", "C"}) == (VS{"D", "C", "B", "A"}));
+        CHECK(buildOrder(bo, {"A", "C"}) == (VS{"C", "A"}));                       // through B, not selected
+        CHECK(buildOrder(bo, {"A"}) == (VS{"A"}));
+        CHECK(buildOrder(bo, {}).empty());
+        CHECK(buildOrder(bo, {"A", "B", "A", "B"}) == (VS{"B", "A"}));             // given twice: once
+        // unrelated packages keep their order; unknown names stay where they can
+        sb("E", {});
+        CHECK(buildOrder(bo, {"E", "A", "zzz", "C"}) == (VS{"E", "zzz", "C", "A"}));
+        // a missing dependency Silk adds (X) that itself needs a selected upgrade (B)
+        sb("A2", {"X"});
+        sb("X", {"B"});
+        CHECK(buildOrder(bo, {"X", "A2", "B"}) == (VS{"B", "X", "A2"}));
+        // a diamond: F needs G and H, both need I
+        sb("F", {"G", "H"});
+        sb("G", {"I"});
+        sb("H", {"I"});
+        sb("I", {});
+        CHECK(buildOrder(bo, {"F", "H", "G", "I"}) == (VS{"I", "H", "G", "F"}));
+        // a circle (P needs Q, Q needs P) does not hang; R after both
+        sb("P", {"Q"});
+        sb("Q", {"P"});
+        sb("R", {"P"});
+        auto circ = buildOrder(bo, {"R", "P", "Q"});
+        CHECK(circ == (VS{"P", "Q", "R"}));
+        // the real FreeFem tree: the requested package after its dependencies
+        auto ff = buildOrder(repo, {"FreeFem", "OpenBLAS", "hdf5", "libaec"});
+        CHECK(ff == (VS{"OpenBLAS", "libaec", "hdf5", "FreeFem"}));
+
         auto info = parseInfoFile("vlc", {"PRGNAM=\"vlc\"", "VERSION=\"3.0.24\"",
                                           "REQUIRES=\"libass lua %README%\"", "MAINTAINER=\"x\""});
         CHECK(info.version == "3.0.24" && info.deps.size() == 2 && info.readme);

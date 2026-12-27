@@ -167,6 +167,10 @@ untick one to <b>skip</b> it, e.g. when another package already provides what it
 gives (<tt>nodejs24-bin</tt> instead of <tt>nodejs22</tt>). Silk shows in orange what
 will not be built; the build may fail without it. slapt-src is then told not to look
 for dependencies (<tt>-n</tt>), and Silk gives it the ones still ticked.</li>
+<li>SlackBuilds (sbopkg, slapt-src) are listed and built in <b>dependency order</b>:
+each one after the packages it needs among those being built, also through others
+(if A needs B and B needs C and D, selecting A, B, C and D builds C, D, B, A).
+Packages that do not depend on each other keep the list's order.</li>
 <li><b>Dependency tree...</b> (for SlackBuilds) shows all dependencies bottom-up: each
 package after the ones it needs, which is the build order. Missing ones are ticked:
 untick one to skip it. Tick installed ones to <b>rebuild</b> them as well.

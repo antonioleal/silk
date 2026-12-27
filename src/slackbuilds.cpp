@@ -283,4 +283,52 @@ std::vector<DepNode> walkDependencies(const SlackBuildRepo& repo, const std::vec
     return out;
 }
 
+std::vector<std::string> buildOrder(const SlackBuildRepo& repo, const std::vector<std::string>& names) {
+    std::vector<std::string> todo;
+    std::set<std::string> wanted;
+    for (const auto& n : names)
+        if (wanted.insert(n).second) todo.push_back(n);
+    // for each package: the other ones of names below it in the repository
+    std::map<std::string, std::set<std::string>> below;
+    for (const auto& n : todo) {
+        std::set<std::string> seen{n};
+        std::vector<std::string> stack{n};
+        while (!stack.empty()) {
+            std::string cur = stack.back();
+            stack.pop_back();
+            auto it = repo.find(cur);
+            if (it == repo.end()) continue;
+            for (const auto& d : it->second.deps)
+                if (seen.insert(d).second) {
+                    if (d != n && wanted.count(d)) below[n].insert(d);
+                    stack.push_back(d);
+                }
+        }
+    }
+    // repeatedly take the first package whose dependencies are all placed,
+    // except those in a circle with it (each below the other); when none is
+    // ready, the first one remaining
+    std::vector<std::string> out;
+    std::set<std::string> placed;
+    while (!todo.empty()) {
+        size_t pick = 0;
+        for (size_t i = 0; i < todo.size(); ++i) {
+            bool ready = true;
+            for (const auto& d : below[todo[i]])
+                if (!placed.count(d) && !below[d].count(todo[i])) {
+                    ready = false;
+                    break;
+                }
+            if (ready) {
+                pick = i;
+                break;
+            }
+        }
+        placed.insert(todo[pick]);
+        out.push_back(todo[pick]);
+        todo.erase(todo.begin() + static_cast<long>(pick));
+    }
+    return out;
+}
+
 } // namespace silk
