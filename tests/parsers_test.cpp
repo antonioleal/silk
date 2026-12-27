@@ -1229,7 +1229,7 @@ int main(int argc, char** argv) {
             CHECK(nl == "new" && bl == "old");
             struct stat st;
             CHECK(stat(f.c_str(), &st) == 0 && (st.st_mode & 0777) == 0644 && st.st_uid == 0);
-            symlink(f.c_str(), (dir + "/link").c_str());
+            CHECK(symlink(f.c_str(), (dir + "/link").c_str()) == 0);
             CHECK(writeConfigFile(dir + "/link", "x", msg) == 1);   // symlinks refused
             std::string cmd = "rm -rf " + dir;
             CHECK(std::system(cmd.c_str()) == 0);
