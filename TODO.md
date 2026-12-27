@@ -90,7 +90,7 @@
     SlackBuilds are built, 1 GB elsewhere (free space as root). The window
     asks Cancel / Start anyway; the terminal asks, `-y`/`--force` go on, no
     terminal stops. `caches.h` (`batchDirs`, `lowSpace`), with tests.
-- [ ] **Unused SlackBuild dependencies.** When a SlackBuild package is removed,
+- [x] **Unused SlackBuild dependencies.** When a SlackBuild package is removed,
   offer the SlackBuild packages that were only there for it. Slackware
   records neither dependencies nor why a package was installed, so this
   works from the removal, not from the whole system.
@@ -105,11 +105,21 @@
   - Limits (in the help): build-time-only dependencies are not told apart
     (needed again at the next upgrade); `%README%` optional ones are never
     offered; a dependency may also be used directly (hence unticked).
-  - Optional improvement: from then on, record in `~/.local/state/silk/` which
-    packages Silk built only as dependencies, so they can be told apart from
-    packages installed on purpose, and add an Installed-tab filter
-    "SlackBuild dependencies no longer needed" (a hint: packages installed
-    before the record, or with other tools, are not in it).
+  - Done (the record is the next item): `revdeps.h`
+    `unusedDependencies()` follows REQUIRES (slapt-src's cache or sbopkg's
+    repository) from the removed packages, keeps installed `_SBo` ones, and
+    drops, until nothing changes, those another installed package requires
+    (any data in the index) or whose libraries an installed program uses
+    (`libraryUsers`); a library used by another candidate counts as needed
+    by it. Confirmation: unticked italic lines; a ticked one needed by an
+    unticked one stays ("Kept: ...", `unusedToRemove()`). Terminal `silk r`
+    lists them and the command to remove them, removes nothing extra.
+- [ ] **Record dependency-only installs.** (The optional improvement of
+  "Unused SlackBuild dependencies".) From then on, record in
+  `~/.local/state/silk/` which packages Silk built only as dependencies, so
+  they can be told apart from packages installed on purpose, and add an
+  Installed-tab filter "SlackBuild dependencies no longer needed" (a hint:
+  packages installed before the record, or with other tools, are not in it).
 
 ## Code health
 

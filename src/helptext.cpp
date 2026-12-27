@@ -196,6 +196,18 @@ for dependencies (<tt>-n</tt>), and Silk gives it the ones still ticked.</li>
 each one after the packages it needs among those being built, also through others
 (if A needs B and B needs C and D, selecting A, B, C and D builds C, D, B, A).
 Packages that do not depend on each other keep the list's order.</li>
+<li>When removing, SlackBuild packages that <b>only what you remove needs</b> are listed
+in italics, <b>unticked</b>, e.g. <i>gtest (no longer needed, needed by: 2geom)</i>: tick
+one to remove it too. Silk follows the SlackBuild requirements (<tt>REQUIRES</tt>) of
+what you remove, directly and through others, and offers the installed
+<tt>_SBo</tt> packages that nothing else installed requires and whose shared libraries
+no other installed program uses. Slackware's own packages are never offered. If you
+tick one that another listed package needs while that one stays, Silk keeps it and
+says so in orange. Limits: Slackware does not record why a package was installed, so
+a dependency you also use yourself, or that is only needed to build (needed again at
+the next upgrade), may be offered; Python or Perl modules a script imports are not
+seen; optional dependencies (<tt>%README%</tt>) are never followed. That is why they
+start unticked.</li>
 <li><b>Dependency tree...</b> (for SlackBuilds) shows all dependencies bottom-up: each
 package after the ones it needs, which is the build order. Missing ones are ticked:
 untick one to skip it. Tick installed ones to <b>rebuild</b> them as well.
@@ -468,6 +480,8 @@ which order (e.g. <tt>silk u -31</tt>); <tt>-f</tt> or <tt>--files</tt> with inf
 list the files; <tt>-p</tt> or <tt>--plugins</tt> with libs, also plugins and modules;
 <tt>-h</tt> or <tt>--help</tt> shows all of this and the current numbering of the tools;
 <tt>--version</tt> shows the version.</p>
+<p><tt>remove</tt> also lists the SlackBuild packages only the removed ones needed (as
+the window does) and the command to remove them; they stay installed.</p>
 <p>Before <tt>update</tt>, <tt>install</tt> and <tt>build</tt>, Silk checks the free
 disk space as the window does and asks whether to start when it is low; <tt>-y</tt> or
 <tt>--force</tt> start after the warning, and without a terminal to ask it stops.</p>

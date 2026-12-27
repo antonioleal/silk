@@ -645,7 +645,37 @@ bool confirmRemoval(const CliArgs& a) {
         if (it != inst.end()) ids.push_back(it->second);
     }
     if (ids.empty()) return true;
-    std::vector<LibUser> broken = brokenByRemoval(buildLibIndex(), ids);
+    const LibIndex libs = buildLibIndex();
+    // the SlackBuild packages only what is removed needs: listed, not removed
+    {
+        std::vector<std::string> names;
+        for (const auto& n : a.programs)
+            if (inst.count(n)) names.push_back(n);
+        auto unused = unusedDependencies(readReverseIndex(), inst, names, [&](const std::string& name) {
+            std::vector<std::string> users;
+            auto it = inst.find(name);
+            if (it == inst.end()) return users;
+            for (const auto& u : libraryUsers(libs, it->second)) {
+                PkgId p;
+                if (splitPackage(u.package, p) && std::find(users.begin(), users.end(), p.name) == users.end())
+                    users.push_back(p.name);
+            }
+            return users;
+        });
+        if (!unused.empty()) {
+            std::string list;
+            for (const auto& u : unused) list += (list.empty() ? "" : " ") + u.name;
+            std::cout << "No longer needed by anything installed (SlackBuild dependencies of what is removed):\n";
+            for (const auto& u : unused) {
+                std::string by;
+                for (const auto& b : u.neededBy) by += (by.empty() ? "" : ", ") + b;
+                std::cout << "    " << u.name << "  (needed by " << by << ")\n";
+            }
+            std::cout << "They stay installed. Remove them too with: silk r " << list << "\n\n";
+            activity::write("INFO", "no longer needed after the removal: " + list);
+        }
+    }
+    std::vector<LibUser> broken = brokenByRemoval(libs, ids);
     if (broken.empty()) return true;
     std::map<std::string, std::vector<const LibUser*>> byPackage;
     for (const auto& u : broken) byPackage[u.package].push_back(&u);

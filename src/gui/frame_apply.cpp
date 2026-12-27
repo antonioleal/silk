@@ -22,17 +22,40 @@ namespace {
 // One line of the confirmation list; dependencies are shown in italics.
 // name is the package's (for its information). An optional line (a missing
 // SlackBuild dependency) has a tick box: the user may untick it to skip
-// building it; tool says which tool builds it.
+// building it; tool says which tool builds it. An unused line (a SlackBuild
+// package that only what is removed needed) starts unticked: the user may
+// tick it to remove it too; neededBy says which removed packages and other
+// unused ones need it.
 struct ConfirmItem {
     ConfirmItem(const wxString& t = wxString(), bool dep = false, const std::string& n = std::string())
         : text(t), dependency(dep), name(n) {}
     wxString text;
     bool dependency = false;
     bool optional = false;
+    bool unused = false;
     bool checked = true;
     ToolId tool = ToolId::Pkgtools;
     std::string name;
+    std::vector<std::string> neededBy;
 };
+
+// The unused lines that are ticked and can go (silk::unusedToRemove), and
+// the ticked ones that stay because an unused one that stays needs them.
+void unusedChoice(const std::vector<ConfirmItem>& items, std::vector<std::string>& remove,
+                  std::vector<std::string>& kept) {
+    std::vector<silk::UnusedDep> cands;
+    std::set<std::string> ticked;
+    for (const auto& it : items)
+        if (it.unused) {
+            cands.push_back({it.name, it.neededBy});
+            if (it.checked) ticked.insert(it.name);
+        }
+    remove = silk::unusedToRemove(cands, ticked);
+    kept.clear();
+    for (const auto& c : cands)
+        if (ticked.count(c.name) && std::find(remove.begin(), remove.end(), c.name) == remove.end())
+            kept.push_back(c.name);
+}
 
 // Asks before installing, upgrading or removing: the packages in a list,
 // dependencies that will be built too in italics, and an optional warning.
@@ -59,14 +82,14 @@ public:
                                 wxLC_REPORT | wxLC_NO_HEADER | wxLC_SINGLE_SEL);
         m_list->AppendColumn("", wxLIST_FORMAT_LEFT, FromDIP(460));
         for (const auto& it : m_items)
-            if (it.optional) m_checkable = true;
+            if (it.optional || it.unused) m_checkable = true;
         if (m_checkable) {
             m_list->EnableCheckBoxes(true);
             auto toggled = [this](wxListEvent& e, bool on) {
                 if (m_filling) return;
                 size_t i = static_cast<size_t>(e.GetIndex());
                 if (i >= m_items.size()) return;
-                if (!m_items[i].optional) {   // only missing dependencies can be skipped
+                if (!m_items[i].optional && !m_items[i].unused) {   // only these can change
                     if (!on) CallAfter([this, i] { m_list->CheckItem(static_cast<long>(i), true); });
                     return;
                 }
@@ -124,7 +147,7 @@ private:
         m_filling = true;
         m_list->DeleteAllItems();
         wxFont italic = m_list->GetFont().Italic();
-        bool anyDependency = false, anyOptional = false;
+        bool anyDependency = false, anyOptional = false, anyUnused = false;
         for (size_t i = 0; i < m_items.size(); ++i) {
             long item = m_list->InsertItem(static_cast<long>(i), m_items[i].text);
             if (m_items[i].dependency) {
@@ -132,14 +155,22 @@ private:
                 anyDependency = true;
             }
             if (m_items[i].optional) anyOptional = true;
-            if (m_checkable) m_list->CheckItem(item, !m_items[i].optional || m_items[i].checked);
+            if (m_items[i].unused) {
+                m_list->SetItemFont(item, italic);
+                anyUnused = true;
+            }
+            if (m_checkable)
+                m_list->CheckItem(item, (!m_items[i].optional && !m_items[i].unused) || m_items[i].checked);
         }
         m_filling = false;
-        m_legend->SetLabelText(wxString("Packages in italics are dependencies: they will also be installed, "
-                                        "upgraded or rebuilt.") +
-                               (anyOptional ? " Untick a missing one to skip building it." : ""));
+        m_legend->SetLabelText(anyUnused ? wxString("Packages in italics are SlackBuild packages that only what you "
+                                                    "remove needs. They stay unless you tick them; tick one to "
+                                                    "remove it too (you may still use it yourself).")
+                                         : wxString("Packages in italics are dependencies: they will also be "
+                                                    "installed, upgraded or rebuilt.") +
+                                               (anyOptional ? " Untick a missing one to skip building it." : ""));
         m_legend->Wrap(FromDIP(480));
-        m_legend->Show(anyDependency);
+        m_legend->Show(anyDependency || anyUnused);
         ShowSkipped();
         m_warning->SetLabelText(m_warningText);
         m_warning->Wrap(FromDIP(480));
@@ -147,17 +178,33 @@ private:
         Layout();
     }
 
-    // The dependencies the user unticked, in orange: they are not built.
+    // In orange: the dependencies the user unticked (not built), and the
+    // ticked unused packages that stay because an unused one that stays
+    // needs them.
     void ShowSkipped() {
-        wxString names;
+        wxString names, text;
         size_t n = 0;
         for (const auto& it : m_items)
             if (it.optional && !it.checked) names += (n++ ? ", " : "") + U(it.name);
-        m_skipped->SetLabelText(n ? wxString::Format("Not built (unticked): %s. The build may fail without %s.",
-                                                     names, n == 1 ? "it" : "them")
-                                  : wxString());
+        if (n)
+            text = wxString::Format("Not built (unticked): %s. The build may fail without %s.", names,
+                                    n == 1 ? "it" : "them");
+        std::vector<std::string> remove, kept;
+        unusedChoice(m_items, remove, kept);
+        for (const auto& k : kept) {
+            wxString by;
+            for (const auto& it : m_items)
+                if (it.unused && it.name == k)
+                    for (const auto& b : it.neededBy)
+                        for (const auto& o : m_items)   // the unused ones that stay and need it
+                            if (o.unused && o.name == b && std::find(remove.begin(), remove.end(), b) == remove.end())
+                                by += (by.empty() ? "" : ", ") + U(b);
+            text += (text.empty() ? "" : "\n") +
+                    wxString::Format("Kept: %s, needed by %s, which stays.", U(k), by);
+        }
+        m_skipped->SetLabelText(text);
         m_skipped->Wrap(FromDIP(480));
-        m_skipped->Show(n > 0);
+        m_skipped->Show(!text.empty());
         Layout();
     }
 
@@ -469,6 +516,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
         sboTree = silk::walkDependencies(sboRepo, sboNames, m_installedMap, sboProblems);
         for (const auto& pr : sboProblems) warning += "sbopkg: " + U(pr) + "\n";
     }
+    std::vector<silk::UnusedDep> unused;   // SlackBuild packages only what is removed needs
     if (verb == "Remove") {
         // installed packages that need what is being removed (and stay installed)
         wxBusyCursor busy;
@@ -525,6 +573,22 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             warning += "; they will no longer start or load.\n";
         }
         warning += "Removing system packages can leave the system unusable.\n";
+        // what the removed SlackBuild packages needed and nothing else does
+        std::vector<std::string> removedNames;
+        for (const auto& r : rows)
+            if (r.op == "remove") removedNames.push_back(r.name);
+        unused = silk::unusedDependencies(index, m_installedMap, removedNames, [&](const std::string& name) {
+            std::vector<std::string> users;
+            auto it = m_installedMap.find(name);
+            if (it == m_installedMap.end()) return users;
+            for (const auto& u : silk::libraryUsers(*libs, it->second)) {
+                silk::PkgId p;
+                if (silk::splitPackage(u.package, p) &&
+                    std::find(users.begin(), users.end(), p.name) == users.end())
+                    users.push_back(p.name);
+            }
+            return users;
+        });
     }
     warning.Trim();
 
@@ -609,6 +673,15 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             if (r.tool == ToolId::Sbopkg && !sboDone) add(ToolId::Sbopkg), sboDone = true;
             if (r.tool == ToolId::SlaptGet && !getDone) add(ToolId::SlaptGet), getDone = true;
         }
+        for (const auto& u : unused) {   // unticked: removed only when the user ticks them
+            wxString by;
+            for (const auto& b : u.neededBy) by += (by.empty() ? "" : ", ") + U(b);
+            ConfirmItem it{wxString::Format("%s  (no longer needed, needed by: %s)", U(u.name), by), false, u.name};
+            it.unused = true;
+            it.checked = false;
+            it.neededBy = u.neededBy;
+            items.push_back(it);
+        }
         return items;
     };
 
@@ -678,6 +751,8 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     }
     int answer = confirm.ShowModal();
     readSkips(confirm.Items());
+    std::vector<std::string> unusedRemove, unusedKept;
+    unusedChoice(confirm.Items(), unusedRemove, unusedKept);
     {
         std::string extra;
         for (const auto& d : srcMissing)
@@ -690,10 +765,27 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
                 extra += " " + n.name + (sboSkip.count(n.name) ? " (sbopkg dependency, skipped)" : " (sbopkg dependency)");
         for (const auto& n : srcRebuild) extra += " " + n + " (slapt-src rebuild)";
         for (const auto& n : sboRebuild) extra += " " + n + " (sbopkg rebuild)";
+        for (const auto& u : unused) {
+            const bool going = std::find(unusedRemove.begin(), unusedRemove.end(), u.name) != unusedRemove.end();
+            const bool kept = std::find(unusedKept.begin(), unusedKept.end(), u.name) != unusedKept.end();
+            extra += " " + u.name + (going ? " (no longer needed, removed)" : kept ? " (no longer needed, kept: needed by one that stays)"
+                                                                                  : " (no longer needed, kept)");
+        }
         if (!extra.empty()) silk::activity::write("ACTION", "Also:" + extra);
         silk::activity::write("ACTION", answer == wxID_YES ? "Confirmed" : "Not confirmed");
     }
     if (answer != wxID_YES) return;
+    // the unused SlackBuild packages the user ticked: removed with the others
+    for (const auto& name : unusedRemove) {
+        auto it = m_installedMap.find(name);
+        if (it == m_installedMap.end()) continue;
+        PkgRow r;
+        r.tool = ToolId::Pkgtools;
+        r.name = name;
+        r.id = it->second;
+        r.op = "remove";
+        rows.push_back(r);
+    }
 
     // What each SlackBuild tool builds before the requested packages, in tree
     // (bottom-up) order, and the rows checked afterwards. slapt-src adds its

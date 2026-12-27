@@ -708,6 +708,70 @@ int main(int argc, char** argv) {
         CHECK(freeSpace("/", dev1, free1) && free1 > 0);
     }
 
+    {   // SlackBuild dependencies no longer needed after a removal
+        using VS = std::vector<std::string>;
+        // X needs Y and Z; Y needs W and libslack; Z needs W; W needs V (not installed);
+        // S (stays) needs Z2; X needs Z2 too; X needs gtk (Slackware's own);
+        // C1 and C2 need each other (a circle), X needs C1; P needs Q, P stays
+        SlackBuildRepo repo;
+        auto sb = [&](const std::string& n, VS deps) { repo[n] = SlackBuild{n, "1", deps, false}; };
+        sb("X", {"Y", "Z", "Z2", "gtk", "C1"});
+        sb("Y", {"W", "libslack"});
+        sb("Z", {"W"});
+        sb("W", {"V"});
+        sb("S", {"Z2"});
+        sb("C1", {"C2"});
+        sb("C2", {"C1"});
+        sb("P", {"Q"});
+        ReverseIndex idx;
+        indexSlackBuilds(idx, repo);
+        InstalledMap inst;
+        for (const char* n : {"X", "Y", "Z", "W", "S", "Z2", "C1", "C2", "P", "Q", "libslack"})
+            inst[n] = std::string(n) + "-1-x86_64-1_SBo";
+        inst["gtk"] = "gtk-3.24-x86_64-1";   // Slackware's own: never offered
+        auto names = [](const std::vector<UnusedDep>& v) {
+            VS out;
+            for (const auto& d : v) out.push_back(d.name);
+            return out;
+        };
+        auto u = unusedDependencies(idx, inst, {"X"});
+        // nearest first; Z2 stays (S needs it), gtk is not a SlackBuild, V is not installed
+        CHECK(names(u) == (VS{"C1", "Y", "Z", "C2", "W", "libslack"}));
+        CHECK(u[4].neededBy == (VS{"Y", "Z"}));                                   // W: both are going too
+        CHECK(u[0].neededBy == (VS{"C2", "X"}));
+        // removing both X and S frees Z2 as well
+        CHECK(names(unusedDependencies(idx, inst, {"X", "S"})) == (VS{"C1", "Y", "Z", "Z2", "C2", "W", "libslack"}));
+        // a slapt-get package that requires W keeps W
+        indexSlaptGetData(idx, {"PACKAGE NAME:  tool-1-x86_64-1.txz", "PACKAGE REQUIRED:  W"});
+        inst["tool"] = "tool-1-x86_64-1";
+        CHECK(names(unusedDependencies(idx, inst, {"X"})) == (VS{"C1", "Y", "Z", "C2", "libslack"}));
+        inst.erase("tool");   // not installed: does not count
+        CHECK(names(unusedDependencies(idx, inst, {"X"})).size() == 6);
+        // a program that stays and uses libslack's libraries keeps it; one that goes does not
+        auto libs = [](const std::string& n) { return n == "libslack" ? VS{"gimp"} : VS{}; };
+        inst["gimp"] = "gimp-2.10-x86_64-1";
+        CHECK(names(unusedDependencies(idx, inst, {"X"}, libs)) == (VS{"C1", "Y", "Z", "C2", "W"}));
+        CHECK(names(unusedDependencies(idx, inst, {"X", "gimp"}, libs)).size() == 6);
+        // a library used by another candidate counts as needed by it
+        auto libs2 = [](const std::string& n) { return n == "libslack" ? VS{"Z"} : VS{}; };
+        u = unusedDependencies(idx, inst, {"X"}, libs2);
+        CHECK(u.back().name == "libslack" && u.back().neededBy == (VS{"Y", "Z"}));
+        // nothing for a package without SlackBuild data, or not installed
+        CHECK(unusedDependencies(idx, inst, {"gtk"}).empty() && unusedDependencies(idx, inst, {"P2"}).empty());
+        CHECK(unusedDependencies(idx, inst, {}).empty());
+        // P stays: removing Q alone offers nothing (Q's requirer P stays; Q is the removed one)
+        CHECK(unusedDependencies(idx, inst, {"Q"}).empty());
+
+        // what the user ticked: a ticked one stays while a candidate needing it stays
+        u = unusedDependencies(idx, inst, {"X"});
+        CHECK(unusedToRemove(u, {}).empty());
+        CHECK(unusedToRemove(u, {"Y", "Z", "W"}) == (VS{"Y", "Z", "W"}));
+        CHECK(unusedToRemove(u, {"W"}).empty());                                  // Y and Z stay: W stays
+        CHECK(unusedToRemove(u, {"Y", "W"}) == (VS{"Y"}));                         // Z stays: W stays
+        CHECK(unusedToRemove(u, {"C1"}).empty() && unusedToRemove(u, {"C1", "C2"}) == (VS{"C1", "C2"}));
+        CHECK(unusedToRemove(u, {"libslack"}).empty() && unusedToRemove(u, {"Y", "libslack"}) == (VS{"Y", "libslack"}));
+    }
+
     {   // private temporary files: $XDG_RUNTIME_DIR when it is safe, else /tmp
         char tmpl[] = "/tmp/silk-test-tmpXXXXXX";
         char real[PATH_MAX];

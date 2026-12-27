@@ -140,4 +140,91 @@ std::vector<RevDep> reverseDependencies(const ReverseIndex& index, const std::st
     return out;
 }
 
+// ---------------------------------------------------------------- unused dependencies
+
+std::vector<UnusedDep> unusedDependencies(const ReverseIndex& index, const InstalledMap& installed,
+                                          const std::vector<std::string>& removed, LibUsersFn libUsers) {
+    // the SlackBuild requirements, from requirer to dependency
+    std::map<std::string, std::set<std::string>> needs;
+    for (const auto& [dep, requirers] : index.requiredBy)
+        for (const auto& [requirer, source] : requirers)
+            if (source == "SlackBuild") needs[requirer].insert(dep);
+    const std::set<std::string> gone(removed.begin(), removed.end());
+    auto isSbo = [&](const std::string& name) {
+        auto it = installed.find(name);
+        if (it == installed.end()) return false;
+        PkgId p;
+        return splitPackage(it->second, p) && p.build.size() > 4 &&
+               p.build.compare(p.build.size() - 4, 4, "_SBo") == 0;
+    };
+    // what the removed packages require, nearest first: installed _SBo ones
+    std::vector<std::string> order;
+    std::set<std::string> seen(gone);
+    std::deque<std::string> queue(removed.begin(), removed.end());
+    while (!queue.empty()) {
+        std::string cur = queue.front();
+        queue.pop_front();
+        auto it = needs.find(cur);
+        if (it == needs.end()) continue;
+        for (const auto& dep : it->second) {
+            if (!seen.insert(dep).second || !isSbo(dep)) continue;   // not installed or not a SlackBuild: stop there
+            order.push_back(dep);
+            queue.push_back(dep);
+        }
+    }
+    // who needs each candidate: installed requirers and users of its libraries
+    std::map<std::string, std::set<std::string>> neededBy;
+    for (const auto& c : order) {
+        auto it = index.requiredBy.find(c);
+        if (it != index.requiredBy.end())
+            for (const auto& [requirer, source] : it->second)
+                if (installed.count(requirer) && requirer != c) neededBy[c].insert(requirer);
+        if (libUsers)
+            for (const auto& u : libUsers(c))
+                if (u != c) neededBy[c].insert(u);
+    }
+    // drop the candidates something that stays needs, until none changes
+    std::set<std::string> cand(order.begin(), order.end());
+    for (bool changed = true; changed;) {
+        changed = false;
+        for (auto it = cand.begin(); it != cand.end();) {
+            bool needed = false;
+            for (const auto& n : neededBy[*it])
+                if (!gone.count(n) && !cand.count(n)) needed = true;
+            if (needed) {
+                it = cand.erase(it);
+                changed = true;
+            } else {
+                ++it;
+            }
+        }
+    }
+    std::vector<UnusedDep> out;
+    for (const auto& c : order)
+        if (cand.count(c)) out.push_back({c, std::vector<std::string>(neededBy[c].begin(), neededBy[c].end())});
+    return out;
+}
+
+std::vector<std::string> unusedToRemove(const std::vector<UnusedDep>& candidates, const std::set<std::string>& ticked) {
+    std::set<std::string> going;
+    for (const auto& c : candidates)
+        if (ticked.count(c.name)) going.insert(c.name);
+    for (bool changed = true; changed;) {   // a candidate that stays keeps what it needs
+        changed = false;
+        for (const auto& c : candidates) {
+            if (going.count(c.name)) continue;
+            for (const auto& other : candidates)
+                if (going.count(other.name) &&
+                    std::find(other.neededBy.begin(), other.neededBy.end(), c.name) != other.neededBy.end()) {
+                    going.erase(other.name);
+                    changed = true;
+                }
+        }
+    }
+    std::vector<std::string> out;
+    for (const auto& c : candidates)
+        if (going.count(c.name)) out.push_back(c.name);
+    return out;
+}
+
 } // namespace silk

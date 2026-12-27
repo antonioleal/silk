@@ -6,6 +6,7 @@
 #include "parsers.h"
 #include "slackbuilds.h"
 
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -63,5 +64,33 @@ std::vector<Dependency> dependencies(const ReverseIndex& index, const std::strin
 // depend on the target through other installed packages.
 std::vector<RevDep> reverseDependencies(const ReverseIndex& index, const std::string& target,
                                         const InstalledMap& installed, bool onlyInstalled);
+
+// ---- SlackBuild dependencies no longer needed after a removal
+
+// One installed SlackBuild package that only the removed packages (or other
+// such packages) need.
+struct UnusedDep {
+    std::string name;
+    std::vector<std::string> neededBy;   // the removed packages and other candidates that need it
+};
+
+// The names of the installed packages whose programs or libraries use the
+// shared libraries of the installed package name (a library check).
+using LibUsersFn = std::function<std::vector<std::string>(const std::string& name)>;
+
+// The SlackBuild packages that removing `removed` leaves unneeded: what the
+// removed packages require in the SlackBuild data (REQUIRES, directly and
+// through others; never %README% ones), installed with the _SBo tag, and
+// needed by nothing else that stays installed: no installed package requires
+// it (any data in the index: SlackBuilds, slapt-get) and, with libUsers, no
+// installed package uses its shared libraries. Nearest first. Slackware
+// records no dependencies, so this only follows the declared ones.
+std::vector<UnusedDep> unusedDependencies(const ReverseIndex& index, const InstalledMap& installed,
+                                          const std::vector<std::string>& removed, LibUsersFn libUsers = nullptr);
+
+// Of the candidates, those that can go when the user ticked `ticked`: a
+// ticked one stays while a candidate that needs it stays (unticked or kept
+// itself). In candidates' order.
+std::vector<std::string> unusedToRemove(const std::vector<UnusedDep>& candidates, const std::set<std::string>& ticked);
 
 } // namespace silk
