@@ -154,7 +154,11 @@
   - Steps: first the interface (GUI, messages from the core, terminal mode);
     the help pages ("Using Silk") are a second step and stay English until
     then.
-- [ ] **Screenshots in dark mode.** Remake the README screenshots
+- [x] **Screenshots in dark mode.** Remake the README screenshots
   (`media/Window_*.png`) with Silk's dark mode, those that can be made without
   root: Slackware packages, Package information, Missing libraries, Terminal.
   The Search window needs a search, which runs as root.
+  - Done: the four remade in dark mode (Breeze Dark window frames and
+    Konsole), same views and sizes as before; the Slackware window now shows
+    the Hold buttons, and the terminal lists all four tools.
+    `Window_Search.png` stays light.
