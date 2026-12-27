@@ -208,7 +208,28 @@ SilkFrame::SilkFrame()
     split->SplitHorizontally(m_book, logPanel, -FromDIP(230));
     split->SetSashGravity(0.65);
 
-    CreateStatusBar();
+    CreateStatusBar(2);
+    // the mirror status, on the right (UpdateMirrorStatus sizes the field)
+    m_mirrorInfo = new wxStaticText(GetStatusBar(), wxID_ANY, "");
+    GetStatusBar()->Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
+        e.Skip();
+        PlaceMirrorStatus();
+    });
+    // a click on it writes its details to the log
+    auto inMirrorField = [this](const wxPoint& pos) {
+        wxRect r;
+        return GetStatusBar()->GetFieldRect(1, r) && r.Contains(pos) && !m_mirrorInfo->GetLabel().empty();
+    };
+    GetStatusBar()->Bind(wxEVT_LEFT_UP, [this, inMirrorField](wxMouseEvent& e) {
+        e.Skip();
+        if (inMirrorField(e.GetPosition())) LogMirrorStatus();
+    });
+    GetStatusBar()->Bind(wxEVT_MOTION, [this, inMirrorField](wxMouseEvent& e) {
+        e.Skip();
+        GetStatusBar()->SetCursor(inMirrorField(e.GetPosition()) ? wxCursor(wxCURSOR_HAND) : wxNullCursor);
+    });
+    m_mirrorInfo->SetCursor(wxCursor(wxCURSOR_HAND));
+    m_mirrorInfo->Bind(wxEVT_LEFT_UP, [this](wxMouseEvent&) { LogMirrorStatus(); });
     UpdateStatusBar();
     // Default size, kept within the screen's work area
     wxSize size = FromDIP(wxSize(1200, 860));

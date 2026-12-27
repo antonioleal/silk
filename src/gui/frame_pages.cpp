@@ -37,10 +37,8 @@ wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
     m_refreshFirst = new wxCheckBox(p, wxID_ANY, "Refresh repository data first");
     m_refreshFirst->SetValue(m_refreshDefault);
     m_updatesInfo = new wxStaticText(p, wxID_ANY, "");
-    m_mirrorInfo = new wxStaticText(p, wxID_ANY, "");
     top->Add(check, 0, wxRIGHT, FromDIP(10));
     top->Add(m_refreshFirst, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
-    top->Add(m_mirrorInfo, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
     top->AddStretchSpacer();
     top->Add(m_updatesInfo, 0, wxALIGN_CENTER_VERTICAL);
     m_actionWidgets.push_back(check);
@@ -364,7 +362,7 @@ void SilkFrame::UpdateMirrorStatus() {
         text = wxString::Format("Mirror status: %zu warning%s", warnings.size(), warnings.size() == 1 ? "" : "s");
     else if (oldest)
         text = "Data refreshed " + U(silk::timeAgo(oldest, now));
-    m_mirrorInfo->SetForegroundColour(warnings.empty() ? GreyText(m_mirrorInfo->GetParent()->GetBackgroundColour())
+    m_mirrorInfo->SetForegroundColour(warnings.empty() ? GreyText(GetStatusBar()->GetBackgroundColour())
                                                        : HueColour(Hue::Warning));
 
     // the tooltip: each mirror, then the warnings
@@ -382,16 +380,42 @@ void SilkFrame::UpdateMirrorStatus() {
         }
         tip += "\n";
     }
+    m_mirrorDetails = tip;
+    m_mirrorDetails.Trim();
+    m_mirrorWarnings.clear();
     if (!warnings.empty()) {
         tip += "\n";
-        for (const auto& w : warnings) tip += "- " + U(w) + "\n";
+        for (const auto& w : warnings) {
+            tip += "- " + U(w) + "\n";
+            m_mirrorWarnings.push_back(U(w));
+        }
     }
+    if (!text.empty()) tip += "\nClick to write this to the log.";
     tip.Trim();
     if (m_mirrorInfo->GetLabel() != text) {
         m_mirrorInfo->SetLabel(text);
-        m_mirrorInfo->GetParent()->Layout();
+        // the right-hand field takes the label's width
+        int w = text.empty() ? 1 : m_mirrorInfo->GetBestSize().x + FromDIP(24);
+        int widths[2] = {-1, w};
+        GetStatusBar()->SetStatusWidths(2, widths);
+        PlaceMirrorStatus();
     }
     m_mirrorInfo->SetToolTip(tip);
+}
+
+void SilkFrame::LogMirrorStatus() {
+    if (m_mirrorInfo->GetLabel().empty()) return;
+    Log(m_mirrorInfo->GetLabel() + "\n" + m_mirrorDetails + "\n", LogInfo);
+    for (const auto& w : m_mirrorWarnings) Log(w + "\n", LogWarning);
+}
+
+void SilkFrame::PlaceMirrorStatus() {
+    wxStatusBar* bar = GetStatusBar();
+    if (!m_mirrorInfo || !bar) return;
+    wxRect r;
+    if (!bar->GetFieldRect(1, r)) return;
+    wxSize sz = m_mirrorInfo->GetBestSize();
+    m_mirrorInfo->SetSize(r.x + (r.width - sz.x) / 2, r.y + (r.height - sz.y) / 2, sz.x, sz.y);
 }
 
 void SilkFrame::OnCheckUpdates() { StartUpdateCheck(false); }

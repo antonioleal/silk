@@ -237,11 +237,15 @@ private:
     // Status bar: the enabled tools with their numbers, "(not installed)"
     // for missing ones. Also brings the mirror status up to date.
     void UpdateStatusBar();
-    // ---- mirror status (mirrorstatus.h), on the Updates tab
-    // Next to "Check for updates": when the active tools' data was refreshed,
-    // or how many warnings there are about their mirrors (amber); each
-    // tool's mirrors, dates and the warnings in its tooltip.
+    // ---- mirror status (mirrorstatus.h), in the status bar's right field
+    // When the active tools' data was refreshed, or how many warnings there
+    // are about their mirrors (amber); each tool's mirrors, dates and the
+    // warnings in its tooltip. A click writes the same to the log.
     void UpdateMirrorStatus();
+    void PlaceMirrorStatus();   // keeps the label in the right field
+    void LogMirrorStatus();
+    wxString m_mirrorDetails;                // each mirror's lines, as in the tooltip
+    std::vector<wxString> m_mirrorWarnings;
     wxStaticText* m_mirrorInfo = nullptr;
     std::vector<std::string> m_refreshProblems;   // what went wrong in the last check's refreshes
 

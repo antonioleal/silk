@@ -17,7 +17,7 @@
     hour; the terminal commands stop unless `--force`.
 - [x] **Mirror status.** Show when the mirror was last refreshed, and warn if it
   is stale or unreachable, instead of only reporting a failed check.
-  - Done: a line next to "Check for updates" ("Data refreshed 2 hours ago", or
+  - Done: a line at the right of the status bar ("Data refreshed 2 hours ago", or
     "Mirror status: N warnings" in amber) with each tool's mirror, refresh time
     and newest ChangeLog date in its tooltip. Warns about unreachable mirrors
     (from the refresh output), data older than 7 days, and a Slackware mirror
