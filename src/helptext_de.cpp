@@ -26,6 +26,30 @@ installierten Pakete und meldet, wenn etwas nicht abgeschlossen wurde.</li>
 </ul>
 <p>Wählen Sie links ein Thema.</p>
 )"},
+        {"Registerkarte Slackware", R"(
+<h2>Slackware</h2>
+<p>Alle Pakete der Slackware-Version: die Hauptserien, <i>extra</i>,
+<i>pasture</i> und <i>testing</i>, mit der neuesten Version aus <i>patches</i>.</p>
+<ul>
+<li><b>Serie</b>: nur eine Serie zeigen.</li>
+<li><b>Nur nicht installierte Pakete</b> (standardmäßig angehakt): ausblenden, was installiert
+und aktuell ist. Entfernen Sie den Haken, um die ganze Version zu sehen.</li>
+<li><b>Filter</b>: nur Namen oder Beschreibungen zeigen, die den Text enthalten.</li>
+<li>Die Spalte Status sagt <i>nicht installiert</i>, <i>installiert</i> oder <i>ältere Version
+installiert</i>.</li>
+<li><b>Ausgewählte installieren</b> verwendet slackpkg oder slapt-get, je nachdem, welches
+unter den aktivierten Werkzeugen zuerst kommt; der Hinweis über der Liste sagt, welches. Ein
+Paket, das in der gelisteten Version installiert ist, wird neu installiert (entfernen Sie
+den Haken bei <b>Nur nicht installierte Pakete</b>, um es zu sehen).</li>
+<li><b>Ausgewählte zurückhalten</b> und <b>Zurückgehalten...</b>: Pakete von der
+Aktualisierung zurückhalten, wie in der <i>Registerkarte Aktualisierungen</i>. Ein Paket wird
+in Silks Liste und sowohl in slackpkgs <tt>blacklist</tt> als auch in slapt-gets
+<tt>EXCLUDE=</tt> (soweit aktiviert) zurückgehalten, egal welches es installiert.</li>
+</ul>
+<p>Die Liste stammt aus den Paketlisten, die slackpkg (oder slapt-get) herunterlädt. Wenn die
+Registerkarte meldet, dass sie nicht gefunden wurde, suchen Sie einmal nach
+Aktualisierungen, während eines davon aktiviert ist.</p>
+)"},
         {"Registerkarte Aktualisierungen", R"(
 <h2>Aktualisierungen</h2>
 <p>Silk öffnet mit dieser Registerkarte.</p>
@@ -105,30 +129,6 @@ Aktualisierung zurückhalten, wie in der <i>Registerkarte Aktualisierungen</i>.<
 </ul>
 <p>Ein Paket von SlackBuilds.org lässt sich meist mit slapt-src oder mit sbopkg bauen: die
 Spalte Werkzeug sagt, welche Zeile welche ist.</p>
-)"},
-        {"Registerkarte Slackware", R"(
-<h2>Slackware</h2>
-<p>Alle Pakete der Slackware-Version: die Hauptserien, <i>extra</i>,
-<i>pasture</i> und <i>testing</i>, mit der neuesten Version aus <i>patches</i>.</p>
-<ul>
-<li><b>Serie</b>: nur eine Serie zeigen.</li>
-<li><b>Nur nicht installierte Pakete</b> (standardmäßig angehakt): ausblenden, was installiert
-und aktuell ist. Entfernen Sie den Haken, um die ganze Version zu sehen.</li>
-<li><b>Filter</b>: nur Namen oder Beschreibungen zeigen, die den Text enthalten.</li>
-<li>Die Spalte Status sagt <i>nicht installiert</i>, <i>installiert</i> oder <i>ältere Version
-installiert</i>.</li>
-<li><b>Ausgewählte installieren</b> verwendet slackpkg oder slapt-get, je nachdem, welches
-unter den aktivierten Werkzeugen zuerst kommt; der Hinweis über der Liste sagt, welches. Ein
-Paket, das in der gelisteten Version installiert ist, wird neu installiert (entfernen Sie
-den Haken bei <b>Nur nicht installierte Pakete</b>, um es zu sehen).</li>
-<li><b>Ausgewählte zurückhalten</b> und <b>Zurückgehalten...</b>: Pakete von der
-Aktualisierung zurückhalten, wie in der <i>Registerkarte Aktualisierungen</i>. Ein Paket wird
-in Silks Liste und sowohl in slackpkgs <tt>blacklist</tt> als auch in slapt-gets
-<tt>EXCLUDE=</tt> (soweit aktiviert) zurückgehalten, egal welches es installiert.</li>
-</ul>
-<p>Die Liste stammt aus den Paketlisten, die slackpkg (oder slapt-get) herunterlädt. Wenn die
-Registerkarte meldet, dass sie nicht gefunden wurde, suchen Sie einmal nach
-Aktualisierungen, während eines davon aktiviert ist.</p>
 )"},
         {"Registerkarte Installiert", R"(
 <h2>Installiert</h2>
@@ -370,41 +370,6 @@ eine Datei nicht root gehört oder von anderen beschrieben werden kann, und korr
 ohne den Inhalt zu ändern.</li>
 </ul>
 )"},
-        {"Systembereich", R"(
-<h2>Systembereich</h2>
-<p>Mit <b>Ein Symbol im Systembereich zeigen</b> (Einstellungen) hält Silk ein Symbol im
-Systembereich der Arbeitsumgebung (KDE Plasma, XFCE): das Logo, solange es keine
-Aktualisierungen gibt, das Logo mit einem roten Smoking, wenn die Liste der
-Aktualisierungen welche enthält.</p>
-<ul>
-<li>Sein Menü sagt, wie viele Aktualisierungen es gibt und wie viele davon
-Sicherheitskorrekturen sind (oder dass eine Suche läuft oder fehlgeschlagen ist),
-und hat <b>Silk öffnen</b>, <b>Nach Aktualisierungen suchen</b> (im Hintergrund: das Fenster
-öffnet sich nicht) und <b>Beenden</b>.</li>
-<li>Das Schließen des Hauptfensters blendet es nur aus; Silk läuft im Systembereich weiter.
-<b>Beenden</b> im Menü des Systembereichs, oder Datei &gt; Beenden (Strg+Q), beendet es.</li>
-<li><b>Automatisch nach Aktualisierungen suchen, alle N Stunden</b> (1 bis 40): Silk
-aktualisiert die Repository-Daten und listet die Aktualisierungen jedes aktivierten
-Werkzeugs, wie <b>Nach Aktualisierungen suchen</b>, ohne das Fenster zu öffnen. Es zählt ab
-der letzten Suche, auch nach einem Neustart, und wartet nach dem Start von Silk zwei
-Minuten. Es lässt eine Runde aus, solange Silk beschäftigt ist oder solange Sie Zeilen in
-der Liste der Aktualisierungen angehakt haben.</li>
-<li>Suchen im Hintergrund brauchen kein Passwort: polkit erlaubt dem Benutzer am Rechner,
-einen eingeschränkten Helfer zu starten, der nur die Paketlisten aktualisieren und
-Aktualisierungen listen kann, nie installieren, entfernen oder Dateien ändern. Dazu muss
-Silk mit seiner polkit-Richtlinie in /usr installiert sein; sonst sagt das Protokoll, warum
-die Suche nicht laufen kann. Installieren oder Aktualisieren fragt weiterhin nach dem
-Passwort.</li>
-<li><b>Silk bei der Anmeldung starten</b> fügt Silk dem Autostart der Arbeitsumgebung hinzu
-(<tt>~/.config/autostart/silk.desktop</tt>). Mit dem Symbol im Systembereich startet Silk im
-Systembereich; ohne es öffnet sich das Hauptfenster.</li>
-<li>Hat die Arbeitsumgebung keinen Systembereich, ist die Option ausgegraut.</li>
-<li>Es läuft immer nur ein Silk: Silk erneut zu starten (etwa aus dem Menü), während es im
-Systembereich ist, zeigt eine Warnung und beendet sich; verwenden Sie stattdessen <b>Silk
-öffnen</b> beim Symbol. Bei der Anmeldung gestartet, während ein anderes Silk läuft, beendet
-es sich ohne ein Wort.</li>
-</ul>
-)"},
         {"Datei > Paketverwaltungen installieren", R"(
 <h2>Paketverwaltungen installieren (F4)</h2>
 <p>Installiert die Paketverwaltungen, mit denen Silk arbeitet, die noch nicht im System
@@ -505,6 +470,41 @@ Silk getestet wurde, Danksagungen und Lizenz.</li>
 </ul>
 <p>Hat eine Paketverwaltung eine andere Version als die, mit der Silk getestet wurde, sagt
 das Protokoll das beim Start von Silk: ihre Ausgabe könnte sich geändert haben.</p>
+)"},
+        {"Systembereich", R"(
+<h2>Systembereich</h2>
+<p>Mit <b>Ein Symbol im Systembereich zeigen</b> (Einstellungen) hält Silk ein Symbol im
+Systembereich der Arbeitsumgebung (KDE Plasma, XFCE): das Logo, solange es keine
+Aktualisierungen gibt, das Logo mit einem roten Smoking, wenn die Liste der
+Aktualisierungen welche enthält.</p>
+<ul>
+<li>Sein Menü sagt, wie viele Aktualisierungen es gibt und wie viele davon
+Sicherheitskorrekturen sind (oder dass eine Suche läuft oder fehlgeschlagen ist),
+und hat <b>Silk öffnen</b>, <b>Nach Aktualisierungen suchen</b> (im Hintergrund: das Fenster
+öffnet sich nicht) und <b>Beenden</b>.</li>
+<li>Das Schließen des Hauptfensters blendet es nur aus; Silk läuft im Systembereich weiter.
+<b>Beenden</b> im Menü des Systembereichs, oder Datei &gt; Beenden (Strg+Q), beendet es.</li>
+<li><b>Automatisch nach Aktualisierungen suchen, alle N Stunden</b> (1 bis 40): Silk
+aktualisiert die Repository-Daten und listet die Aktualisierungen jedes aktivierten
+Werkzeugs, wie <b>Nach Aktualisierungen suchen</b>, ohne das Fenster zu öffnen. Es zählt ab
+der letzten Suche, auch nach einem Neustart, und wartet nach dem Start von Silk zwei
+Minuten. Es lässt eine Runde aus, solange Silk beschäftigt ist oder solange Sie Zeilen in
+der Liste der Aktualisierungen angehakt haben.</li>
+<li>Suchen im Hintergrund brauchen kein Passwort: polkit erlaubt dem Benutzer am Rechner,
+einen eingeschränkten Helfer zu starten, der nur die Paketlisten aktualisieren und
+Aktualisierungen listen kann, nie installieren, entfernen oder Dateien ändern. Dazu muss
+Silk mit seiner polkit-Richtlinie in /usr installiert sein; sonst sagt das Protokoll, warum
+die Suche nicht laufen kann. Installieren oder Aktualisieren fragt weiterhin nach dem
+Passwort.</li>
+<li><b>Silk bei der Anmeldung starten</b> fügt Silk dem Autostart der Arbeitsumgebung hinzu
+(<tt>~/.config/autostart/silk.desktop</tt>). Mit dem Symbol im Systembereich startet Silk im
+Systembereich; ohne es öffnet sich das Hauptfenster.</li>
+<li>Hat die Arbeitsumgebung keinen Systembereich, ist die Option ausgegraut.</li>
+<li>Es läuft immer nur ein Silk: Silk erneut zu starten (etwa aus dem Menü), während es im
+Systembereich ist, zeigt eine Warnung und beendet sich; verwenden Sie stattdessen <b>Silk
+öffnen</b> beim Symbol. Bei der Anmeldung gestartet, während ein anderes Silk läuft, beendet
+es sich ohne ein Wort.</li>
+</ul>
 )"},
         {"Terminalmodus", R"(
 <h2>Terminalmodus</h2>

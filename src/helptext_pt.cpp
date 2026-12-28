@@ -25,6 +25,27 @@ pacotes instalados e avisa se alguma coisa não foi concluída.</li>
 </ul>
 <p>Escolha um tópico à esquerda.</p>
 )"},
+        {"Separador Slackware", R"(
+<h2>Slackware</h2>
+<p>Todos os pacotes da versão do Slackware: as séries principais, <i>extra</i>,
+<i>pasture</i> e <i>testing</i>, com a versão mais recente de <i>patches</i>.</p>
+<ul>
+<li><b>Série</b>: mostrar só uma série.</li>
+<li><b>Só pacotes não instalados</b> (assinalado por omissão): esconder o que está instalado
+e atualizado. Desassinale para ver a versão completa.</li>
+<li><b>Filtro</b>: mostrar só os nomes ou descrições que contêm o texto.</li>
+<li>A coluna Estado diz <i>não instalado</i>, <i>instalado</i> ou <i>versão mais antiga
+instalada</i>.</li>
+<li><b>Instalar selecionados</b> usa o slackpkg ou o slapt-get, o que vier primeiro entre as
+ferramentas ativadas; a nota acima da lista diz qual. Um pacote instalado na versão
+listada é reinstalado (desassinale <b>Só pacotes não instalados</b> para o ver).</li>
+<li><b>Reter selecionados</b> e <b>Retidos...</b>: impedir que pacotes sejam atualizados, como
+no <i>Separador Atualizações</i>. Um pacote é retido na lista do Silk e tanto na
+<tt>blacklist</tt> do slackpkg como no <tt>EXCLUDE=</tt> do slapt-get (os que estiverem ativados), seja qual for o que o instala.</li>
+</ul>
+<p>A lista vem das listas de pacotes que o slackpkg (ou o slapt-get) descarrega. Se o
+separador disser que não a encontrou, procure atualizações uma vez com um deles ativado.</p>
+)"},
         {"Separador Atualizações", R"(
 <h2>Atualizações</h2>
 <p>O Silk abre neste separador.</p>
@@ -101,27 +122,6 @@ no <i>Separador Atualizações</i>.</li>
 </ul>
 <p>Um pacote do SlackBuilds.org pode normalmente ser compilado com o slapt-src ou com o
 sbopkg: a coluna Ferramenta diz qual linha é qual.</p>
-)"},
-        {"Separador Slackware", R"(
-<h2>Slackware</h2>
-<p>Todos os pacotes da versão do Slackware: as séries principais, <i>extra</i>,
-<i>pasture</i> e <i>testing</i>, com a versão mais recente de <i>patches</i>.</p>
-<ul>
-<li><b>Série</b>: mostrar só uma série.</li>
-<li><b>Só pacotes não instalados</b> (assinalado por omissão): esconder o que está instalado
-e atualizado. Desassinale para ver a versão completa.</li>
-<li><b>Filtro</b>: mostrar só os nomes ou descrições que contêm o texto.</li>
-<li>A coluna Estado diz <i>não instalado</i>, <i>instalado</i> ou <i>versão mais antiga
-instalada</i>.</li>
-<li><b>Instalar selecionados</b> usa o slackpkg ou o slapt-get, o que vier primeiro entre as
-ferramentas ativadas; a nota acima da lista diz qual. Um pacote instalado na versão
-listada é reinstalado (desassinale <b>Só pacotes não instalados</b> para o ver).</li>
-<li><b>Reter selecionados</b> e <b>Retidos...</b>: impedir que pacotes sejam atualizados, como
-no <i>Separador Atualizações</i>. Um pacote é retido na lista do Silk e tanto na
-<tt>blacklist</tt> do slackpkg como no <tt>EXCLUDE=</tt> do slapt-get (os que estiverem ativados), seja qual for o que o instala.</li>
-</ul>
-<p>A lista vem das listas de pacotes que o slackpkg (ou o slapt-get) descarrega. Se o
-separador disser que não a encontrou, procure atualizações uma vez com um deles ativado.</p>
 )"},
         {"Separador Instalados", R"(
 <h2>Instalados</h2>
@@ -352,38 +352,6 @@ um ficheiro não pertence ao root ou pode ser escrito por outros, e corrige isso
 o conteúdo.</li>
 </ul>
 )"},
-        {"Área de notificação", R"(
-<h2>Área de notificação</h2>
-<p>Com <b>Mostrar um ícone na área de notificação</b> (Preferências), o Silk mantém um ícone
-na área de notificação do ambiente de trabalho (KDE Plasma, XFCE): o logótipo enquanto não
-há atualizações, o logótipo com um smoking vermelho quando a lista de Atualizações tem
-atualizações.</p>
-<ul>
-<li>O seu menu diz quantas atualizações há e quantas são correções de segurança (ou que uma
-procura está a correr ou falhou),
-e tem <b>Abrir o Silk</b>, <b>Procurar atualizações</b> (em segundo plano: a janela não
-abre) e <b>Sair</b>.</li>
-<li>Fechar a janela principal só a esconde; o Silk continua na área de notificação.
-<b>Sair</b> no menu da área de notificação, ou Ficheiro &gt; Sair (Ctrl+Q), termina-o.</li>
-<li><b>Procurar atualizações automaticamente, a cada N horas</b> (1 a 40): o Silk atualiza os
-dados dos repositórios e lista as atualizações de todas as ferramentas ativadas, como faz
-<b>Procurar atualizações</b>, sem abrir a janela. Conta a partir da última procura, também
-depois de reiniciar, e espera dois minutos depois de o Silk arrancar. Salta uma vez enquanto
-o Silk está ocupado ou enquanto tem linhas assinaladas na lista de Atualizações.</li>
-<li>As procuras em segundo plano não precisam de palavra-passe: o polkit deixa o utilizador
-sentado ao computador iniciar um auxiliar reduzido que só pode atualizar as listas de
-pacotes e listar atualizações, nunca instalar, remover ou alterar ficheiros. Isto exige o
-Silk instalado em /usr com a sua política polkit; caso contrário o registo diz porque é que
-a procura não pode correr. Instalar ou atualizar continua a pedir a palavra-passe.</li>
-<li><b>Iniciar o Silk no início de sessão</b> junta o Silk ao arranque automático do
-ambiente de trabalho (<tt>~/.config/autostart/silk.desktop</tt>). Com o ícone na área de
-notificação, o Silk arranca na área de notificação; sem ele, abre a janela principal.</li>
-<li>Onde o ambiente de trabalho não tem área de notificação, a opção aparece desativada.</li>
-<li>Só corre um Silk de cada vez: iniciar o Silk outra vez (pelo menu, por exemplo) enquanto
-ele está na área de notificação mostra um aviso e sai; use antes o <b>Abrir o Silk</b> do
-ícone. Iniciado no início de sessão enquanto outro Silk corre, sai sem dizer nada.</li>
-</ul>
-)"},
         {"Ficheiro > Instalar gestores de pacotes", R"(
 <h2>Instalar gestores de pacotes (F4)</h2>
 <p>Instala os gestores de pacotes com que o Silk trabalha que ainda não estão no sistema.</p>
@@ -482,6 +450,38 @@ Silk foi testado, créditos e licença.</li>
 </ul>
 <p>Se um gestor de pacotes tem uma versão diferente daquela com que o Silk foi testado, o
 registo di-lo quando o Silk arranca: o que ele escreve pode ter mudado.</p>
+)"},
+        {"Área de notificação", R"(
+<h2>Área de notificação</h2>
+<p>Com <b>Mostrar um ícone na área de notificação</b> (Preferências), o Silk mantém um ícone
+na área de notificação do ambiente de trabalho (KDE Plasma, XFCE): o logótipo enquanto não
+há atualizações, o logótipo com um smoking vermelho quando a lista de Atualizações tem
+atualizações.</p>
+<ul>
+<li>O seu menu diz quantas atualizações há e quantas são correções de segurança (ou que uma
+procura está a correr ou falhou),
+e tem <b>Abrir o Silk</b>, <b>Procurar atualizações</b> (em segundo plano: a janela não
+abre) e <b>Sair</b>.</li>
+<li>Fechar a janela principal só a esconde; o Silk continua na área de notificação.
+<b>Sair</b> no menu da área de notificação, ou Ficheiro &gt; Sair (Ctrl+Q), termina-o.</li>
+<li><b>Procurar atualizações automaticamente, a cada N horas</b> (1 a 40): o Silk atualiza os
+dados dos repositórios e lista as atualizações de todas as ferramentas ativadas, como faz
+<b>Procurar atualizações</b>, sem abrir a janela. Conta a partir da última procura, também
+depois de reiniciar, e espera dois minutos depois de o Silk arrancar. Salta uma vez enquanto
+o Silk está ocupado ou enquanto tem linhas assinaladas na lista de Atualizações.</li>
+<li>As procuras em segundo plano não precisam de palavra-passe: o polkit deixa o utilizador
+sentado ao computador iniciar um auxiliar reduzido que só pode atualizar as listas de
+pacotes e listar atualizações, nunca instalar, remover ou alterar ficheiros. Isto exige o
+Silk instalado em /usr com a sua política polkit; caso contrário o registo diz porque é que
+a procura não pode correr. Instalar ou atualizar continua a pedir a palavra-passe.</li>
+<li><b>Iniciar o Silk no início de sessão</b> junta o Silk ao arranque automático do
+ambiente de trabalho (<tt>~/.config/autostart/silk.desktop</tt>). Com o ícone na área de
+notificação, o Silk arranca na área de notificação; sem ele, abre a janela principal.</li>
+<li>Onde o ambiente de trabalho não tem área de notificação, a opção aparece desativada.</li>
+<li>Só corre um Silk de cada vez: iniciar o Silk outra vez (pelo menu, por exemplo) enquanto
+ele está na área de notificação mostra um aviso e sai; use antes o <b>Abrir o Silk</b> do
+ícone. Iniciado no início de sessão enquanto outro Silk corre, sai sem dizer nada.</li>
+</ul>
 )"},
         {"Modo de terminal", R"(
 <h2>Modo de terminal</h2>

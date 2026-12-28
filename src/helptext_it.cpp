@@ -26,6 +26,30 @@ installati e avvisa se qualcosa non è stato completato.</li>
 </ul>
 <p>Scegliere un argomento a sinistra.</p>
 )"},
+        {"Scheda Slackware", R"(
+<h2>Slackware</h2>
+<p>Tutti i pacchetti della versione di Slackware: le serie principali, <i>extra</i>,
+<i>pasture</i> e <i>testing</i>, con la versione più recente da <i>patches</i>.</p>
+<ul>
+<li><b>Serie</b>: mostrare una sola serie.</li>
+<li><b>Solo pacchetti non installati</b> (spuntato in modo predefinito): nascondere ciò che è
+installato e aggiornato. Togliere la spunta per vedere l'intera versione.</li>
+<li><b>Filtro</b>: mostrare solo i nomi o le descrizioni che contengono il testo.</li>
+<li>La colonna Stato dice <i>non installato</i>, <i>installato</i> o <i>versione precedente
+installata</i>.</li>
+<li><b>Installa selezionati</b> usa slackpkg o slapt-get, quello che viene prima tra gli
+strumenti abilitati; la nota sopra l'elenco dice quale. Un pacchetto installato nella
+versione elencata viene reinstallato (togliere la spunta a <b>Solo pacchetti non
+installati</b> per vederlo).</li>
+<li><b>Trattieni selezionati</b> e <b>Trattenuti...</b>: impedire che i pacchetti vengano
+aggiornati, come nella <i>Scheda Aggiornamenti</i>. Un pacchetto viene trattenuto
+nell'elenco di Silk e sia nella <tt>blacklist</tt> di slackpkg sia nell'<tt>EXCLUDE=</tt> di
+slapt-get (quelli abilitati), qualunque dei due lo installi.</li>
+</ul>
+<p>L'elenco viene dagli elenchi di pacchetti che slackpkg (o slapt-get) scarica. Se la
+scheda dice che non è stato trovato, controllare gli aggiornamenti una volta con uno dei
+due abilitato.</p>
+)"},
         {"Scheda Aggiornamenti", R"(
 <h2>Aggiornamenti</h2>
 <p>Silk si apre su questa scheda.</p>
@@ -103,30 +127,6 @@ aggiornati, come nella <i>Scheda Aggiornamenti</i>.</li>
 </ul>
 <p>Un pacchetto di SlackBuilds.org si può di solito compilare con slapt-src o con sbopkg: la
 colonna Strumento dice quale riga è quale.</p>
-)"},
-        {"Scheda Slackware", R"(
-<h2>Slackware</h2>
-<p>Tutti i pacchetti della versione di Slackware: le serie principali, <i>extra</i>,
-<i>pasture</i> e <i>testing</i>, con la versione più recente da <i>patches</i>.</p>
-<ul>
-<li><b>Serie</b>: mostrare una sola serie.</li>
-<li><b>Solo pacchetti non installati</b> (spuntato in modo predefinito): nascondere ciò che è
-installato e aggiornato. Togliere la spunta per vedere l'intera versione.</li>
-<li><b>Filtro</b>: mostrare solo i nomi o le descrizioni che contengono il testo.</li>
-<li>La colonna Stato dice <i>non installato</i>, <i>installato</i> o <i>versione precedente
-installata</i>.</li>
-<li><b>Installa selezionati</b> usa slackpkg o slapt-get, quello che viene prima tra gli
-strumenti abilitati; la nota sopra l'elenco dice quale. Un pacchetto installato nella
-versione elencata viene reinstallato (togliere la spunta a <b>Solo pacchetti non
-installati</b> per vederlo).</li>
-<li><b>Trattieni selezionati</b> e <b>Trattenuti...</b>: impedire che i pacchetti vengano
-aggiornati, come nella <i>Scheda Aggiornamenti</i>. Un pacchetto viene trattenuto
-nell'elenco di Silk e sia nella <tt>blacklist</tt> di slackpkg sia nell'<tt>EXCLUDE=</tt> di
-slapt-get (quelli abilitati), qualunque dei due lo installi.</li>
-</ul>
-<p>L'elenco viene dagli elenchi di pacchetti che slackpkg (o slapt-get) scarica. Se la
-scheda dice che non è stato trovato, controllare gli aggiornamenti una volta con uno dei
-due abilitato.</p>
 )"},
         {"Scheda Installati", R"(
 <h2>Installati</h2>
@@ -359,41 +359,6 @@ non è di proprietà di root o può essere scritto da altri, e lo corregge senza
 contenuto.</li>
 </ul>
 )"},
-        {"Area di notifica", R"(
-<h2>Area di notifica</h2>
-<p>Con <b>Mostra un'icona nell'area di notifica</b> (Preferenze), Silk tiene un'icona
-nell'area di notifica del desktop (KDE Plasma, XFCE): il logo finché non ci sono
-aggiornamenti, il logo con uno smoking rosso quando l'elenco degli Aggiornamenti ne
-contiene.</p>
-<ul>
-<li>Il suo menu dice quanti aggiornamenti ci sono e quanti sono correzioni di sicurezza (o
-che un controllo è in corso o è fallito),
-e ha <b>Apri Silk</b>, <b>Controlla aggiornamenti</b> (in background: la finestra non si
-apre) ed <b>Esci</b>.</li>
-<li>Chiudere la finestra principale la nasconde soltanto; Silk continua nell'area di
-notifica. <b>Esci</b> nel menu dell'area di notifica, o File &gt; Esci (Ctrl+Q), lo
-termina.</li>
-<li><b>Controlla gli aggiornamenti automaticamente, ogni N ore</b> (da 1 a 40): Silk aggiorna i
-dati dei repository ed elenca gli aggiornamenti di ogni strumento abilitato, come fa
-<b>Controlla aggiornamenti</b>, senza aprire la finestra. Conta dall'ultimo controllo, anche
-dopo un riavvio, e aspetta due minuti dopo l'avvio di Silk. Salta un turno mentre Silk è
-occupato o mentre ci sono righe spuntate nell'elenco degli Aggiornamenti.</li>
-<li>I controlli in background non richiedono password: polkit consente all'utente seduto al
-computer di avviare un programma di supporto ridotto che può solo aggiornare gli elenchi di
-pacchetti ed elencare gli aggiornamenti, mai installare, rimuovere o modificare file. Ciò
-richiede Silk installato in /usr con la sua politica polkit; altrimenti il registro dice
-perché il controllo non può essere eseguito. Installare o aggiornare chiede comunque la
-password.</li>
-<li><b>Avvia Silk all'accesso</b> aggiunge Silk all'avvio automatico del desktop
-(<tt>~/.config/autostart/silk.desktop</tt>). Con l'icona nell'area di notifica, Silk si avvia
-nell'area di notifica; senza, si apre la finestra principale.</li>
-<li>Dove il desktop non ha un'area di notifica, l'opzione è disattivata.</li>
-<li>Viene eseguito un solo Silk alla volta: avviare di nuovo Silk (dal menu, per esempio)
-mentre è nell'area di notifica mostra un avviso ed esce; usare invece <b>Apri Silk</b>
-dell'icona. Avviato all'accesso mentre un altro Silk è in esecuzione, esce senza dire
-nulla.</li>
-</ul>
-)"},
         {"File > Installa gestori di pacchetti", R"(
 <h2>Installa gestori di pacchetti (F4)</h2>
 <p>Installa i gestori di pacchetti con cui Silk lavora che non sono ancora nel sistema.</p>
@@ -490,6 +455,41 @@ cui Silk è stato testato, riconoscimenti e licenza.</li>
 </ul>
 <p>Se un gestore di pacchetti ha una versione diversa da quella con cui Silk è stato testato,
 il registro lo dice all'avvio di Silk: il suo output potrebbe essere cambiato.</p>
+)"},
+        {"Area di notifica", R"(
+<h2>Area di notifica</h2>
+<p>Con <b>Mostra un'icona nell'area di notifica</b> (Preferenze), Silk tiene un'icona
+nell'area di notifica del desktop (KDE Plasma, XFCE): il logo finché non ci sono
+aggiornamenti, il logo con uno smoking rosso quando l'elenco degli Aggiornamenti ne
+contiene.</p>
+<ul>
+<li>Il suo menu dice quanti aggiornamenti ci sono e quanti sono correzioni di sicurezza (o
+che un controllo è in corso o è fallito),
+e ha <b>Apri Silk</b>, <b>Controlla aggiornamenti</b> (in background: la finestra non si
+apre) ed <b>Esci</b>.</li>
+<li>Chiudere la finestra principale la nasconde soltanto; Silk continua nell'area di
+notifica. <b>Esci</b> nel menu dell'area di notifica, o File &gt; Esci (Ctrl+Q), lo
+termina.</li>
+<li><b>Controlla gli aggiornamenti automaticamente, ogni N ore</b> (da 1 a 40): Silk aggiorna i
+dati dei repository ed elenca gli aggiornamenti di ogni strumento abilitato, come fa
+<b>Controlla aggiornamenti</b>, senza aprire la finestra. Conta dall'ultimo controllo, anche
+dopo un riavvio, e aspetta due minuti dopo l'avvio di Silk. Salta un turno mentre Silk è
+occupato o mentre ci sono righe spuntate nell'elenco degli Aggiornamenti.</li>
+<li>I controlli in background non richiedono password: polkit consente all'utente seduto al
+computer di avviare un programma di supporto ridotto che può solo aggiornare gli elenchi di
+pacchetti ed elencare gli aggiornamenti, mai installare, rimuovere o modificare file. Ciò
+richiede Silk installato in /usr con la sua politica polkit; altrimenti il registro dice
+perché il controllo non può essere eseguito. Installare o aggiornare chiede comunque la
+password.</li>
+<li><b>Avvia Silk all'accesso</b> aggiunge Silk all'avvio automatico del desktop
+(<tt>~/.config/autostart/silk.desktop</tt>). Con l'icona nell'area di notifica, Silk si avvia
+nell'area di notifica; senza, si apre la finestra principale.</li>
+<li>Dove il desktop non ha un'area di notifica, l'opzione è disattivata.</li>
+<li>Viene eseguito un solo Silk alla volta: avviare di nuovo Silk (dal menu, per esempio)
+mentre è nell'area di notifica mostra un avviso ed esce; usare invece <b>Apri Silk</b>
+dell'icona. Avviato all'accesso mentre un altro Silk è in esecuzione, esce senza dire
+nulla.</li>
+</ul>
 )"},
         {"Modalità terminale", R"(
 <h2>Modalità terminale</h2>

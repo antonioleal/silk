@@ -26,6 +26,29 @@ los paquetes instalados y le avisa si algo no se completó.</li>
 </ul>
 <p>Elija un tema a la izquierda.</p>
 )"},
+        {"Pestaña Slackware", R"(
+<h2>Slackware</h2>
+<p>Todos los paquetes de la versión de Slackware: las series principales, <i>extra</i>,
+<i>pasture</i> y <i>testing</i>, con la versión más nueva de <i>patches</i>.</p>
+<ul>
+<li><b>Serie</b>: mostrar solo una serie.</li>
+<li><b>Solo paquetes no instalados</b> (marcado por defecto): ocultar lo que está instalado y
+al día. Desmárquelo para ver la versión completa.</li>
+<li><b>Filtro</b>: mostrar solo los nombres o descripciones que contienen el texto.</li>
+<li>La columna Estado dice <i>no instalado</i>, <i>instalado</i> o <i>versión más antigua
+instalada</i>.</li>
+<li><b>Instalar seleccionados</b> usa slackpkg o slapt-get, el que vaya primero entre las
+herramientas activadas; la nota encima de la lista dice cuál. Un paquete instalado en la
+versión listada se reinstala (desmarque <b>Solo paquetes no instalados</b> para verlo).</li>
+<li><b>Retener seleccionados</b> y <b>Retenidos...</b>: impedir que se actualicen paquetes,
+como en la <i>Pestaña Actualizaciones</i>. Un paquete se retiene en la lista de Silk y tanto
+en la <tt>blacklist</tt> de slackpkg como en el <tt>EXCLUDE=</tt> de slapt-get (los que estén
+activados), sea cual sea el que lo instala.</li>
+</ul>
+<p>La lista viene de las listas de paquetes que descarga slackpkg (o slapt-get). Si la
+pestaña dice que no se encontró, busque actualizaciones una vez con uno de ellos
+activado.</p>
+)"},
         {"Pestaña Actualizaciones", R"(
 <h2>Actualizaciones</h2>
 <p>Silk se abre en esta pestaña.</p>
@@ -101,29 +124,6 @@ como en la <i>Pestaña Actualizaciones</i>.</li>
 </ul>
 <p>Un paquete de SlackBuilds.org normalmente puede compilarse con slapt-src o con sbopkg: la
 columna Herramienta dice qué fila es cuál.</p>
-)"},
-        {"Pestaña Slackware", R"(
-<h2>Slackware</h2>
-<p>Todos los paquetes de la versión de Slackware: las series principales, <i>extra</i>,
-<i>pasture</i> y <i>testing</i>, con la versión más nueva de <i>patches</i>.</p>
-<ul>
-<li><b>Serie</b>: mostrar solo una serie.</li>
-<li><b>Solo paquetes no instalados</b> (marcado por defecto): ocultar lo que está instalado y
-al día. Desmárquelo para ver la versión completa.</li>
-<li><b>Filtro</b>: mostrar solo los nombres o descripciones que contienen el texto.</li>
-<li>La columna Estado dice <i>no instalado</i>, <i>instalado</i> o <i>versión más antigua
-instalada</i>.</li>
-<li><b>Instalar seleccionados</b> usa slackpkg o slapt-get, el que vaya primero entre las
-herramientas activadas; la nota encima de la lista dice cuál. Un paquete instalado en la
-versión listada se reinstala (desmarque <b>Solo paquetes no instalados</b> para verlo).</li>
-<li><b>Retener seleccionados</b> y <b>Retenidos...</b>: impedir que se actualicen paquetes,
-como en la <i>Pestaña Actualizaciones</i>. Un paquete se retiene en la lista de Silk y tanto
-en la <tt>blacklist</tt> de slackpkg como en el <tt>EXCLUDE=</tt> de slapt-get (los que estén
-activados), sea cual sea el que lo instala.</li>
-</ul>
-<p>La lista viene de las listas de paquetes que descarga slackpkg (o slapt-get). Si la
-pestaña dice que no se encontró, busque actualizaciones una vez con uno de ellos
-activado.</p>
 )"},
         {"Pestaña Instalados", R"(
 <h2>Instalados</h2>
@@ -359,39 +359,6 @@ archivo no pertenece a root o pueden escribirlo otros, y lo corrige sin cambiar 
 contenido.</li>
 </ul>
 )"},
-        {"Bandeja del sistema", R"(
-<h2>Bandeja del sistema</h2>
-<p>Con <b>Mostrar un icono en la bandeja del sistema</b> (Preferencias), Silk mantiene un icono
-en la bandeja del escritorio (KDE Plasma, XFCE): el logotipo mientras no hay
-actualizaciones, el logotipo con un esmoquin rojo cuando la lista de Actualizaciones tiene
-actualizaciones.</p>
-<ul>
-<li>Su menú dice cuántas actualizaciones hay y cuántas son correcciones de seguridad (o que
-una búsqueda está en curso o ha fallado),
-y tiene <b>Abrir Silk</b>, <b>Buscar actualizaciones</b> (en segundo plano: la ventana no se
-abre) y <b>Salir</b>.</li>
-<li>Cerrar la ventana principal solo la oculta; Silk sigue en la bandeja. <b>Salir</b> en el
-menú de la bandeja, o Archivo &gt; Salir (Ctrl+Q), lo termina.</li>
-<li><b>Buscar actualizaciones automáticamente, cada N horas</b> (de 1 a 40): Silk actualiza
-los datos de los repositorios y lista las actualizaciones de cada herramienta activada, como
-hace <b>Buscar actualizaciones</b>, sin abrir la ventana. Cuenta desde la última búsqueda,
-también después de reiniciar, y espera dos minutos después de que Silk arranque. Se salta un
-turno mientras Silk está ocupado o mientras tenga filas marcadas en la lista de
-Actualizaciones.</li>
-<li>Las búsquedas en segundo plano no necesitan contraseña: polkit permite al usuario sentado
-ante el ordenador iniciar un asistente reducido que solo puede actualizar las listas de
-paquetes y listar actualizaciones, nunca instalar, eliminar ni cambiar archivos. Esto
-requiere Silk instalado en /usr con su política de polkit; si no, el registro dice por qué
-la búsqueda no puede ejecutarse. Instalar o actualizar sigue pidiendo la contraseña.</li>
-<li><b>Iniciar Silk al iniciar sesión</b> añade Silk al inicio automático del escritorio
-(<tt>~/.config/autostart/silk.desktop</tt>). Con el icono en la bandeja, Silk arranca en la
-bandeja; sin él, se abre la ventana principal.</li>
-<li>Donde el escritorio no tiene bandeja del sistema, la opción aparece desactivada.</li>
-<li>Solo se ejecuta un Silk a la vez: iniciar Silk de nuevo (desde el menú, por ejemplo)
-mientras está en la bandeja muestra un aviso y sale; use en su lugar <b>Abrir Silk</b> del
-icono. Iniciado al iniciar sesión mientras otro Silk se ejecuta, sale sin decir nada.</li>
-</ul>
-)"},
         {"Archivo > Instalar gestores de paquetes", R"(
 <h2>Instalar gestores de paquetes (F4)</h2>
 <p>Instala los gestores de paquetes con los que trabaja Silk que aún no están en el
@@ -492,6 +459,39 @@ las que se probó Silk, créditos y licencia.</li>
 </ul>
 <p>Si un gestor de paquetes tiene una versión distinta de aquella con la que se probó Silk,
 el registro lo dice cuando Silk arranca: su salida podría haber cambiado.</p>
+)"},
+        {"Bandeja del sistema", R"(
+<h2>Bandeja del sistema</h2>
+<p>Con <b>Mostrar un icono en la bandeja del sistema</b> (Preferencias), Silk mantiene un icono
+en la bandeja del escritorio (KDE Plasma, XFCE): el logotipo mientras no hay
+actualizaciones, el logotipo con un esmoquin rojo cuando la lista de Actualizaciones tiene
+actualizaciones.</p>
+<ul>
+<li>Su menú dice cuántas actualizaciones hay y cuántas son correcciones de seguridad (o que
+una búsqueda está en curso o ha fallado),
+y tiene <b>Abrir Silk</b>, <b>Buscar actualizaciones</b> (en segundo plano: la ventana no se
+abre) y <b>Salir</b>.</li>
+<li>Cerrar la ventana principal solo la oculta; Silk sigue en la bandeja. <b>Salir</b> en el
+menú de la bandeja, o Archivo &gt; Salir (Ctrl+Q), lo termina.</li>
+<li><b>Buscar actualizaciones automáticamente, cada N horas</b> (de 1 a 40): Silk actualiza
+los datos de los repositorios y lista las actualizaciones de cada herramienta activada, como
+hace <b>Buscar actualizaciones</b>, sin abrir la ventana. Cuenta desde la última búsqueda,
+también después de reiniciar, y espera dos minutos después de que Silk arranque. Se salta un
+turno mientras Silk está ocupado o mientras tenga filas marcadas en la lista de
+Actualizaciones.</li>
+<li>Las búsquedas en segundo plano no necesitan contraseña: polkit permite al usuario sentado
+ante el ordenador iniciar un asistente reducido que solo puede actualizar las listas de
+paquetes y listar actualizaciones, nunca instalar, eliminar ni cambiar archivos. Esto
+requiere Silk instalado en /usr con su política de polkit; si no, el registro dice por qué
+la búsqueda no puede ejecutarse. Instalar o actualizar sigue pidiendo la contraseña.</li>
+<li><b>Iniciar Silk al iniciar sesión</b> añade Silk al inicio automático del escritorio
+(<tt>~/.config/autostart/silk.desktop</tt>). Con el icono en la bandeja, Silk arranca en la
+bandeja; sin él, se abre la ventana principal.</li>
+<li>Donde el escritorio no tiene bandeja del sistema, la opción aparece desactivada.</li>
+<li>Solo se ejecuta un Silk a la vez: iniciar Silk de nuevo (desde el menú, por ejemplo)
+mientras está en la bandeja muestra un aviso y sale; use en su lugar <b>Abrir Silk</b> del
+icono. Iniciado al iniciar sesión mientras otro Silk se ejecuta, sale sin decir nada.</li>
+</ul>
 )"},
         {"Modo terminal", R"(
 <h2>Modo terminal</h2>

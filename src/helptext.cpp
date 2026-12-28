@@ -28,6 +28,27 @@ itself and tells you if something did not complete.</li>
 </ul>
 <p>Choose a topic on the left.</p>
 )"},
+        {"Slackware tab", R"(
+<h2>Slackware</h2>
+<p>Every package of the Slackware release: the core series, <i>extra</i>,
+<i>pasture</i> and <i>testing</i>, with the newest version from <i>patches</i>.</p>
+<ul>
+<li><b>Series</b>: show one series only.</li>
+<li><b>Only packages not installed</b> (ticked by default): hide what is installed and
+up to date. Untick it to see the whole release.</li>
+<li><b>Filter</b>: show only names or descriptions containing the text.</li>
+<li>The Status column says <i>not installed</i>, <i>installed</i> or <i>older version
+installed</i>.</li>
+<li><b>Install selected</b> uses slackpkg or slapt-get, whichever comes first among the
+enabled tools; the note above the list tells which. A package installed in the version
+listed is reinstalled (untick <b>Only packages not installed</b> to see it).</li>
+<li><b>Hold selected</b> and <b>Held...</b>: keep packages from being upgraded, as on
+the <i>Updates tab</i>. A package is held in Silk's list and in both slackpkg's
+<tt>blacklist</tt> and slapt-get's <tt>EXCLUDE=</tt> (those enabled), whichever installs it.</li>
+</ul>
+<p>The list comes from the package lists slackpkg (or slapt-get) downloads. If the tab
+says it was not found, check for updates once with one of them enabled.</p>
+)"},
         {"Updates tab", R"(
 <h2>Updates</h2>
 <p>Silk opens on this tab.</p>
@@ -100,27 +121,6 @@ the <i>Updates tab</i>.</li>
 </ul>
 <p>A package from SlackBuilds.org can usually be built with slapt-src or with sbopkg:
 the Tool column tells which row is which.</p>
-)"},
-        {"Slackware tab", R"(
-<h2>Slackware</h2>
-<p>Every package of the Slackware release: the core series, <i>extra</i>,
-<i>pasture</i> and <i>testing</i>, with the newest version from <i>patches</i>.</p>
-<ul>
-<li><b>Series</b>: show one series only.</li>
-<li><b>Only packages not installed</b> (ticked by default): hide what is installed and
-up to date. Untick it to see the whole release.</li>
-<li><b>Filter</b>: show only names or descriptions containing the text.</li>
-<li>The Status column says <i>not installed</i>, <i>installed</i> or <i>older version
-installed</i>.</li>
-<li><b>Install selected</b> uses slackpkg or slapt-get, whichever comes first among the
-enabled tools; the note above the list tells which. A package installed in the version
-listed is reinstalled (untick <b>Only packages not installed</b> to see it).</li>
-<li><b>Hold selected</b> and <b>Held...</b>: keep packages from being upgraded, as on
-the <i>Updates tab</i>. A package is held in Silk's list and in both slackpkg's
-<tt>blacklist</tt> and slapt-get's <tt>EXCLUDE=</tt> (those enabled), whichever installs it.</li>
-</ul>
-<p>The list comes from the package lists slackpkg (or slapt-get) downloads. If the tab
-says it was not found, check for updates once with one of them enabled.</p>
 )"},
         {"Installed tab", R"(
 <h2>Installed</h2>
@@ -340,37 +340,6 @@ file is not owned by root or can be written by others, and corrects that without
 changing the contents.</li>
 </ul>
 )"},
-        {"System tray", R"(
-<h2>System tray</h2>
-<p>With <b>Show an icon in the system tray</b> (Preferences), Silk keeps an icon in the
-desktop's tray (KDE Plasma, XFCE): the logo while there are no updates, the logo with a
-red tuxedo when the Updates list has updates.</p>
-<ul>
-<li>Its menu says how many updates there are and how many are security fixes (or that
-a check is running or failed),
-and has <b>Open Silk</b>, <b>Check for updates</b> (in the background: the window
-does not open) and <b>Quit</b>.</li>
-<li>Closing the main window only hides it; Silk goes on in the tray. <b>Quit</b> in
-the tray menu, or File &gt; Quit (Ctrl+Q), ends it.</li>
-<li><b>Check for updates automatically, every N hours</b> (1 to 40): Silk refreshes the
-repository data and lists the updates of every enabled tool, as <b>Check for
-updates</b> does, without opening the window. It counts from the last check, also
-after a restart, and waits two minutes after Silk starts. It skips a turn while Silk
-is busy or while you have ticked rows in the Updates list.</li>
-<li>Background checks need no password: polkit lets the user at the computer start
-a reduced helper that can only refresh the package lists and list updates, never
-install, remove or change files. This needs Silk installed in /usr with its polkit
-policy; otherwise the log says why the check cannot run. Installing or upgrading
-still asks for the password.</li>
-<li><b>Start Silk at login</b> adds Silk to the desktop's autostart
-(<tt>~/.config/autostart/silk.desktop</tt>). With the tray icon, Silk starts in the
-tray; without it, the main window opens.</li>
-<li>Where the desktop has no system tray, the option is greyed out.</li>
-<li>Only one Silk runs at a time: starting Silk again (from the menu, say) while it
-is in the tray shows a warning and quits; use the tray icon's <b>Open Silk</b>
-instead. Started at login while another Silk runs, it quits without a word.</li>
-</ul>
-)"},
         {"File > Install package managers", R"(
 <h2>Install package managers (F4)</h2>
 <p>Installs the package managers Silk works with that are not on the system yet.</p>
@@ -465,6 +434,37 @@ tested with, credits and license.</li>
 </ul>
 <p>If a package manager is a different version from the one Silk was tested with, the
 log says so when Silk starts: its output might have changed.</p>
+)"},
+        {"System tray", R"(
+<h2>System tray</h2>
+<p>With <b>Show an icon in the system tray</b> (Preferences), Silk keeps an icon in the
+desktop's tray (KDE Plasma, XFCE): the logo while there are no updates, the logo with a
+red tuxedo when the Updates list has updates.</p>
+<ul>
+<li>Its menu says how many updates there are and how many are security fixes (or that
+a check is running or failed),
+and has <b>Open Silk</b>, <b>Check for updates</b> (in the background: the window
+does not open) and <b>Quit</b>.</li>
+<li>Closing the main window only hides it; Silk goes on in the tray. <b>Quit</b> in
+the tray menu, or File &gt; Quit (Ctrl+Q), ends it.</li>
+<li><b>Check for updates automatically, every N hours</b> (1 to 40): Silk refreshes the
+repository data and lists the updates of every enabled tool, as <b>Check for
+updates</b> does, without opening the window. It counts from the last check, also
+after a restart, and waits two minutes after Silk starts. It skips a turn while Silk
+is busy or while you have ticked rows in the Updates list.</li>
+<li>Background checks need no password: polkit lets the user at the computer start
+a reduced helper that can only refresh the package lists and list updates, never
+install, remove or change files. This needs Silk installed in /usr with its polkit
+policy; otherwise the log says why the check cannot run. Installing or upgrading
+still asks for the password.</li>
+<li><b>Start Silk at login</b> adds Silk to the desktop's autostart
+(<tt>~/.config/autostart/silk.desktop</tt>). With the tray icon, Silk starts in the
+tray; without it, the main window opens.</li>
+<li>Where the desktop has no system tray, the option is greyed out.</li>
+<li>Only one Silk runs at a time: starting Silk again (from the menu, say) while it
+is in the tray shows a warning and quits; use the tray icon's <b>Open Silk</b>
+instead. Started at login while another Silk runs, it quits without a word.</li>
+</ul>
 )"},
         {"Terminal mode", R"(
 <h2>Terminal mode</h2>

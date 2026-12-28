@@ -27,6 +27,29 @@ paquets installés et vous dit si quelque chose ne s'est pas terminé.</li>
 </ul>
 <p>Choisissez un sujet à gauche.</p>
 )"},
+        {"Onglet Slackware", R"(
+<h2>Slackware</h2>
+<p>Tous les paquets de la version de Slackware : les séries principales, <i>extra</i>,
+<i>pasture</i> et <i>testing</i>, avec la version la plus récente de <i>patches</i>.</p>
+<ul>
+<li><b>Série</b> : n'afficher qu'une série.</li>
+<li><b>Seulement les paquets non installés</b> (coché par défaut) : masquer ce qui est
+installé et à jour. Décochez pour voir toute la version.</li>
+<li><b>Filtre</b> : n'afficher que les noms ou descriptions contenant le texte.</li>
+<li>La colonne État indique <i>non installé</i>, <i>installé</i> ou <i>version plus ancienne
+installée</i>.</li>
+<li><b>Installer la sélection</b> utilise slackpkg ou slapt-get, celui qui vient en premier
+parmi les outils activés ; la note au-dessus de la liste dit lequel. Un paquet installé dans
+la version listée est réinstallé (décochez <b>Seulement les paquets non installés</b> pour le
+voir).</li>
+<li><b>Retenir la sélection</b> et <b>Retenus...</b> : empêcher des paquets d'être mis à jour,
+comme dans l'<i>Onglet Mises à jour</i>. Un paquet est retenu dans la liste de Silk et à la
+fois dans la <tt>blacklist</tt> de slackpkg et dans l'<tt>EXCLUDE=</tt> de slapt-get (ceux qui
+sont activés), quel que soit celui qui l'installe.</li>
+</ul>
+<p>La liste vient des listes de paquets que slackpkg (ou slapt-get) télécharge. Si l'onglet
+dit qu'elle est introuvable, cherchez des mises à jour une fois avec l'un d'eux activé.</p>
+)"},
         {"Onglet Mises à jour", R"(
 <h2>Mises à jour</h2>
 <p>Silk s'ouvre sur cet onglet.</p>
@@ -106,29 +129,6 @@ comme dans l'<i>Onglet Mises à jour</i>.</li>
 </ul>
 <p>Un paquet de SlackBuilds.org peut en général être compilé avec slapt-src ou avec sbopkg :
 la colonne Outil dit quelle ligne est laquelle.</p>
-)"},
-        {"Onglet Slackware", R"(
-<h2>Slackware</h2>
-<p>Tous les paquets de la version de Slackware : les séries principales, <i>extra</i>,
-<i>pasture</i> et <i>testing</i>, avec la version la plus récente de <i>patches</i>.</p>
-<ul>
-<li><b>Série</b> : n'afficher qu'une série.</li>
-<li><b>Seulement les paquets non installés</b> (coché par défaut) : masquer ce qui est
-installé et à jour. Décochez pour voir toute la version.</li>
-<li><b>Filtre</b> : n'afficher que les noms ou descriptions contenant le texte.</li>
-<li>La colonne État indique <i>non installé</i>, <i>installé</i> ou <i>version plus ancienne
-installée</i>.</li>
-<li><b>Installer la sélection</b> utilise slackpkg ou slapt-get, celui qui vient en premier
-parmi les outils activés ; la note au-dessus de la liste dit lequel. Un paquet installé dans
-la version listée est réinstallé (décochez <b>Seulement les paquets non installés</b> pour le
-voir).</li>
-<li><b>Retenir la sélection</b> et <b>Retenus...</b> : empêcher des paquets d'être mis à jour,
-comme dans l'<i>Onglet Mises à jour</i>. Un paquet est retenu dans la liste de Silk et à la
-fois dans la <tt>blacklist</tt> de slackpkg et dans l'<tt>EXCLUDE=</tt> de slapt-get (ceux qui
-sont activés), quel que soit celui qui l'installe.</li>
-</ul>
-<p>La liste vient des listes de paquets que slackpkg (ou slapt-get) télécharge. Si l'onglet
-dit qu'elle est introuvable, cherchez des mises à jour une fois avec l'un d'eux activé.</p>
 )"},
         {"Onglet Installés", R"(
 <h2>Installés</h2>
@@ -369,42 +369,6 @@ quand un fichier n'appartient pas à root ou peut être modifié par d'autres, e
 sans changer le contenu.</li>
 </ul>
 )"},
-        {"Zone de notification", R"(
-<h2>Zone de notification</h2>
-<p>Avec <b>Afficher une icône dans la zone de notification</b> (Préférences), Silk garde une
-icône dans la zone de notification du bureau (KDE Plasma, XFCE) : le logo tant qu'il n'y a
-pas de mises à jour, le logo avec un smoking rouge quand la liste des Mises à jour en
-contient.</p>
-<ul>
-<li>Son menu dit combien il y a de mises à jour et combien sont des correctifs de sécurité
-(ou qu'une recherche est en cours ou a échoué),
-et propose <b>Ouvrir Silk</b>, <b>Chercher des mises à jour</b> (en arrière-plan : la fenêtre
-ne s'ouvre pas) et <b>Quitter</b>.</li>
-<li>Fermer la fenêtre principale ne fait que la masquer ; Silk continue dans la zone de
-notification. <b>Quitter</b> dans le menu de la zone de notification, ou Fichier &gt; Quitter
-(Ctrl+Q), le termine.</li>
-<li><b>Chercher les mises à jour automatiquement, toutes les N heures</b> (1 à 40) : Silk
-actualise les données des dépôts et liste les mises à jour de chaque outil activé, comme
-<b>Chercher des mises à jour</b>, sans ouvrir la fenêtre. Il compte depuis la dernière
-recherche, aussi après un redémarrage, et attend deux minutes après le lancement de Silk. Il
-saute un tour pendant que Silk est occupé ou tant que vous avez coché des lignes dans la
-liste des Mises à jour.</li>
-<li>Les recherches en arrière-plan ne demandent pas de mot de passe : polkit permet à
-l'utilisateur devant l'ordinateur de lancer un assistant réduit qui peut seulement
-actualiser les listes de paquets et lister les mises à jour, jamais installer, supprimer ni
-modifier des fichiers. Il faut pour cela que Silk soit installé dans /usr avec sa politique
-polkit ; sinon le journal dit pourquoi la recherche ne peut pas s'exécuter. Installer ou
-mettre à jour demande toujours le mot de passe.</li>
-<li><b>Lancer Silk à la connexion</b> ajoute Silk au démarrage automatique du bureau
-(<tt>~/.config/autostart/silk.desktop</tt>). Avec l'icône dans la zone de notification, Silk
-démarre dans la zone de notification ; sans elle, la fenêtre principale s'ouvre.</li>
-<li>Là où le bureau n'a pas de zone de notification, l'option est grisée.</li>
-<li>Un seul Silk s'exécute à la fois : relancer Silk (depuis le menu, par exemple) pendant
-qu'il est dans la zone de notification affiche un avertissement et quitte ; utilisez plutôt
-<b>Ouvrir Silk</b> de l'icône. Lancé à la connexion alors qu'un autre Silk tourne, il quitte
-sans rien dire.</li>
-</ul>
-)"},
         {"Fichier > Installer des gestionnaires de paquets", R"(
 <h2>Installer des gestionnaires de paquets (F4)</h2>
 <p>Installe les gestionnaires de paquets avec lesquels Silk travaille qui ne sont pas encore
@@ -506,6 +470,42 @@ avec lesquelles Silk a été testé, remerciements et licence.</li>
 </ul>
 <p>Si un gestionnaire de paquets a une autre version que celle avec laquelle Silk a été
 testé, le journal le dit au lancement de Silk : sa sortie a pu changer.</p>
+)"},
+        {"Zone de notification", R"(
+<h2>Zone de notification</h2>
+<p>Avec <b>Afficher une icône dans la zone de notification</b> (Préférences), Silk garde une
+icône dans la zone de notification du bureau (KDE Plasma, XFCE) : le logo tant qu'il n'y a
+pas de mises à jour, le logo avec un smoking rouge quand la liste des Mises à jour en
+contient.</p>
+<ul>
+<li>Son menu dit combien il y a de mises à jour et combien sont des correctifs de sécurité
+(ou qu'une recherche est en cours ou a échoué),
+et propose <b>Ouvrir Silk</b>, <b>Chercher des mises à jour</b> (en arrière-plan : la fenêtre
+ne s'ouvre pas) et <b>Quitter</b>.</li>
+<li>Fermer la fenêtre principale ne fait que la masquer ; Silk continue dans la zone de
+notification. <b>Quitter</b> dans le menu de la zone de notification, ou Fichier &gt; Quitter
+(Ctrl+Q), le termine.</li>
+<li><b>Chercher les mises à jour automatiquement, toutes les N heures</b> (1 à 40) : Silk
+actualise les données des dépôts et liste les mises à jour de chaque outil activé, comme
+<b>Chercher des mises à jour</b>, sans ouvrir la fenêtre. Il compte depuis la dernière
+recherche, aussi après un redémarrage, et attend deux minutes après le lancement de Silk. Il
+saute un tour pendant que Silk est occupé ou tant que vous avez coché des lignes dans la
+liste des Mises à jour.</li>
+<li>Les recherches en arrière-plan ne demandent pas de mot de passe : polkit permet à
+l'utilisateur devant l'ordinateur de lancer un assistant réduit qui peut seulement
+actualiser les listes de paquets et lister les mises à jour, jamais installer, supprimer ni
+modifier des fichiers. Il faut pour cela que Silk soit installé dans /usr avec sa politique
+polkit ; sinon le journal dit pourquoi la recherche ne peut pas s'exécuter. Installer ou
+mettre à jour demande toujours le mot de passe.</li>
+<li><b>Lancer Silk à la connexion</b> ajoute Silk au démarrage automatique du bureau
+(<tt>~/.config/autostart/silk.desktop</tt>). Avec l'icône dans la zone de notification, Silk
+démarre dans la zone de notification ; sans elle, la fenêtre principale s'ouvre.</li>
+<li>Là où le bureau n'a pas de zone de notification, l'option est grisée.</li>
+<li>Un seul Silk s'exécute à la fois : relancer Silk (depuis le menu, par exemple) pendant
+qu'il est dans la zone de notification affiche un avertissement et quitte ; utilisez plutôt
+<b>Ouvrir Silk</b> de l'icône. Lancé à la connexion alors qu'un autre Silk tourne, il quitte
+sans rien dire.</li>
+</ul>
 )"},
         {"Mode terminal", R"(
 <h2>Mode terminal</h2>
