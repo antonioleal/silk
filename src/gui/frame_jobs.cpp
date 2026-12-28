@@ -197,7 +197,10 @@ void SilkFrame::FinishJob(int code) {
             LogInfo);
     // slackpkg exits with 20 when there is nothing to upgrade/install
     bool nothingToDo = (job->tool == ToolId::Slackpkg && code == 20) || (job->action == "config-diff" && code == 1);
-    if (m_checkRunning && code != 0 && !nothingToDo) m_checkError = true;
+    if (m_checkRunning && code != 0 && !nothingToDo) {
+        m_checkError = true;
+        m_checkFailedTools.insert(job->tool);
+    }
     if (code != 0 && !job->modifiesSystem && !nothingToDo)
         Log(wxString::Format(_("(%s %s exited with code %d)"), silk::toolName(job->tool), U(job->action), code) + "\n",
             LogInfo);
@@ -213,6 +216,10 @@ void SilkFrame::FinishJob(int code) {
     if (job->tool == ToolId::Slackpkg)
         for (const auto& l : job->output)
             if (l.find("Your slackpkg.conf is outdated") != std::string::npos) {
+                if (m_checkRunning) {
+                    m_checkError = true;
+                    m_checkFailedTools.insert(job->tool);
+                }
                 m_batchNotes.push_back(_("slackpkg did nothing: its slackpkg.conf is outdated. Merge "
                                          "/etc/slackpkg/slackpkg.conf.new into it (File > Configuration files (.new)); "
                                          "if there is no .new file, compare it with the one in the slackpkg package."));
@@ -266,7 +273,9 @@ void SilkFrame::BatchFinished() {
     }
     if (!m_batchNotes.empty()) {
         wxString all;
-        for (const auto& n : m_batchNotes) all += n + "\n\n";
+        std::set<wxString> said;   // each job of a tool may report the same thing
+        for (const auto& n : m_batchNotes)
+            if (said.insert(n).second) all += n + "\n\n";
         m_batchNotes.clear();
         Log(all, LogError);
         if (IsShown()) MessageBox(all, _("Silk - attention needed"), wxOK | wxICON_WARNING, this);
@@ -284,6 +293,7 @@ void SilkFrame::BatchFinished() {
         m_checkBackground = false;
         m_checked = true;
         m_checkFailed = m_checkError;
+        UpdateCounts();   // names the tools that could not check
         m_lastAutoCheck = time(nullptr);   // the next automatic check counts from here
         SaveConfig();
         // what the refreshes did not report themselves: an outdated mirror

@@ -1863,6 +1863,8 @@ int main(int argc, char** argv) {
         p = refreshProblems(ToolId::Slackpkg, {"\t\tFILELIST.TXT seems to be older than the last one."}, 0);
         CHECK(p.size() == 1 && p[0].find("is behind") != std::string::npos);
         CHECK(refreshProblems(ToolId::Slackpkg, {"Updating the package lists..."}, 0).empty());
+        p = refreshProblems(ToolId::Slackpkg, {"", "Your slackpkg.conf is outdated. Please, edit it using slackpkg.conf.new"}, 0);
+        CHECK(p.size() == 1 && p[0].find("slackpkg.conf is outdated") != std::string::npos);
         p = refreshProblems(ToolId::SlaptGet, {"Retrieving package data [http://b/slackware64-15.0/]...Failed",
                                                "Failed to download: Couldn't resolve host name",
                                                "Retrieving patch list [http://b/slackware64-15.0/]...Failed",

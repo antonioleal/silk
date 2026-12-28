@@ -362,7 +362,14 @@ void SilkFrame::UpdateCounts() {
         label->GetParent()->Layout();
     };
     if (m_updatesInfo) {
-        set(m_updatesInfo, fmt(m_updates, m_updates->SecurityCount(true)));
+        wxString text = fmt(m_updates, m_updates->SecurityCount(true));
+        // an empty or short list must not look complete when a tool could not check
+        if (!m_checkRunning && !m_checkFailedTools.empty()) {
+            wxString names;
+            for (ToolId t : m_checkFailedTools) names += wxString(names.empty() ? "" : ", ") + silk::toolName(t);
+            text += " - " + wxString::Format(_("not checked: %s (see the log)"), names);
+        }
+        set(m_updatesInfo, text);
     }
     if (m_searchInfo && m_search) set(m_searchInfo, fmt(m_search));
     if (m_installedInfo && m_installed) set(m_installedInfo, fmt(m_installed));
@@ -478,6 +485,7 @@ bool SilkFrame::StartUpdateCheck(bool background) {
     m_checkRunning = true;   // before the first job: it decides which helper starts
     m_checkBackground = background;
     m_checkError = false;
+    m_checkFailedTools.clear();
     m_refreshProblems.clear();
     for (ToolId t : tools) {
         if (refresh) {

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Silk\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:29+0000\n"
+"POT-Creation-Date: 2026-12-28 17:40+0000\n"
 "PO-Revision-Date: 2026-12-28\n"
 "Last-Translator: Silk\n"
 "Language-Team: German\n"
@@ -427,7 +427,7 @@ msgid "this command needs one or more package names"
 msgstr "dieser Befehl braucht einen oder mehrere Paketnamen"
 
 #. TRANSLATORS: a program and a shared library it needs
-#: src/cli.cpp:653 src/gui/frame_jobs.cpp:324
+#: src/cli.cpp:653 src/gui/frame_jobs.cpp:334
 #, c-format
 msgid "%s needs %s"
 msgstr "%s braucht %s"
@@ -814,7 +814,7 @@ msgctxt "tab"
 msgid "Installed"
 msgstr "Installiert"
 
-#: src/gui/frame.cpp:161 src/gui/frame.cpp:345 src/gui/frame_jobs.cpp:336
+#: src/gui/frame.cpp:161 src/gui/frame.cpp:345 src/gui/frame_jobs.cpp:346
 msgid "Ready"
 msgstr "Bereit"
 
@@ -912,7 +912,7 @@ msgstr "Eine Paketverwaltung läuft noch. Beenden und sie unterbrechen?"
 msgid "Quit"
 msgstr "Beenden"
 
-#: src/gui/frame.h:93
+#: src/gui/frame.h:94
 #, c-format
 msgid "Log font size: %d point"
 msgid_plural "Log font size: %d points"
@@ -1442,12 +1442,12 @@ msgstr[1] ""
 "(%zu Ausgabezeilen; nur die zu installierten Paketen bleiben im "
 "Aktivitätsprotokoll)"
 
-#: src/gui/frame_jobs.cpp:202
+#: src/gui/frame_jobs.cpp:205
 #, c-format
 msgid "(%s %s exited with code %d)"
 msgstr "(%s %s endete mit Code %d)"
 
-#: src/gui/frame_jobs.cpp:208
+#: src/gui/frame_jobs.cpp:211
 msgid ""
 "slackpkg cannot check package signatures because the Slackware GPG key is "
 "not installed. Run 'slackpkg update gpg' as root once."
@@ -1455,7 +1455,7 @@ msgstr ""
 "slackpkg kann Paketsignaturen nicht prüfen, weil der Slackware-GPG-Schlüssel "
 "nicht installiert ist. Führen Sie einmal 'slackpkg update gpg' als root aus."
 
-#: src/gui/frame_jobs.cpp:216
+#: src/gui/frame_jobs.cpp:223
 msgid ""
 "slackpkg did nothing: its slackpkg.conf is outdated. Merge /etc/slackpkg/"
 "slackpkg.conf.new into it (File > Configuration files (.new)); if there is "
@@ -1466,7 +1466,7 @@ msgstr ""
 "new)); gibt es keine .new-Datei, vergleichen Sie sie mit der im slackpkg-"
 "Paket."
 
-#: src/gui/frame_jobs.cpp:236
+#: src/gui/frame_jobs.cpp:243
 msgid ""
 "The update checker could not start: polkit refused it (is Silk's polkit "
 "policy installed?)"
@@ -1474,7 +1474,7 @@ msgstr ""
 "Die Aktualisierungsprüfung konnte nicht starten: polkit hat sie abgelehnt "
 "(ist die polkit-Richtlinie von Silk installiert?)"
 
-#: src/gui/frame_jobs.cpp:239
+#: src/gui/frame_jobs.cpp:246
 msgid ""
 "Could not obtain administrator privileges (authentication cancelled or "
 "failed)."
@@ -1482,19 +1482,19 @@ msgstr ""
 "Administratorrechte konnten nicht erlangt werden (Authentifizierung "
 "abgebrochen oder fehlgeschlagen)."
 
-#: src/gui/frame_jobs.cpp:241
+#: src/gui/frame_jobs.cpp:248
 msgid "The helper process terminated unexpectedly."
 msgstr "Der Hilfsprozess wurde unerwartet beendet."
 
-#: src/gui/frame_jobs.cpp:272
+#: src/gui/frame_jobs.cpp:281
 msgid "Silk - attention needed"
 msgstr "Silk - Aufmerksamkeit nötig"
 
-#: src/gui/frame_jobs.cpp:276
+#: src/gui/frame_jobs.cpp:285
 msgid "New configuration files (.new) were installed."
 msgstr "Neue Konfigurationsdateien (.new) wurden installiert."
 
-#: src/gui/frame_jobs.cpp:277
+#: src/gui/frame_jobs.cpp:286
 msgid ""
 "The packages installed new versions of configuration files you have changed "
 "(.new files).\n"
@@ -1504,46 +1504,46 @@ msgstr ""
 "Sie geändert haben (.new-Dateien).\n"
 "Jetzt durchsehen?"
 
-#: src/gui/frame_jobs.cpp:279 src/gui/newconfigs.cpp:223
+#: src/gui/frame_jobs.cpp:288 src/gui/newconfigs.cpp:223
 msgid "Configuration files"
 msgstr "Konfigurationsdateien"
 
-#: src/gui/frame_jobs.cpp:317
+#: src/gui/frame_jobs.cpp:327
 msgid "Missing libraries: these programs or libraries will not start or load:"
 msgstr ""
 "Fehlende Bibliotheken: diese Programme oder Bibliotheken werden nicht "
 "starten oder laden:"
 
-#: src/gui/frame_jobs.cpp:328
+#: src/gui/frame_jobs.cpp:338
 msgid "See File > Missing libraries."
 msgstr "Siehe Datei > Fehlende Bibliotheken."
 
-#: src/gui/frame_jobs.cpp:378
+#: src/gui/frame_jobs.cpp:388
 #, c-format
 msgid "%d operation did not complete:"
 msgid_plural "%d operations did not complete:"
 msgstr[0] "%d Vorgang wurde nicht abgeschlossen:"
 msgstr[1] "%d Vorgänge wurden nicht abgeschlossen:"
 
-#: src/gui/frame_jobs.cpp:384
+#: src/gui/frame_jobs.cpp:394
 #, c-format
 msgid "... and %d more (see the log)"
 msgid_plural "... and %d more (see the log)"
 msgstr[0] "... und %d weitere (siehe Protokoll)"
 msgstr[1] "... und %d weitere (siehe Protokoll)"
 
-#: src/gui/frame_jobs.cpp:388
+#: src/gui/frame_jobs.cpp:398
 msgid "See the log for the tool's messages."
 msgstr "Die Meldungen des Werkzeugs stehen im Protokoll."
 
-#: src/gui/frame_jobs.cpp:390
+#: src/gui/frame_jobs.cpp:400
 #, c-format
 msgid "Verified: the operation completed."
 msgid_plural "Verified: all %zu operations completed."
 msgstr[0] "Geprüft: der Vorgang wurde abgeschlossen."
 msgstr[1] "Geprüft: alle %zu Vorgänge wurden abgeschlossen."
 
-#: src/gui/frame_jobs.cpp:416
+#: src/gui/frame_jobs.cpp:426
 msgid ""
 "A kernel package was upgraded. Update your initrd and boot loader (e.g. "
 "geninitrd, lilo/eliloconfig or grub-mkconfig) before rebooting."
@@ -1624,7 +1624,7 @@ msgid "Reload"
 msgstr "Neu laden"
 
 #: src/gui/frame_pages.cpp:184 src/gui/frame_pages.cpp:187
-#: src/gui/frame_pages.cpp:648 src/gui/frame_pages.cpp:649
+#: src/gui/frame_pages.cpp:656 src/gui/frame_pages.cpp:657
 msgid "All"
 msgstr "Alle"
 
@@ -1701,7 +1701,12 @@ msgstr[1] "(%zu Sicherheitskorrekturen)"
 msgid "%zu selected"
 msgstr "%zu ausgewählt"
 
-#: src/gui/frame_pages.cpp:387
+#: src/gui/frame_pages.cpp:370
+#, c-format
+msgid "not checked: %s (see the log)"
+msgstr "nicht geprüft: %s (siehe Protokoll)"
+
+#: src/gui/frame_pages.cpp:394
 #, c-format
 msgid "Mirror status: %zu warning"
 msgid_plural "Mirror status: %zu warnings"
@@ -1709,43 +1714,43 @@ msgstr[0] "Spiegelstatus: %zu Warnung"
 msgstr[1] "Spiegelstatus: %zu Warnungen"
 
 #. TRANSLATORS: e.g. "Data refreshed 2 hours ago"
-#: src/gui/frame_pages.cpp:391
+#: src/gui/frame_pages.cpp:398
 #, c-format
 msgid "Data refreshed %s"
 msgstr "Daten aktualisiert %s"
 
-#: src/gui/frame_pages.cpp:399
+#: src/gui/frame_pages.cpp:406
 msgid "no mirror enabled"
 msgstr "kein Spiegel aktiviert"
 
-#: src/gui/frame_pages.cpp:400
+#: src/gui/frame_pages.cpp:407
 #, c-format
 msgid "refreshed %s"
 msgstr "aktualisiert %s"
 
-#: src/gui/frame_pages.cpp:401
+#: src/gui/frame_pages.cpp:408
 msgid "refresh time not known"
 msgstr "Aktualisierungszeit unbekannt"
 
-#: src/gui/frame_pages.cpp:407
+#: src/gui/frame_pages.cpp:414
 #, c-format
 msgid "newest ChangeLog entry %s"
 msgstr "neuester ChangeLog-Eintrag %s"
 
-#: src/gui/frame_pages.cpp:421
+#: src/gui/frame_pages.cpp:428
 msgid "Click to write this to the log."
 msgstr "Klicken, um dies ins Protokoll zu schreiben."
 
-#: src/gui/frame_pages.cpp:458
+#: src/gui/frame_pages.cpp:465
 #, c-format
 msgid "Silk cannot check for updates in the background: %s."
 msgstr "Silk kann nicht im Hintergrund nach Aktualisierungen suchen: %s."
 
-#: src/gui/frame_pages.cpp:471 src/gui/frame_pages.cpp:545
+#: src/gui/frame_pages.cpp:478 src/gui/frame_pages.cpp:553
 msgid "No package manager is enabled. See File > Preferences."
 msgstr "Keine Paketverwaltung ist aktiviert. Siehe Datei > Einstellungen."
 
-#: src/gui/frame_pages.cpp:539
+#: src/gui/frame_pages.cpp:547
 msgid "Search terms may contain only letters, digits and . _ + - characters."
 msgstr ""
 "Suchbegriffe dürfen nur Buchstaben, Ziffern und die Zeichen . _ + - "
@@ -2988,7 +2993,14 @@ msgstr ""
 "%s: Download vom Spiegel %s fehlgeschlagen; er ist vielleicht nicht "
 "erreichbar."
 
-#: src/mirrorstatus.cpp:269
+#: src/mirrorstatus.cpp:270
+#, c-format
+msgid ""
+"%s: did nothing, because its slackpkg.conf is outdated (merge slackpkg.conf."
+"new)."
+msgstr "%s: hat nichts getan, weil seine slackpkg.conf veraltet ist (slackpkg.conf.new zusammenführen)."
+
+#: src/mirrorstatus.cpp:273
 #, c-format
 msgid ""
 "%s: the mirror's file list is older than the one downloaded before; the "
@@ -2997,24 +3009,24 @@ msgstr ""
 "%s: die Dateiliste des Spiegels ist älter als die zuvor heruntergeladene; "
 "der Spiegel hinkt hinterher."
 
-#: src/mirrorstatus.cpp:284
+#: src/mirrorstatus.cpp:288
 #, c-format
 msgid "%s: could not download from the source %s; it may be unreachable."
 msgstr ""
 "%s: Download von der Quelle %s fehlgeschlagen; sie ist vielleicht nicht "
 "erreichbar."
 
-#: src/mirrorstatus.cpp:291
+#: src/mirrorstatus.cpp:295
 #, c-format
 msgid "%s: %s; the source may be unreachable."
 msgstr "%s: %s; die Quelle ist vielleicht nicht erreichbar."
 
-#: src/mirrorstatus.cpp:295
+#: src/mirrorstatus.cpp:299
 #, c-format
 msgid "%s: could not sync with its repository (%s)."
 msgstr "%s: Abgleich mit seinem Repository fehlgeschlagen (%s)."
 
-#: src/mirrorstatus.cpp:301
+#: src/mirrorstatus.cpp:305
 #, c-format
 msgid ""
 "%s: the refresh failed (exit code %d); the data of its last refresh is used."
@@ -3022,25 +3034,25 @@ msgstr ""
 "%s: die Aktualisierung ist fehlgeschlagen (Exit-Code %d); die Daten der "
 "letzten Aktualisierung werden verwendet."
 
-#: src/mirrorstatus.cpp:309
+#: src/mirrorstatus.cpp:313
 msgid "just now"
 msgstr "gerade eben"
 
-#: src/mirrorstatus.cpp:310
+#: src/mirrorstatus.cpp:314
 #, c-format
 msgid "%ld minute ago"
 msgid_plural "%ld minutes ago"
 msgstr[0] "vor %ld Minute"
 msgstr[1] "vor %ld Minuten"
 
-#: src/mirrorstatus.cpp:311
+#: src/mirrorstatus.cpp:315
 #, c-format
 msgid "%ld hour ago"
 msgid_plural "%ld hours ago"
 msgstr[0] "vor %ld Stunde"
 msgstr[1] "vor %ld Stunden"
 
-#: src/mirrorstatus.cpp:312
+#: src/mirrorstatus.cpp:316
 #, c-format
 msgid "%ld day ago"
 msgid_plural "%ld days ago"

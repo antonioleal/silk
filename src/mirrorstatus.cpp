@@ -265,6 +265,10 @@ std::vector<std::string> refreshProblems(ToolId tool, const std::vector<std::str
                 if (!src.empty() && src.back() == '.') src.pop_back();
                 add(fmt(tr("%s: could not download from the mirror %s; it may be unreachable."), name, src));
             }
+            // slackpkg 16 refreshes nothing (and exits 0) while slackpkg.conf is older than it
+            if (l.find("Your slackpkg.conf is outdated") != std::string::npos)
+                add(fmt(tr("%s: did nothing, because its slackpkg.conf is outdated (merge slackpkg.conf.new)."),
+                        name));
             if (l.find("seems to be older than the last one") != std::string::npos)
                 add(fmt(tr("%s: the mirror's file list is older than the one downloaded before; the mirror is "
                            "behind."),

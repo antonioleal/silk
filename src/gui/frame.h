@@ -13,6 +13,7 @@
 #include <wx/notebook.h>
 #include <wx/srchctrl.h>
 #include <wx/weakref.h>
+#include <set>
 #ifdef __WXGTK__
 #include <gtk/gtk.h>
 #endif
@@ -203,6 +204,7 @@ private:
     bool m_checkRunning = false;       // the running batch checks for updates
     bool m_checkBackground = false;    // ... in the background (tray or automatic)
     bool m_checkError = false;         // ... and something in it failed
+    std::set<ToolId> m_checkFailedTools;   // tools that could not check (the Updates list lacks them)
     bool m_checked = false;            // updates were checked in this session
     bool m_checkFailed = false;        // the last check failed
     bool m_helperCheckOnly = false;    // the running helper is the check-only one
