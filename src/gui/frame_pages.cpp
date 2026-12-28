@@ -226,11 +226,11 @@ wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
 
     m_installedSeries->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
         m_installedCategory->SetSelection(0);   // one filter at a time
-        m_installed->Rebuild();
+        m_installed->FilterChanged();
     });
     m_installedCategory->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
         m_installedSeries->SetSelection(0);
-        m_installed->Rebuild();
+        m_installed->FilterChanged();
     });
     m_filterBox->Bind(wxEVT_TEXT, [this](wxCommandEvent&) { m_installed->SetFilter(m_filterBox->GetValue()); });
     m_filterBox->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [this](wxCommandEvent&) { m_filterBox->Clear(); });
@@ -287,8 +287,8 @@ wxPanel* SilkFrame::MakeDistroPage(wxWindow* parent) {
     s->Add(distroButtons, 0, wxEXPAND | wxALL, FromDIP(6));
     p->SetSizer(s);
 
-    m_seriesChoice->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { m_distro->Rebuild(); });
-    m_onlyMissing->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { m_distro->Rebuild(); });
+    m_seriesChoice->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { m_distro->FilterChanged(); });
+    m_onlyMissing->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { m_distro->FilterChanged(); });
     m_distroFilter->Bind(wxEVT_TEXT, [this](wxCommandEvent&) { m_distro->SetFilter(m_distroFilter->GetValue()); });
     m_distroFilter->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [this](wxCommandEvent&) { m_distroFilter->Clear(); });
     apply->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
@@ -341,7 +341,7 @@ void SilkFrame::BuildDistroRows() {
         m_distroNote->SetLabel(_("Enable slackpkg or slapt-get in File > Preferences to install packages from here."));
     else
         m_distroNote->SetLabel(wxString::Format(_("Packages are installed with %s."), silk::toolName(installer)));
-    m_distro->SetRows(std::move(rows));
+    m_distro->SetRows(std::move(rows), true);   // keep the ticks
     m_distro->GetParent()->Layout();
 }
 
@@ -546,7 +546,7 @@ void SilkFrame::OnSearch() {
         return;
     }
     m_installedMap = silk::readInstalled();
-    m_search->SetRows({});
+    m_search->KeepTickedOnly();   // the packages ticked in earlier searches stay
     for (ToolId t : tools) {
         Job j(t, "search", {term});
         j.keepOutput = true;
@@ -647,7 +647,7 @@ void SilkFrame::ReloadInstalled() {
     }
     FillSeriesChoice(m_installedSeries, _("All"), series);
     FillSeriesChoice(m_installedCategory, _("All"), {}, categories, others ? wxGetTranslation(kNoGroup) : wxString());
-    m_installed->SetRows(std::move(rows));
+    m_installed->SetRows(std::move(rows), true);   // keep the ticks
     BuildDistroRows();
     UpdateStatusBar();   // slackpkg+ may have been installed or removed
 }

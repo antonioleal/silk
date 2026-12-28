@@ -95,7 +95,9 @@ onglets Slackware et Rechercher &amp; installer. Un paquet nouveau plutôt qu'un
 et une description. Pour les SlackBuilds, la version proposée est donnée en entier, avec
 architecture, compilation et étiquette (p. ex. <tt>1.5.5-x86_64-1_SBo</tt>), comme
 l'installée, pour pouvoir comparer les deux.</li>
-<li>Cochez des paquets et appuyez sur <b>Installer la sélection</b>. Un paquet déjà installé
+<li>Cochez des paquets et appuyez sur <b>Installer la sélection</b>. Les paquets cochés lors
+de recherches précédentes restent cochés dans la liste, pour qu'une seule installation
+réunisse plusieurs recherches. Un paquet déjà installé
 est mis à jour quand une version plus récente est proposée ; un paquet de slackpkg ou
 slapt-get installé dans la même version est réinstallé (<tt>slackpkg reinstall</tt>,
 <tt>slapt-get --install --reinstall</tt>).</li>
@@ -165,17 +167,20 @@ informations (voir <i>Informations sur le paquet</i>) ; cela fonctionne dans tou
 de paquets</td></tr>
 <tr><td><b>Cliquer sur un titre de colonne</b></td><td>trier selon cette colonne ; cliquer à
 nouveau pour inverser</td></tr>
-<tr><td><b>Tout sélectionner / Ne rien sélectionner</b></td><td>cocher ou décocher toutes les
-lignes affichées</td></tr>
-<tr><td><b>Ctrl + A</b></td><td>cocher toutes les lignes affichées, comme <b>Tout
+<tr><td><b>Tout sélectionner / Ne rien sélectionner</b></td><td>cocher toutes les lignes que les
+filtres affichent, ou décocher toutes les lignes cochées</td></tr>
+<tr><td><b>Ctrl + A</b></td><td>cocher toutes les lignes que les filtres affichent, comme <b>Tout
 sélectionner</b>, et les mettre en surbrillance (Espace les décoche alors toutes)</td></tr>
-<tr><td><b>Ctrl + Maj + A</b></td><td>décocher toutes les lignes affichées, comme <b>Ne rien
+<tr><td><b>Ctrl + Maj + A</b></td><td>décocher toutes les lignes cochées, comme <b>Ne rien
 sélectionner</b></td></tr>
 <tr><td><b>Alt + 1</b> ... <b>Alt + 4</b></td><td>afficher l'onglet Slackware, Mises à jour,
 Rechercher &amp; installer ou Installés</td></tr>
 </table>
-<p>Seules les lignes visibles comptent : un paquet coché masqué par un filtre n'est ni installé
-ni supprimé.</p>
+<p>Un paquet coché reste toujours dans la liste, quels que soient le filtre, le choix de
+Série ou de Catégorie ou la recherche : cochez des paquets, changez le filtre (ou
+recherchez à nouveau), cochez-en d'autres et traitez-les tous en une fois. Un paquet que
+vous décochez et que les filtres masqueraient reste visible jusqu'à ce qu'ils
+changent.</p>
 <p>Les couleurs des lignes indiquent quel gestionnaire de paquets les a proposées ; elles se
 règlent dans les Préférences.</p>
 )"},

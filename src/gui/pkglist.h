@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <set>
 #include <vector>
 
 namespace silk::gui {
@@ -30,7 +31,10 @@ wxString FieldText(const PkgRow& r, Field f);
 // exclamation mark, size pixels square, on a transparent background.
 wxBitmap SecurityMark(int size);
 
-// A report-mode list with check boxes, sorting and filtering.
+// A report-mode list with check boxes, sorting and filtering. A ticked row is
+// always shown, whatever the filters: a selection can be built over several
+// filters (or searches) and acted on at once. A row unticked while the
+// filters would hide it stays shown until they change.
 class PkgList : public wxListCtrl {
 public:
     PkgList(wxWindow* parent, std::vector<ColumnDef> cols, std::function<wxColour(ToolId)> colourFor)
@@ -110,17 +114,32 @@ public:
     std::function<void(const PkgRow&)> onInfo;         // right-click on a row
 
     // Replaces all rows (each passed through annotate first) and redraws.
-    void SetRows(std::vector<PkgRow> rows) {
+    // With keepTicks, a new row is ticked when the same row (tool, name,
+    // versions) was ticked before: a reload keeps the selection, except for
+    // packages whose state changed.
+    void SetRows(std::vector<PkgRow> rows, bool keepTicks = false) {
         if (annotate)
             for (auto& r : rows) annotate(r);
+        if (keepTicks) {
+            std::set<std::string> ticked;
+            for (const auto& r : m_rows)
+                if (r.checked) ticked.insert(RowKey(r));
+            for (auto& r : rows) r.checked = ticked.count(RowKey(r)) > 0;
+        }
         m_rows = std::move(rows);
+        m_kept.clear();
         Rebuild();
     }
     // Adds rows after the existing ones (passed through annotate) and redraws.
+    // A row that is already there ticked is not added again.
     void AddRows(std::vector<PkgRow> rows) {
-        if (annotate)
-            for (auto& r : rows) annotate(r);
-        m_rows.insert(m_rows.end(), rows.begin(), rows.end());
+        std::set<std::string> ticked;
+        for (const auto& r : m_rows)
+            if (r.checked) ticked.insert(RowKey(r));
+        for (auto& r : rows) {
+            if (annotate) annotate(r);
+            if (!ticked.count(RowKey(r))) m_rows.push_back(r);
+        }
         Rebuild();
     }
     // Update rows in place; rows for which fn returns false are dropped.
@@ -129,24 +148,40 @@ public:
         for (auto& r : m_rows)
             if (fn(r)) kept.push_back(r);
         m_rows.swap(kept);
+        m_kept.clear();
         Rebuild();
+    }
+    // Only the ticked rows, for a new search: the others go.
+    void KeepTickedOnly() {
+        Transform([](PkgRow& r) { return r.checked; });
     }
     // Shows only rows whose name, description, origin or series contain f
-    // (ignoring case); an empty f shows all.
+    // (ignoring case); an empty f shows all. Ticked rows are always shown.
     void SetFilter(const wxString& f) {
         m_filter = f.Lower();
+        FilterChanged();
+    }
+    // After a change of what extraFilter accepts: unticked rows that were
+    // only kept in view go, and the list is redrawn.
+    void FilterChanged() {
+        m_kept.clear();
         Rebuild();
     }
-    // Ticks or unticks every visible row.
+    // Select all ticks every row the filters show; Select none unticks every
+    // row (also those shown only because they were ticked).
     void CheckAll(bool on) {
-        for (size_t i : m_visible) m_rows[i].checked = on;
+        for (size_t i : m_visible) {
+            if (on && !Matches(i)) continue;
+            if (!on && m_rows[i].checked) m_kept.insert(i);
+            m_rows[i].checked = on;
+        }
         Rebuild();
     }
-    // Only visible rows: never act on something the user cannot see.
+    // Every ticked row (they are all shown).
     std::vector<PkgRow> CheckedRows() const {
         std::vector<PkgRow> out;
-        for (size_t i : m_visible)
-            if (m_rows[i].checked) out.push_back(m_rows[i]);
+        for (const auto& r : m_rows)
+            if (r.checked) out.push_back(r);
         return out;
     }
     size_t RowCount() const { return m_rows.size(); }
@@ -179,20 +214,13 @@ public:
         Refresh();
     }
 
-    // Recomputes which rows are visible (extraFilter and the text filter), sorts
-    // them by the chosen column, and refills the control keeping the ticks.
+    // Recomputes which rows are visible (those the filters accept, ticked
+    // rows, and rows unticked while kept in view), sorts them by the chosen
+    // column, and refills the control keeping the ticks.
     void Rebuild() {
         m_visible.clear();
-        for (size_t i = 0; i < m_rows.size(); ++i) {
-            if (extraFilter && !extraFilter(m_rows[i])) continue;
-            if (!m_filter.empty()) {
-                wxString hay =
-                    (U(m_rows[i].name) + " " + U(m_rows[i].description) + " " + U(m_rows[i].origin) + " " +
-                     U(m_rows[i].series)).Lower();
-                if (!hay.Contains(m_filter)) continue;
-            }
-            m_visible.push_back(i);
-        }
+        for (size_t i = 0; i < m_rows.size(); ++i)
+            if (m_rows[i].checked || m_kept.count(i) || Matches(i)) m_visible.push_back(i);
         if (m_sortCol >= 0) {
             Field f = m_cols[m_sortCol].field;
             std::stable_sort(m_visible.begin(), m_visible.end(), [&](size_t a, size_t b) {
@@ -226,7 +254,10 @@ private:
     void SetChecked(long item, bool on) {
         if (m_rebuilding || item < 0) return;
         size_t idx = static_cast<size_t>(GetItemData(item));
-        if (idx < m_rows.size()) m_rows[idx].checked = on;
+        if (idx < m_rows.size()) {
+            m_rows[idx].checked = on;
+            if (!on) m_kept.insert(idx);   // stays in view until the filters change
+        }
         m_anchor = item;
         if (onChanged) onChanged();
     }
@@ -237,7 +268,10 @@ private:
         for (long i : items) {
             CheckItem(i, on);
             size_t idx = static_cast<size_t>(GetItemData(i));
-            if (idx < m_rows.size()) m_rows[idx].checked = on;
+            if (idx < m_rows.size()) {
+                m_rows[idx].checked = on;
+                if (!on) m_kept.insert(idx);
+            }
         }
         m_rebuilding = false;
         if (onChanged) onChanged();
@@ -298,11 +332,25 @@ private:
         Rebuild();
     }
 
+    // Whether the filters (extraFilter and the text filter) accept row i.
+    bool Matches(size_t i) const {
+        const PkgRow& r = m_rows[i];
+        if (extraFilter && !extraFilter(r)) return false;
+        if (m_filter.empty()) return true;
+        return (U(r.name) + " " + U(r.description) + " " + U(r.origin) + " " + U(r.series)).Lower().Contains(m_filter);
+    }
+    // The same package in the same state from the same tool.
+    static std::string RowKey(const PkgRow& r) {
+        return std::to_string(static_cast<int>(r.tool)) + '\n' + r.id + '\n' + r.name + '\n' + r.installed + '\n' +
+               r.available;
+    }
+
     std::vector<ColumnDef> m_cols;
     std::function<wxColour(ToolId)> m_colourFor;
     std::vector<PkgRow> m_rows;
     std::vector<size_t> m_visible;
     wxString m_filter;
+    std::set<size_t> m_kept;   // rows unticked while the filters hide them: shown until the filters change
     int m_sortCol = 0;
     bool m_sortAsc = true;
     bool m_rebuilding = false;

@@ -90,7 +90,8 @@ Slackware and Search &amp; Install tabs. A package that is new rather than an up
 description. For SlackBuilds the version offered is given in full, with architecture,
 build and tag (e.g. <tt>1.5.5-x86_64-1_SBo</tt>), as the installed one is, so the two
 can be compared.</li>
-<li>Tick packages and press <b>Install selected</b>. A package that is installed
+<li>Tick packages and press <b>Install selected</b>. Packages ticked in earlier searches
+stay in the list, ticked, so one installation can gather several searches. A package that is installed
 already is upgraded when a newer version is offered; one from slackpkg or slapt-get
 installed in the same version is reinstalled (<tt>slackpkg reinstall</tt>,
 <tt>slapt-get --install --reinstall</tt>).</li>
@@ -155,15 +156,18 @@ clicked to this one</td></tr>
 <tr><td><b>Right-click a package</b>, or the <b>Menu</b> key (Shift + F10)</td><td>open its
 information (see <i>Package information</i>); this works in every list of packages</td></tr>
 <tr><td><b>Click a column title</b></td><td>sort by that column; click again to reverse</td></tr>
-<tr><td><b>Select all / Select none</b></td><td>tick or untick every row shown</td></tr>
-<tr><td><b>Ctrl + A</b></td><td>tick every row shown, as <b>Select all</b> does, and highlight
+<tr><td><b>Select all / Select none</b></td><td>tick every row the filters show, or untick every
+ticked row</td></tr>
+<tr><td><b>Ctrl + A</b></td><td>tick every row the filters show, as <b>Select all</b> does, and highlight
 them (Space then unticks them all)</td></tr>
-<tr><td><b>Ctrl + Shift + A</b></td><td>untick every row shown, as <b>Select none</b> does</td></tr>
+<tr><td><b>Ctrl + Shift + A</b></td><td>untick every ticked row, as <b>Select none</b> does</td></tr>
 <tr><td><b>Alt + 1</b> ... <b>Alt + 4</b></td><td>show the Slackware, Updates, Search &amp; Install
 or Installed tab</td></tr>
 </table>
-<p>Only the rows you can see are acted on: a ticked package hidden by a filter is not
-installed or removed.</p>
+<p>A ticked package always stays in the list, whatever the filter, the Series or Category
+choice or the search: tick packages, change the filter (or search again), tick more, and
+act on all of them at once. A package you untick that the filters would hide stays in
+view until they change.</p>
 <p>The colours of the rows tell which package manager offered them; they are set in
 Preferences.</p>
 )"},

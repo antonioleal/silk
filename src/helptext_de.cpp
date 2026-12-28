@@ -94,7 +94,9 @@ Aktualisierung (die neuen Pakete von slackpkg), hat eine leere Spalte <b>Install
 vorhanden) und eine Beschreibung. Bei SlackBuilds wird die angebotene Version vollständig
 angegeben, mit Architektur, Build und Tag (z. B. <tt>1.5.5-x86_64-1_SBo</tt>), wie die
 installierte, damit sich beide vergleichen lassen.</li>
-<li>Haken Sie Pakete an und drücken Sie <b>Ausgewählte installieren</b>. Ein bereits
+<li>Haken Sie Pakete an und drücken Sie <b>Ausgewählte installieren</b>. In früheren Suchen
+angehakte Pakete bleiben angehakt in der Liste, sodass eine Installation mehrere Suchen
+zusammenfassen kann. Ein bereits
 installiertes Paket wird aktualisiert, wenn eine neuere Version angeboten wird; eines von
 slackpkg oder slapt-get, das in derselben Version installiert ist, wird neu installiert
 (<tt>slackpkg reinstall</tt>, <tt>slapt-get --install --reinstall</tt>).</li>
@@ -166,17 +168,20 @@ anhaken (oder die Haken entfernen)</td></tr>
 Informationen öffnen (siehe <i>Paketinformationen</i>); das geht in jeder Paketliste</td></tr>
 <tr><td><b>Auf einen Spaltentitel klicken</b></td><td>nach dieser Spalte sortieren; erneut
 klicken kehrt die Reihenfolge um</td></tr>
-<tr><td><b>Alle auswählen / Keine auswählen</b></td><td>bei jeder gezeigten Zeile den Haken
-setzen oder entfernen</td></tr>
-<tr><td><b>Strg + A</b></td><td>jede gezeigte Zeile anhaken, wie <b>Alle auswählen</b>, und
+<tr><td><b>Alle auswählen / Keine auswählen</b></td><td>jede Zeile anhaken, die die Filter
+zeigen, oder bei jeder angehakten Zeile den Haken entfernen</td></tr>
+<tr><td><b>Strg + A</b></td><td>jede Zeile anhaken, die die Filter zeigen, wie <b>Alle auswählen</b>, und
 sie markieren (die Leertaste entfernt dann alle Haken)</td></tr>
-<tr><td><b>Strg + Umschalt + A</b></td><td>bei jeder gezeigten Zeile den Haken entfernen, wie
+<tr><td><b>Strg + Umschalt + A</b></td><td>bei jeder angehakten Zeile den Haken entfernen, wie
 <b>Keine auswählen</b></td></tr>
 <tr><td><b>Alt + 1</b> ... <b>Alt + 4</b></td><td>die Registerkarte Slackware,
 Aktualisierungen, Suchen &amp; Installieren oder Installiert zeigen</td></tr>
 </table>
-<p>Nur die sichtbaren Zeilen zählen: ein angehaktes Paket, das ein Filter ausblendet, wird
-weder installiert noch entfernt.</p>
+<p>Ein angehaktes Paket bleibt immer in der Liste, egal welcher Filter, welche Serie oder
+Kategorie oder welche Suche: haken Sie Pakete an, ändern Sie den Filter (oder suchen Sie
+erneut), haken Sie weitere an und bearbeiten Sie alle auf einmal. Ein Paket, bei dem Sie
+den Haken entfernen und das die Filter ausblenden würden, bleibt sichtbar, bis sie sich
+ändern.</p>
 <p>Die Farben der Zeilen zeigen, welche Paketverwaltung sie angeboten hat; sie werden in den
 Einstellungen festgelegt.</p>
 )"},

@@ -92,7 +92,9 @@ pacchetti nuovi di slackpkg) ha la colonna <b>Installato</b> vuota.</p>
 una descrizione. Per gli SlackBuild la versione offerta è data per intero, con architettura,
 compilazione ed etichetta (p. es. <tt>1.5.5-x86_64-1_SBo</tt>), come quella installata, così
 che le due si possano confrontare.</li>
-<li>Spuntare i pacchetti e premere <b>Installa selezionati</b>. Un pacchetto già installato
+<li>Spuntare i pacchetti e premere <b>Installa selezionati</b>. I pacchetti spuntati in
+ricerche precedenti restano spuntati nell'elenco, così che una sola installazione riunisca
+più ricerche. Un pacchetto già installato
 viene aggiornato quando è offerta una versione più recente; uno di slackpkg o slapt-get
 installato nella stessa versione viene reinstallato (<tt>slackpkg reinstall</tt>,
 <tt>slapt-get --install --reinstall</tt>).</li>
@@ -164,17 +166,19 @@ le sue informazioni (vedere <i>Informazioni sul pacchetto</i>); funziona in ogni
 pacchetti</td></tr>
 <tr><td><b>Clic sul titolo di una colonna</b></td><td>ordinare per quella colonna; un altro
 clic inverte l'ordine</td></tr>
-<tr><td><b>Seleziona tutti / Seleziona nessuno</b></td><td>spuntare o togliere la spunta a
-tutte le righe mostrate</td></tr>
-<tr><td><b>Ctrl + A</b></td><td>spuntare tutte le righe mostrate, come fa <b>Seleziona
+<tr><td><b>Seleziona tutti / Seleziona nessuno</b></td><td>spuntare tutte le righe che i filtri
+mostrano, o togliere la spunta a tutte le righe spuntate</td></tr>
+<tr><td><b>Ctrl + A</b></td><td>spuntare tutte le righe che i filtri mostrano, come fa <b>Seleziona
 tutti</b>, ed evidenziarle (Spazio poi toglie la spunta a tutte)</td></tr>
-<tr><td><b>Ctrl + Maiusc + A</b></td><td>togliere la spunta a tutte le righe mostrate, come fa
+<tr><td><b>Ctrl + Maiusc + A</b></td><td>togliere la spunta a tutte le righe spuntate, come fa
 <b>Seleziona nessuno</b></td></tr>
 <tr><td><b>Alt + 1</b> ... <b>Alt + 4</b></td><td>mostrare la scheda Slackware, Aggiornamenti,
 Cerca &amp; installa o Installati</td></tr>
 </table>
-<p>Contano solo le righe visibili: un pacchetto spuntato nascosto da un filtro non viene
-installato né rimosso.</p>
+<p>Un pacchetto spuntato resta sempre nell'elenco, qualunque siano il filtro, la scelta di
+Serie o Categoria o la ricerca: spuntare dei pacchetti, cambiare il filtro (o cercare di
+nuovo), spuntarne altri e agire su tutti in una volta. Un pacchetto a cui si toglie la
+spunta e che i filtri nasconderebbero resta visibile finché non cambiano.</p>
 <p>I colori delle righe indicano quale gestore di pacchetti le ha offerte; si impostano nelle
 Preferenze.</p>
 )"},

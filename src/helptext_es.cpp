@@ -90,7 +90,9 @@ actualización (los paquetes nuevos de slackpkg) tiene la columna <b>Instalado</
 y una descripción. En los SlackBuilds la versión ofrecida se da completa, con arquitectura,
 compilación y etiqueta (p. ej. <tt>1.5.5-x86_64-1_SBo</tt>), como la instalada, para poder
 comparar las dos.</li>
-<li>Marque paquetes y pulse <b>Instalar seleccionados</b>. Un paquete ya instalado se
+<li>Marque paquetes y pulse <b>Instalar seleccionados</b>. Los paquetes marcados en
+búsquedas anteriores se quedan marcados en la lista, para que una sola instalación reúna
+varias búsquedas. Un paquete ya instalado se
 actualiza cuando se ofrece una versión más nueva; uno de slackpkg o slapt-get instalado en la
 misma versión se reinstala (<tt>slackpkg reinstall</tt>,
 <tt>slapt-get --install --reinstall</tt>).</li>
@@ -160,17 +162,19 @@ información (vea <i>Información del paquete</i>); funciona en todas las listas
 paquetes</td></tr>
 <tr><td><b>Hacer clic en el título de una columna</b></td><td>ordenar por esa columna; haga
 clic de nuevo para invertir</td></tr>
-<tr><td><b>Seleccionar todos / No seleccionar ninguno</b></td><td>marcar o desmarcar todas las
-filas mostradas</td></tr>
-<tr><td><b>Ctrl + A</b></td><td>marcar todas las filas mostradas, como hace <b>Seleccionar
+<tr><td><b>Seleccionar todos / No seleccionar ninguno</b></td><td>marcar todas las filas que muestran
+los filtros, o desmarcar todas las filas marcadas</td></tr>
+<tr><td><b>Ctrl + A</b></td><td>marcar todas las filas que muestran los filtros, como hace <b>Seleccionar
 todos</b>, y resaltarlas (Espacio las desmarca entonces todas)</td></tr>
-<tr><td><b>Ctrl + Mayús + A</b></td><td>desmarcar todas las filas mostradas, como hace <b>No
+<tr><td><b>Ctrl + Mayús + A</b></td><td>desmarcar todas las filas marcadas, como hace <b>No
 seleccionar ninguno</b></td></tr>
 <tr><td><b>Alt + 1</b> ... <b>Alt + 4</b></td><td>mostrar la pestaña Slackware,
 Actualizaciones, Buscar &amp; instalar o Instalados</td></tr>
 </table>
-<p>Solo cuentan las filas que se ven: un paquete marcado oculto por un filtro no se instala
-ni se elimina.</p>
+<p>Un paquete marcado se queda siempre en la lista, sea cual sea el filtro, la elección de
+Serie o Categoría o la búsqueda: marque paquetes, cambie el filtro (o busque de nuevo),
+marque más y actúe sobre todos a la vez. Un paquete que desmarque y que los filtros
+ocultarían sigue a la vista hasta que cambien.</p>
 <p>Los colores de las filas indican qué gestor de paquetes las ofreció; se establecen en
 Preferencias.</p>
 )"},

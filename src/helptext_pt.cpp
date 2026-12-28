@@ -90,7 +90,9 @@ pacotes novos do slackpkg) tem a coluna <b>Instalado</b> vazia.</p>
 descrição. Nos SlackBuilds a versão oferecida aparece completa, com arquitetura, compilação
 e etiqueta (p. ex. <tt>1.5.5-x86_64-1_SBo</tt>), tal como a instalada, para que as duas se
 possam comparar.</li>
-<li>Assinale pacotes e carregue em <b>Instalar selecionados</b>. Um pacote já instalado é
+<li>Assinale pacotes e carregue em <b>Instalar selecionados</b>. Os pacotes assinalados em
+pesquisas anteriores ficam na lista, assinalados, para que uma só instalação junte várias
+pesquisas. Um pacote já instalado é
 atualizado quando é oferecida uma versão mais recente; um do slackpkg ou do slapt-get
 instalado na mesma versão é reinstalado (<tt>slackpkg reinstall</tt>,
 <tt>slapt-get --install --reinstall</tt>).</li>
@@ -159,17 +161,19 @@ sua informação (veja <i>Informação do pacote</i>); funciona em todas as list
 pacotes</td></tr>
 <tr><td><b>Clicar no título de uma coluna</b></td><td>ordenar por essa coluna; clique outra vez
 para inverter</td></tr>
-<tr><td><b>Selecionar todos / Selecionar nenhum</b></td><td>assinalar ou desassinalar todas as
-linhas mostradas</td></tr>
-<tr><td><b>Ctrl + A</b></td><td>assinalar todas as linhas mostradas, como faz <b>Selecionar
+<tr><td><b>Selecionar todos / Selecionar nenhum</b></td><td>assinalar todas as linhas que os filtros
+mostram, ou desassinalar todas as linhas assinaladas</td></tr>
+<tr><td><b>Ctrl + A</b></td><td>assinalar todas as linhas que os filtros mostram, como faz <b>Selecionar
 todos</b>, e realçá-las (o Espaço depois desassinala-as todas)</td></tr>
-<tr><td><b>Ctrl + Shift + A</b></td><td>desassinalar todas as linhas mostradas, como faz
+<tr><td><b>Ctrl + Shift + A</b></td><td>desassinalar todas as linhas assinaladas, como faz
 <b>Selecionar nenhum</b></td></tr>
 <tr><td><b>Alt + 1</b> ... <b>Alt + 4</b></td><td>mostrar o separador Slackware, Atualizações,
 Procurar &amp; Instalar ou Instalados</td></tr>
 </table>
-<p>Só as linhas que se veem contam: um pacote assinalado escondido por um filtro não é
-instalado nem removido.</p>
+<p>Um pacote assinalado fica sempre na lista, seja qual for o filtro, a escolha de Série
+ou Categoria ou a pesquisa: assinale pacotes, mude o filtro (ou procure outra vez),
+assinale mais e trate de todos de uma vez. Um pacote que desassinale e que os filtros
+esconderiam continua à vista até eles mudarem.</p>
 <p>As cores das linhas indicam que gestor de pacotes as ofereceu; definem-se nas
 Preferências.</p>
 )"},
