@@ -148,6 +148,30 @@
     by hand): Ubuntu 24.04 with wxWidgets 3.2 from its packages (Slackware
     15.0 has no wxWidgets), CMake build, then `ctest`. The tests were checked
     to pass with the Slackware files and tools hidden.
+- [ ] **When the next sbopkg (after 0.38.3) is released: check it with Silk.**
+  Checked on 2026-12-28 against sbopkg's git master (42 commits since 0.38.3,
+  none released yet):
+  - What Silk runs is not affected: `-c` only names the package in its
+    "Note: repo version of NAME not obtainable" line (the parser ignores the
+    line); `-g` is unchanged; `-B -e continue -i` asks nothing new (the new
+    "Skip installed?" question is only in the dialog menu); `-r` now exits 1
+    when it cannot sync (Silk reports a failed refresh); new options only
+    (`-a`, `-w`, `-W`); blacklist, `SRCDIR`, `TMP` and `OUTPUT` unchanged.
+  - What breaks: `sbopkg.conf` replaces `LOGFILE` with a required `LOGDIR`,
+    and sbopkg stops on every command while `LOGFILE` is set or `LOGDIR` is
+    missing ("obsolete configuration variable(s) found"). An existing
+    `sbopkg.conf` always differs from the new one, so the upgrade leaves
+    `sbopkg.conf.new` and sbopkg fails (update checks, search, builds) until
+    the two are merged. Silk's merge does not fix it by default: that change
+    defaults to "Keep mine" (checked with Silk's merge code); only "Take new"
+    works ("Keep both" keeps `LOGFILE`).
+  - Then: test the released version (update check, search, build, refresh)
+    and see whether `LOGFILE` is still refused. If it is, choose between a
+    note in Silk when sbopkg prints that message (pointing to File >
+    Configuration files and "Take new"), a better merge default, or nothing.
+    Add the version to Silk's tested versions, and re-pin the sbopkg package
+    that Install package managers downloads (URL and SHA-256 in
+    `src/helper.cpp`).
 
 ## Reach
 
