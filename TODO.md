@@ -172,6 +172,34 @@
     Add the version to Silk's tested versions, and re-pin the sbopkg package
     that Install package managers downloads (URL and SHA-256 in
     `src/helper.cpp`).
+- [ ] **When the next slapt-get (after 0.11.11) is released: check it with
+  Silk.** Checked on 2026-12-28 against slapt-get's git master (63 commits
+  since 0.11.11, already numbered 0.11.12, not released):
+  - What Silk runs and reads is not affected: `--upgrade --simulate` ("is to
+    be upgraded to version"), `--search` and the lists (`name-version
+    [inst=yes|no]: description`), `--install --simulate` (transaction
+    output) and the `package_data` file are unchanged. The new `--verbose`
+    option prints `name=... version=... inst=... excluded=... desc=...`, only
+    when asked for; Silk does not use it. `--update`, `--clean`, installs and
+    removals changed only inside (installpkg/upgradepkg/removepkg run by
+    fork/exec, absolute paths).
+  - What changes: a package matching `EXCLUDE=` in `slapt-getrc` can no
+    longer be installed by name ("No such package: X", exit 1) unless
+    `--ignore-excludes` is given; 0.11.11 installed it. Such a package still
+    shows in Search (`--search` does not filter excludes); installing it
+    fails at the dependency check, which Silk already shows as a problem in
+    the confirmation and the log. The user has to release the hold first.
+  - Minor: downloads now give up after 30 s without a connection or
+    response, below 100 bytes/s for 60 s, or after more than 2 redirects (a
+    very slow mirror shows as a failed refresh or download); malformed
+    package list entries, absolute or `..` locations and bad priorities are
+    rejected with a message; checksums only come from `CHECKSUMS.md5`.
+  - Then: test the released version (update check, search, install with
+    dependencies, remove, refresh, clean caches) and add it to Silk's tested
+    versions (`testedVersions()` in `src/parsers.cpp`). Decide whether Search
+    should mark slapt-get rows that `EXCLUDE=` blocks (Silk would have to
+    match the patterns itself, against keeping results as the tool gives
+    them), or leave it to the error message.
 
 ## Reach
 
