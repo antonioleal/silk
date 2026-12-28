@@ -2,6 +2,8 @@
 // a simple INI file.
 #include "config.h"
 
+#include "i18n.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -121,8 +123,8 @@ Settings loadSettings() {
     s.logFontSize = std::max(6, std::min(24, s.logFontSize));
     std::string dm = get(ini, "Options", "DarkMode", "0");
     s.darkMode = (dm == "1" || dm == "true" || dm == "yes");
-    std::string tr = get(ini, "Options", "Tray", "0");
-    s.tray = (tr == "1" || tr == "true" || tr == "yes");
+    std::string trayOn = get(ini, "Options", "Tray", "0");
+    s.tray = (trayOn == "1" || trayOn == "true" || trayOn == "yes");
     std::string ac = get(ini, "Options", "AutoCheck", "0");
     s.autoCheck = (ac == "1" || ac == "true" || ac == "yes");
     try {
@@ -143,6 +145,8 @@ Settings loadSettings() {
         s.makeJobs = 0;
     }
     if (s.makeJobs < 0 || s.makeJobs > kMaxMakeJobs) s.makeJobs = 0;
+    s.language = get(ini, "Options", "Language", "");
+    if (s.language != "en" && std::string(nativeLanguageName(s.language)) == "English") s.language.clear();
     return s;
 }
 
@@ -165,7 +169,7 @@ bool saveSettings(const Settings& s) {
         f << "[Options]\nRefreshFirst=" << (s.refreshFirst ? 1 : 0) << "\nLogFontSize=" << s.logFontSize
           << "\nDarkMode=" << (s.darkMode ? 1 : 0) << "\nTray=" << (s.tray ? 1 : 0)
           << "\nAutoCheck=" << (s.autoCheck ? 1 : 0) << "\nAutoCheckHours=" << s.autoCheckHours
-          << "\nLastAutoCheck=" << s.lastAutoCheck << "\nMakeJobs=" << s.makeJobs << "\n";
+          << "\nLastAutoCheck=" << s.lastAutoCheck << "\nMakeJobs=" << s.makeJobs << "\nLanguage=" << s.language << "\n";
         if (!f) return false;
     }
     fs::rename(tmp, path, ec);
@@ -189,13 +193,13 @@ bool setAutostart(bool on, const std::string& program, std::string& err) {
     std::error_code ec;
     if (!on) {
         fs::remove(path, ec);
-        if (ec) err = "could not remove " + path + ": " + ec.message();
+        if (ec) err = fmt(tr("could not remove %s: %s"), path, ec.message());
         return !ec;
     }
     // the path goes into Exec unquoted: refuse what would need quoting
     if (program.empty() || program[0] != '/' ||
         program.find_first_of(" \t\n\"'\\$`%;&|<>()") != std::string::npos) {
-        err = "the program path cannot be used in an autostart entry: " + program;
+        err = fmt(tr("the program path cannot be used in an autostart entry: %s"), program);
         return false;
     }
     fs::create_directories(fs::path(path).parent_path(), ec);
@@ -211,12 +215,12 @@ bool setAutostart(bool on, const std::string& program, std::string& err) {
              "Terminal=false\n"
              "X-GNOME-Autostart-enabled=true\n";
         if (!f) {
-            err = "could not write " + tmp;
+            err = fmt(tr("could not write %s"), tmp);
             return false;
         }
     }
     fs::rename(tmp, path, ec);
-    if (ec) err = "could not write " + path + ": " + ec.message();
+    if (ec) err = fmt(tr("could not write %s: %s"), path, ec.message());
     return !ec;
 }
 

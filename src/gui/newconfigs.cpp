@@ -25,7 +25,7 @@ class MergeDialog : public wxDialog {
 public:
     MergeDialog(SilkFrame* frame, const silk::NewConfig& file, std::vector<silk::MergeBlock> blocks,
                 std::string mineText)
-        : wxDialog(frame, wxID_ANY, "Merge " + U(file.current), wxDefaultPosition, wxDefaultSize,
+        : wxDialog(frame, wxID_ANY, wxString::Format(_("Merge %s"), U(file.current)), wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_frame(frame), m_file(file), m_blocks(std::move(blocks)), m_mine(std::move(mineText)) {
         for (const auto& b : m_blocks)
@@ -33,9 +33,10 @@ public:
         auto* s = new wxBoxSizer(wxVERTICAL);
         auto* intro = new wxStaticText(
             this, wxID_ANY,
-            "For each change choose what goes into " + U(file.current) + ": your lines (red), the new "
-            "ones from the package (green), or both. Lines that only the new file has are usually new "
-            "options, so they are taken by default; changes to your own lines keep yours.");
+            wxString::Format(_("For each change choose what goes into %s: your lines (red), the new "
+                               "ones from the package (green), or both. Lines that only the new file has are usually "
+                               "new options, so they are taken by default; changes to your own lines keep yours."),
+                             U(file.current)));
         intro->Wrap(FromDIP(760));
         s->Add(intro, 0, wxALL, FromDIP(12));
 
@@ -63,7 +64,7 @@ public:
                 continue;
             }
             auto* box = new wxStaticBoxSizer(wxVERTICAL, scroll,
-                                             wxString::Format("Change %zu of %zu", change + 1, total));
+                                             wxString::Format(_("Change %zu of %zu"), change + 1, total));
             wxWindow* bp = box->GetStaticBox();
             if (prev && !prev->same.empty()) {   // two lines of context before the change
                 std::vector<std::string> ctx(prev->same.end() - std::min<size_t>(2, prev->same.size()),
@@ -75,7 +76,7 @@ public:
                 box->Add(lines(bp, b.mine, HueColour(Hue::Removed), "- "), 0, wxLEFT | wxTOP, FromDIP(6));
             if (!b.theirs.empty())
                 box->Add(lines(bp, b.theirs, HueColour(Hue::Added), "+ "), 0, wxLEFT | wxTOP, FromDIP(6));
-            wxString choices[] = {"Keep mine", "Take new", "Keep both"};
+            wxString choices[] = {_("Keep mine"), _("Take new"), _("Keep both")};
             auto* radio = new wxRadioBox(bp, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, 3, choices, 3,
                                          wxRA_SPECIFY_COLS);
             radio->SetSelection(static_cast<int>(m_picks[change]));
@@ -90,7 +91,7 @@ public:
             prev = nullptr;
         }
         scroll->SetSizer(cs);
-        m_book->AddPage(scroll, wxString::Format("Changes (%zu)", total));
+        m_book->AddPage(scroll, wxString::Format(_("Changes (%zu)"), total));
 
         // Result
         auto* rp = new wxPanel(m_book);
@@ -98,35 +99,35 @@ public:
         m_result = new wxTextCtrl(rp, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_DONTWRAP);
         m_result->SetFont(MonoFont());
         m_result->Bind(wxEVT_TEXT, [this](wxCommandEvent&) { m_resultEdited = true; });
-        auto* rebuild = new wxButton(rp, wxID_ANY, "Rebuild from the choices");
-        rebuild->SetToolTip("Replace the text below by the merge of the choices (your manual edits are lost)");
+        auto* rebuild = new wxButton(rp, wxID_ANY, _("Rebuild from the choices"));
+        rebuild->SetToolTip(_("Replace the text below by the merge of the choices (your manual edits are lost)"));
         rebuild->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Rebuild(); });
-        rs->Add(new wxStaticText(rp, wxID_ANY, "The merged file; you can still edit it."), 0, wxALL, FromDIP(6));
+        rs->Add(new wxStaticText(rp, wxID_ANY, _("The merged file; you can still edit it.")), 0, wxALL, FromDIP(6));
         rs->Add(m_result, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
         rs->Add(rebuild, 0, wxALL, FromDIP(6));
         rp->SetSizer(rs);
-        m_book->AddPage(rp, "Result");
+        m_book->AddPage(rp, _("Result"));
         m_book->Bind(wxEVT_NOTEBOOK_PAGE_CHANGED, [this](wxBookCtrlEvent& e) {
             if (e.GetSelection() == 1 && m_choicesChanged && !m_resultEdited) Rebuild();
             else if (e.GetSelection() == 1 && m_choicesChanged)
-                wxMessageBox("You edited the result by hand, so it was not rebuilt from your new choices. "
-                             "Press \"Rebuild from the choices\" to start again from them.",
-                             "Merge", wxOK | wxICON_INFORMATION, this);
+                wxMessageBox(_("You edited the result by hand, so it was not rebuilt from your new choices. "
+                               "Press \"Rebuild from the choices\" to start again from them."),
+                             _("Merge"), wxOK | wxICON_INFORMATION, this);
             e.Skip();
         });
         s->Add(m_book, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
 
         auto* row = new wxBoxSizer(wxHORIZONTAL);
         row->AddStretchSpacer();
-        m_save = new wxButton(this, wxID_ANY, "Save merged file...");
-        m_cancel = new wxButton(this, wxID_CANCEL, "Cancel");
+        m_save = new wxButton(this, wxID_ANY, _("Save merged file..."));
+        m_cancel = new wxButton(this, wxID_CANCEL, _("Cancel"));
         row->Add(m_save, 0, wxRIGHT, FromDIP(6));
         row->Add(m_cancel, 0);
         s->Add(row, 0, wxEXPAND | wxALL, FromDIP(12));
         m_save->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Save(); });
         Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
             if (m_pending && e.CanVeto()) {
-                wxMessageBox("Please wait until the merged file is saved.", "Silk", wxOK, this);
+                wxMessageBox(_("Please wait until the merged file is saved."), "Silk", wxOK, this);
                 e.Veto();
                 return;
             }
@@ -154,14 +155,14 @@ private:
     // when it worked.
     void Save() {
         if (m_frame->IsBusyNow()) {
-            wxMessageBox("A package manager is still running; try again when it has finished.", "Silk", wxOK, this);
+            wxMessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
             return;
         }
         if (m_choicesChanged && !m_resultEdited) Rebuild();
         std::string content = S(m_result->GetValue());
         if (!content.empty() && content.back() != '\n') content += '\n';
         if (content.size() > silk::kMaxConfigSize) {
-            wxMessageBox("The merged file is too large.", "Merge", wxOK | wxICON_ERROR, this);
+            wxMessageBox(_("The merged file is too large."), _("Merge"), wxOK | wxICON_ERROR, this);
             return;
         }
         // what changes in the current file (from its contents: it may be
@@ -176,9 +177,9 @@ private:
             if (l.rfind("--- ", 0) == 0) l = "--- " + m_file.current;
         for (auto& l : diff)
             if (l.rfind("+++ ", 0) == 0) l = "+++ " + m_file.current + " (merged)";
-        if (!ShowDiff(this, "Save " + U(m_file.current), diff,
-                      "Save the merged file? Your current file is kept as " + U(m_file.current) +
-                          ".orig and " + U(m_file.path) + " is removed."))
+        if (!ShowDiff(this, wxString::Format(_("Save %s"), U(m_file.current)), diff,
+                      wxString::Format(_("Save the merged file? Your current file is kept as %s and %s is removed."),
+                                       U(m_file.current) + ".orig", U(m_file.path))))
             return;
         silk::activity::write("ACTION", "Merge " + m_file.path + " into " + m_file.current);
         m_pending = true;
@@ -188,9 +189,9 @@ private:
                               [this](int code, const std::vector<std::string>& out) {
                                   m_pending = false;
                                   if (code != 0) {
-                                      wxString msg = "The merged file was not saved.";
+                                      wxString msg = _("The merged file was not saved.");
                                       for (const auto& l : out) msg += "\n" + U(l);
-                                      wxMessageBox(msg, "Merge", wxOK | wxICON_ERROR, this);
+                                      wxMessageBox(msg, _("Merge"), wxOK | wxICON_ERROR, this);
                                       m_save->Enable();
                                       m_cancel->Enable();
                                       return;
@@ -219,43 +220,43 @@ private:
 class NewConfigDialog : public wxDialog {
 public:
     explicit NewConfigDialog(SilkFrame* frame)
-        : wxDialog(frame, wxID_ANY, "Configuration files", wxDefaultPosition, wxDefaultSize,
+        : wxDialog(frame, wxID_ANY, _("Configuration files"), wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_frame(frame) {
         auto* s = new wxBoxSizer(wxVERTICAL);
         auto* intro = new wxStaticText(
             this, wxID_ANY,
-            "When a package brings a new version of a configuration file that you have changed, "
-            "your file is kept and the new one is installed next to it with the extension .new.\n"
-            "Compare them and choose what to do: merge them change by change, use the new file, or delete it. "
-            "Files you leave here stay pending.");
+            _("When a package brings a new version of a configuration file that you have changed, "
+              "your file is kept and the new one is installed next to it with the extension .new.\n"
+              "Compare them and choose what to do: merge them change by change, use the new file, or delete it. "
+              "Files you leave here stay pending."));
         intro->Wrap(FromDIP(640));
         s->Add(intro, 0, wxALL, FromDIP(10));
 
         m_list = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(680, 240)),
                                 wxLC_REPORT | wxLC_HRULES);
-        m_list->AppendColumn("New file", wxLIST_FORMAT_LEFT, FromDIP(330));
-        m_list->AppendColumn("Current file", wxLIST_FORMAT_LEFT, FromDIP(160));
-        m_list->AppendColumn("Installed", wxLIST_FORMAT_LEFT, FromDIP(160));
+        m_list->AppendColumn(_("New file"), wxLIST_FORMAT_LEFT, FromDIP(330));
+        m_list->AppendColumn(_("Current file"), wxLIST_FORMAT_LEFT, FromDIP(160));
+        m_list->AppendColumn(_("Installed"), wxLIST_FORMAT_LEFT, FromDIP(160));
         s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(10));
         m_info = new wxStaticText(this, wxID_ANY, "");
         s->Add(m_info, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(10));
 
         auto* row = new wxBoxSizer(wxHORIZONTAL);
-        auto* diff = new wxButton(this, wxID_ANY, "Show differences");
-        auto* merge = new wxButton(this, wxID_ANY, "Merge...");
-        auto* use = new wxButton(this, wxID_ANY, "Use new file");
-        auto* del = new wxButton(this, wxID_ANY, "Delete new file");
-        merge->SetToolTip("Combine both, change by change; the current file is kept as .orig");
-        use->SetToolTip("Replace the current file with the new one; the current file is kept as .orig");
-        del->SetToolTip("Delete the .new file and keep the current file unchanged");
+        auto* diff = new wxButton(this, wxID_ANY, _("Show differences"));
+        auto* merge = new wxButton(this, wxID_ANY, _("Merge..."));
+        auto* use = new wxButton(this, wxID_ANY, _("Use new file"));
+        auto* del = new wxButton(this, wxID_ANY, _("Delete new file"));
+        merge->SetToolTip(_("Combine both, change by change; the current file is kept as .orig"));
+        use->SetToolTip(_("Replace the current file with the new one; the current file is kept as .orig"));
+        del->SetToolTip(_("Delete the .new file and keep the current file unchanged"));
         m_buttons = {diff, merge, use, del};
         row->Add(diff, 0, wxRIGHT, FromDIP(6));
         row->Add(merge, 0, wxRIGHT, FromDIP(6));
         row->Add(use, 0, wxRIGHT, FromDIP(6));
         row->Add(del, 0);
         row->AddStretchSpacer();
-        m_close = new wxButton(this, wxID_CLOSE, "Close");
+        m_close = new wxButton(this, wxID_CLOSE, _("Close"));
         row->Add(m_close, 0);
         s->Add(row, 0, wxEXPAND | wxALL, FromDIP(10));
         SetSizerAndFit(s);
@@ -271,7 +272,7 @@ public:
         m_list->Bind(wxEVT_LIST_ITEM_DESELECTED, [this](wxListEvent&) { UpdateButtons(); });
         Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
             if (m_pending && e.CanVeto()) {   // a callback still refers to this dialog
-                wxMessageBox("Please wait until the current operation finishes.", "Silk", wxOK, this);
+                wxMessageBox(_("Please wait until the current operation finishes."), "Silk", wxOK, this);
                 e.Veto();
                 return;
             }
@@ -288,12 +289,14 @@ private:
         for (size_t i = 0; i < m_items.size(); ++i) {
             const auto& n = m_items[i];
             long item = m_list->InsertItem(static_cast<long>(i), U(n.path));
-            m_list->SetItem(item, 1, n.currentExists ? "present" : "missing (new file)");
+            m_list->SetItem(item, 1, n.currentExists ? _("present") : _("missing (new file)"));
             m_list->SetItem(item, 2, wxDateTime(n.installed).Format("%Y-%m-%d %H:%M"));
         }
         if (!m_items.empty()) m_list->SetItemState(0, wxLIST_STATE_SELECTED, wxLIST_STATE_SELECTED);
-        m_info->SetLabel(m_items.empty() ? wxString("No pending .new configuration files.")
-                                         : wxString::Format("%zu pending file(s).", m_items.size()));
+        m_info->SetLabel(m_items.empty() ? _("No pending .new configuration files.")
+                                         : wxString::Format(wxPLURAL("%zu pending file.", "%zu pending files.",
+                                                                     m_items.size()),
+                                                            m_items.size()));
         UpdateButtons();
     }
 
@@ -324,7 +327,7 @@ private:
     // false.
     bool CanRun() {
         if (!m_frame->IsBusyNow()) return true;
-        wxMessageBox("A package manager is still running; try again when it has finished.", "Silk", wxOK, this);
+        wxMessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
         return false;
     }
 
@@ -338,10 +341,10 @@ private:
         m_frame->RunConfigJob("config-diff", {path}, [this, path](int code, const std::vector<std::string>& out) {
             SetPending(false);
             if (code > 1) {   // diff: 0 identical, 1 different, 2 trouble
-                wxMessageBox("The files could not be compared; see the log.", "Silk", wxOK | wxICON_ERROR, this);
+                wxMessageBox(_("The files could not be compared; see the log."), "Silk", wxOK | wxICON_ERROR, this);
                 return;
             }
-            ShowDiff(this, "Differences: " + U(path), out);
+            ShowDiff(this, wxString::Format(_("Differences: %s"), U(path)), out);
         });
     }
 
@@ -351,8 +354,9 @@ private:
         if (sel.empty() || m_pending || !CanRun()) return;
         const auto& f = sel.front();
         if (!f.currentExists) {
-            wxMessageBox(U(f.current) + " does not exist yet: there is nothing to merge. Use the new file.",
-                         "Merge", wxOK | wxICON_INFORMATION, this);
+            wxMessageBox(wxString::Format(_("%s does not exist yet: there is nothing to merge. Use the new file."),
+                                          U(f.current)),
+                         _("Merge"), wxOK | wxICON_INFORMATION, this);
             return;
         }
         std::string mine, theirs;
@@ -362,9 +366,10 @@ private:
         }
         // Readable only by root: the helper reads both files and sends them
         // back on its data channel (never logged).
-        if (wxMessageBox(U(f.current) + " can only be read as root.\nRead it with administrator privileges "
-                                        "to merge it?",
-                         "Merge", wxYES_NO | wxICON_QUESTION, this) != wxYES)
+        if (wxMessageBox(wxString::Format(_("%s can only be read as root.\nRead it with administrator privileges "
+                                            "to merge it?"),
+                                          U(f.current)),
+                         _("Merge"), wxYES_NO | wxICON_QUESTION, this) != wxYES)
             return;
         SetPending(true);
         silk::NewConfig file = f;
@@ -386,7 +391,7 @@ private:
                 }
             }
             if (code != 0 || !gotNew) {
-                wxMessageBox("The files could not be read; see the log.", "Merge", wxOK | wxICON_ERROR, this);
+                wxMessageBox(_("The files could not be read; see the log."), _("Merge"), wxOK | wxICON_ERROR, this);
                 return;
             }
             OpenMerge(file, current, fresh);
@@ -398,13 +403,13 @@ private:
         std::vector<silk::MergeBlock> blocks;
         std::string err;
         if (!silk::diffTextsForMerge(mine, theirs, blocks, err)) {
-            wxMessageBox("Cannot merge: " + U(err) + ".", "Merge", wxOK | wxICON_WARNING, this);
+            wxMessageBox(wxString::Format(_("Cannot merge: %s."), U(err)), _("Merge"), wxOK | wxICON_WARNING, this);
             return;
         }
         bool anyChange = false;
         for (const auto& b : blocks) anyChange = anyChange || b.change;
         if (!anyChange) {
-            wxMessageBox("The two files are identical: the .new file can simply be deleted.", "Merge",
+            wxMessageBox(_("The two files are identical: the .new file can simply be deleted."), _("Merge"),
                          wxOK | wxICON_INFORMATION, this);
             return;
         }
@@ -419,23 +424,24 @@ private:
         auto sel = Selected();
         if (sel.empty() || m_pending || !CanRun()) return;
         bool use = action == "config-overwrite";
-        wxString msg = use ? "Replace these files with their new versions?\nEach current file is kept with "
-                             "the extension .orig.\n\n"
-                           : "Delete these .new files?\nYour current files stay as they are; the new "
-                             "versions from the packages are lost.\n\n";
+        wxString msg = (use ? _("Replace these files with their new versions?\nEach current file is kept with "
+                                "the extension .orig.")
+                            : _("Delete these .new files?\nYour current files stay as they are; the new "
+                                "versions from the packages are lost.")) +
+                       "\n\n";
         std::vector<std::string> paths;
         for (const auto& n : sel) {
             paths.push_back(n.path);
             msg += U(use ? n.current : n.path) + "\n";
         }
-        if (wxMessageBox(msg, use ? "Use new files" : "Delete new files",
+        if (wxMessageBox(msg, use ? _("Use new files") : _("Delete new files"),
                          wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES)
             return;
         SetPending(true);
         m_frame->RunConfigJob(action, paths, [this](int code, const std::vector<std::string>&) {
             SetPending(false);
             if (code != 0)
-                wxMessageBox("Not every file could be handled; see the log.", "Silk", wxOK | wxICON_ERROR, this);
+                wxMessageBox(_("Not every file could be handled; see the log."), "Silk", wxOK | wxICON_ERROR, this);
             Rescan();
         });
     }

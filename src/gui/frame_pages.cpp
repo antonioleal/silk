@@ -17,8 +17,8 @@ namespace silk::gui {
 
 wxSizer* SilkFrame::MakeSelectButtons(wxWindow* parent, PkgList* list, wxButton* action) {
     auto* s = new wxBoxSizer(wxHORIZONTAL);
-    auto* all = new wxButton(parent, wxID_ANY, "Select all");
-    auto* none = new wxButton(parent, wxID_ANY, "Select none");
+    auto* all = new wxButton(parent, wxID_ANY, _("Select all"));
+    auto* none = new wxButton(parent, wxID_ANY, _("Select none"));
     all->Bind(wxEVT_BUTTON, [list](wxCommandEvent&) { list->CheckAll(true); });
     none->Bind(wxEVT_BUTTON, [list](wxCommandEvent&) { list->CheckAll(false); });
     s->Add(all, 0, wxRIGHT, FromDIP(6));
@@ -30,10 +30,10 @@ wxSizer* SilkFrame::MakeSelectButtons(wxWindow* parent, PkgList* list, wxButton*
 }
 
 void SilkFrame::AddHoldButtons(wxWindow* parent, wxSizer* buttons, PkgList* list) {
-    auto* held = new wxButton(parent, wxID_ANY, "Held...");
-    held->SetToolTip("The packages the tools keep back, and releasing them");
-    auto* hold = new wxButton(parent, wxID_ANY, "Hold selected");
-    hold->SetToolTip("Keep the ticked packages back: their tools will not upgrade them, in Silk and in the terminal");
+    auto* held = new wxButton(parent, wxID_ANY, _("Held..."));
+    held->SetToolTip(_("The packages the tools keep back, and releasing them"));
+    auto* hold = new wxButton(parent, wxID_ANY, _("Hold selected"));
+    hold->SetToolTip(_("Keep the ticked packages back: their tools will not upgrade them, in Silk and in the terminal"));
     // the row is: Select all, Select none, (space), the action button
     buttons->Insert(3, held, 0, wxRIGHT, FromDIP(6));
     buttons->Insert(4, hold, 0, wxRIGHT, FromDIP(6));
@@ -47,8 +47,8 @@ wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
     auto* p = new wxPanel(parent);
     auto* s = new wxBoxSizer(wxVERTICAL);
     auto* top = new wxBoxSizer(wxHORIZONTAL);
-    auto* check = new wxButton(p, wxID_ANY, "Check for updates");
-    m_refreshFirst = new wxCheckBox(p, wxID_ANY, "Refresh repository data first");
+    auto* check = new wxButton(p, wxID_ANY, _("Check for updates"));
+    m_refreshFirst = new wxCheckBox(p, wxID_ANY, _("Refresh repository data first"));
     m_refreshFirst->SetValue(m_refreshDefault);
     m_updatesInfo = new wxStaticText(p, wxID_ANY, "");
     top->Add(check, 0, wxRIGHT, FromDIP(10));
@@ -58,12 +58,12 @@ wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
     m_actionWidgets.push_back(check);
 
     m_updates = new PkgList(p,
-                            {{"Package", Field::Name, 220},
-                             {"Tool", Field::Tool, 90},
-                             {"Series / Category", Field::Series, 130},
-                             {"Installed", Field::Installed, 210},
-                             {"Available", Field::Available, 210},
-                             {"Description", Field::Description, 300}},
+                            {{_("Package"), Field::Name, 220},
+                             {_("Tool"), Field::Tool, 90},
+                             {_("Series / Category"), Field::Series, 130},
+                             {_("Installed"), Field::Installed, 210},
+                             {_("Available"), Field::Available, 210},
+                             {_("Description"), Field::Description, 300}},
                             [this](ToolId id) { return ColourFor(id); });
     m_updates->onChanged = [this] { UpdateCounts(); };
     m_updates->annotate = [this](PkgRow& r) {
@@ -75,7 +75,7 @@ wxPanel* SilkFrame::MakeUpdatesPage(wxWindow* parent) {
         r.security = silk::hasSecurityFix(r, m_installedMap, m_changeLogs);
     };
     m_updates->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
-    auto* apply = new wxButton(p, wxID_ANY, "Upgrade selected");
+    auto* apply = new wxButton(p, wxID_ANY, _("Upgrade selected"));
 
     s->Add(top, 0, wxEXPAND | wxALL, FromDIP(6));
     s->Add(m_updates, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
@@ -95,8 +95,8 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
     auto* top = new wxBoxSizer(wxHORIZONTAL);
     m_searchBox = new wxSearchCtrl(p, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(260, -1)),
                                    wxTE_PROCESS_ENTER);
-    m_searchBox->SetDescriptiveText("Package name");
-    auto* go = new wxButton(p, wxID_ANY, "Search");
+    m_searchBox->SetDescriptiveText(_("Package name"));
+    auto* go = new wxButton(p, wxID_ANY, _("Search"));
     m_searchInfo = new wxStaticText(p, wxID_ANY, "");
     top->Add(m_searchBox, 0, wxRIGHT, FromDIP(6));
     top->Add(go, 0);
@@ -106,12 +106,12 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
     m_actionWidgets.push_back(m_searchBox);
 
     m_search = new PkgList(p,
-                           {{"Package", Field::Name, 200},
-                            {"Tool", Field::Tool, 90},
-                            {"Series / Category", Field::Series, 130},
-                            {"Available", Field::Available, 190},
-                            {"Installed", Field::Installed, 190},
-                            {"Description", Field::Description, 330}},
+                           {{_("Package"), Field::Name, 200},
+                            {_("Tool"), Field::Tool, 90},
+                            {_("Series / Category"), Field::Series, 130},
+                            {_("Available"), Field::Available, 190},
+                            {_("Installed"), Field::Installed, 190},
+                            {_("Description"), Field::Description, 330}},
                            [this](ToolId id) { return ColourFor(id); });
     m_search->onChanged = [this] { UpdateCounts(); };
     m_search->annotate = [this](PkgRow& r) {
@@ -125,7 +125,7 @@ wxPanel* SilkFrame::MakeSearchPage(wxWindow* parent) {
         FillDescription(r);
     };
     m_search->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
-    auto* apply = new wxButton(p, wxID_ANY, "Install selected");
+    auto* apply = new wxButton(p, wxID_ANY, _("Install selected"));
 
     s->Add(top, 0, wxEXPAND | wxALL, FromDIP(6));
     s->Add(m_search, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
@@ -169,26 +169,26 @@ void FillSeriesChoice(wxChoice* choice, const wxString& all, const std::set<std:
 
 // The last entry of the Installed tab's category choice: the packages that
 // have neither a series nor a category (third-party packages, own builds).
-const char* const kNoGroup = "(other)";
+const char* const kNoGroup = wxTRANSLATE("(other)");
 
 wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
     auto* p = new wxPanel(parent);
     auto* s = new wxBoxSizer(wxVERTICAL);
     auto* top = new wxBoxSizer(wxHORIZONTAL);
     m_filterBox = new wxSearchCtrl(p, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(260, -1)));
-    m_filterBox->SetDescriptiveText("Filter");
+    m_filterBox->SetDescriptiveText(_("Filter"));
     m_filterBox->ShowCancelButton(true);
-    auto* reload = new wxButton(p, wxID_ANY, "Reload");
+    auto* reload = new wxButton(p, wxID_ANY, _("Reload"));
     m_installedInfo = new wxStaticText(p, wxID_ANY, "");
     m_installedSeries = new wxChoice(p, wxID_ANY);   // both filled by ReloadInstalled
-    m_installedSeries->Append("All");
+    m_installedSeries->Append(_("All"));
     m_installedSeries->SetSelection(0);
     m_installedCategory = new wxChoice(p, wxID_ANY);
-    m_installedCategory->Append("All");
+    m_installedCategory->Append(_("All"));
     m_installedCategory->SetSelection(0);
-    top->Add(new wxStaticText(p, wxID_ANY, "Series:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    top->Add(new wxStaticText(p, wxID_ANY, _("Series:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
     top->Add(m_installedSeries, 0, wxRIGHT, FromDIP(10));
-    top->Add(new wxStaticText(p, wxID_ANY, "Category:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    top->Add(new wxStaticText(p, wxID_ANY, _("Category:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
     top->Add(m_installedCategory, 0, wxRIGHT, FromDIP(10));
     top->Add(m_filterBox, 0, wxRIGHT, FromDIP(6));
     top->Add(reload, 0);
@@ -196,11 +196,11 @@ wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
     top->Add(m_installedInfo, 0, wxALIGN_CENTER_VERTICAL);
 
     m_installed = new PkgList(p,
-                              {{"Package", Field::Name, 260},
-                               {"Version", Field::Installed, 260},
-                               {"Origin", Field::Origin, 140},
-                               {"Series / Category", Field::Series, 140},
-                               {"Description", Field::Description, 330}},
+                              {{_("Package"), Field::Name, 260},
+                               {_("Version"), Field::Installed, 260},
+                               {_("Origin"), Field::Origin, 140},
+                               {_("Series / Category"), Field::Series, 140},
+                               {_("Description"), Field::Description, 330}},
                               [](ToolId) { return wxNullColour; });
     m_installed->onChanged = [this] { UpdateCounts(); };
     m_installed->annotate = [this](PkgRow& r) { r.series = GroupOf(r); };
@@ -210,12 +210,12 @@ wxPanel* SilkFrame::MakeInstalledPage(wxWindow* parent) {
             int sel = c->GetSelection();
             if (sel <= 0) continue;
             wxString chosen = c->GetString(static_cast<unsigned>(sel));
-            return chosen == kNoGroup ? r.series.empty() : U(r.series) == chosen;
+            return chosen == wxGetTranslation(kNoGroup) ? r.series.empty() : U(r.series) == chosen;
         }
         return true;
     };
     m_installed->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
-    auto* apply = new wxButton(p, wxID_ANY, "Remove selected");
+    auto* apply = new wxButton(p, wxID_ANY, _("Remove selected"));
 
     s->Add(top, 0, wxEXPAND | wxALL, FromDIP(6));
     s->Add(m_installed, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
@@ -245,15 +245,15 @@ wxPanel* SilkFrame::MakeDistroPage(wxWindow* parent) {
     auto* s = new wxBoxSizer(wxVERTICAL);
     auto* top = new wxBoxSizer(wxHORIZONTAL);
     m_seriesChoice = new wxChoice(p, wxID_ANY);
-    m_seriesChoice->Append("All series");
+    m_seriesChoice->Append(_("All series"));
     m_seriesChoice->SetSelection(0);
-    m_onlyMissing = new wxCheckBox(p, wxID_ANY, "Only packages not installed");
+    m_onlyMissing = new wxCheckBox(p, wxID_ANY, _("Only packages not installed"));
     m_onlyMissing->SetValue(true);
     m_distroFilter = new wxSearchCtrl(p, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(200, -1)));
-    m_distroFilter->SetDescriptiveText("Filter");
+    m_distroFilter->SetDescriptiveText(_("Filter"));
     m_distroFilter->ShowCancelButton(true);
     m_distroInfo = new wxStaticText(p, wxID_ANY, "");
-    top->Add(new wxStaticText(p, wxID_ANY, "Series:"), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    top->Add(new wxStaticText(p, wxID_ANY, _("Series:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
     top->Add(m_seriesChoice, 0, wxRIGHT, FromDIP(10));
     top->Add(m_onlyMissing, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
     top->Add(m_distroFilter, 0);
@@ -262,12 +262,12 @@ wxPanel* SilkFrame::MakeDistroPage(wxWindow* parent) {
 
     m_distroNote = new wxStaticText(p, wxID_ANY, "");
     m_distro = new PkgList(p,
-                           {{"Package", Field::Name, 200},
-                            {"Series", Field::Series, 70},
-                            {"Status", Field::Status, 150},
-                            {"Installed", Field::Installed, 170},
-                            {"Available", Field::Available, 170},
-                            {"Description", Field::Description, 300}},
+                           {{_("Package"), Field::Name, 200},
+                            {_("Series"), Field::Series, 70},
+                            {_("Status"), Field::Status, 150},
+                            {_("Installed"), Field::Installed, 170},
+                            {_("Available"), Field::Available, 170},
+                            {_("Description"), Field::Description, 300}},
                            [this](ToolId id) { return ColourFor(id); });
     m_distro->onChanged = [this] { UpdateCounts(); };
     m_distro->onInfo = [this](const PkgRow& r) { ShowPackageInfo(r); };
@@ -277,7 +277,7 @@ wxPanel* SilkFrame::MakeDistroPage(wxWindow* parent) {
         int sel = m_seriesChoice->GetSelection();
         return sel <= 0 || U(r.series) == m_seriesChoice->GetString(sel);
     };
-    auto* apply = new wxButton(p, wxID_ANY, "Install selected");
+    auto* apply = new wxButton(p, wxID_ANY, _("Install selected"));
 
     s->Add(top, 0, wxEXPAND | wxALL, FromDIP(6));
     s->Add(m_distroNote, 0, wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
@@ -293,7 +293,7 @@ wxPanel* SilkFrame::MakeDistroPage(wxWindow* parent) {
     m_distroFilter->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [this](wxCommandEvent&) { m_distroFilter->Clear(); });
     apply->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         if (DistroInstaller() == ToolId::Pkgtools) {
-            wxMessageBox("Enable slackpkg or slapt-get in File > Preferences to install Slackware packages.",
+            wxMessageBox(_("Enable slackpkg or slapt-get in File > Preferences to install Slackware packages."),
                          "Silk", wxICON_INFORMATION, this);
             return;
         }
@@ -332,22 +332,27 @@ void SilkFrame::BuildDistroRows() {
         series.insert(d.series);
         if (!d.description.empty()) m_slackDescriptions[d.name] = d.description;
     }
-    FillSeriesChoice(m_seriesChoice, "All series", series);
+    FillSeriesChoice(m_seriesChoice, _("All series"), series);
 
     if (pkgs.empty())
-        m_distroNote->SetLabel("The Slackware package list was not found. Check for updates once with slackpkg "
-                               "or slapt-get enabled to download it.");
+        m_distroNote->SetLabel(_("The Slackware package list was not found. Check for updates once with slackpkg "
+                                 "or slapt-get enabled to download it."));
     else if (installer == ToolId::Pkgtools)
-        m_distroNote->SetLabel("Enable slackpkg or slapt-get in File > Preferences to install packages from here.");
+        m_distroNote->SetLabel(_("Enable slackpkg or slapt-get in File > Preferences to install packages from here."));
     else
-        m_distroNote->SetLabel(wxString::Format("Packages are installed with %s.", silk::toolName(installer)));
+        m_distroNote->SetLabel(wxString::Format(_("Packages are installed with %s."), silk::toolName(installer)));
     m_distro->SetRows(std::move(rows));
     m_distro->GetParent()->Layout();
 }
 
 void SilkFrame::UpdateCounts() {
-    auto fmt = [](PkgList* l) {
-        return wxString::Format("%zu packages, %zu selected", l->VisibleCount(), l->CheckedCount());
+    // "12 packages (3 security fixes), 0 selected"
+    auto fmt = [](PkgList* l, size_t security = 0) {
+        size_t n = l->VisibleCount();
+        wxString text = wxString::Format(wxPLURAL("%zu package", "%zu packages", n), n);
+        if (security)
+            text += " " + wxString::Format(wxPLURAL("(%zu security fix)", "(%zu security fixes)", security), security);
+        return text + ", " + wxString::Format(_("%zu selected"), l->CheckedCount());
     };
     // The label sits at the right of its row, placed for its old text: a
     // longer one would run past the window's edge until the row is laid out.
@@ -357,11 +362,7 @@ void SilkFrame::UpdateCounts() {
         label->GetParent()->Layout();
     };
     if (m_updatesInfo) {
-        size_t sec = m_updates->SecurityCount(true);
-        wxString text = fmt(m_updates);
-        if (sec)   // "12 packages (3 security fixes), 0 selected"
-            text.Replace(" packages,", wxString::Format(" packages (%zu security fix%s),", sec, sec == 1 ? "" : "es"));
-        set(m_updatesInfo, text);
+        set(m_updatesInfo, fmt(m_updates, m_updates->SecurityCount(true)));
     }
     if (m_searchInfo && m_search) set(m_searchInfo, fmt(m_search));
     if (m_installedInfo && m_installed) set(m_installedInfo, fmt(m_installed));
@@ -383,9 +384,11 @@ void SilkFrame::UpdateMirrorStatus() {
     for (const auto& m : mirrors)
         if (m.refreshed && (!oldest || m.refreshed < oldest)) oldest = m.refreshed;
     if (!warnings.empty())
-        text = wxString::Format("Mirror status: %zu warning%s", warnings.size(), warnings.size() == 1 ? "" : "s");
+        text = wxString::Format(wxPLURAL("Mirror status: %zu warning", "Mirror status: %zu warnings", warnings.size()),
+                                warnings.size());
     else if (oldest)
-        text = "Data refreshed " + U(silk::timeAgo(oldest, now));
+        // TRANSLATORS: e.g. "Data refreshed 2 hours ago"
+        text = wxString::Format(_("Data refreshed %s"), U(silk::timeAgo(oldest, now)));
     m_mirrorInfo->SetForegroundColour(warnings.empty() ? GreyText(GetStatusBar()->GetBackgroundColour())
                                                        : HueColour(Hue::Warning));
 
@@ -393,14 +396,15 @@ void SilkFrame::UpdateMirrorStatus() {
     wxString tip;
     for (const auto& m : mirrors) {
         tip += wxString::Format("%s: %s\n    ", silk::toolName(m.tool),
-                                m.source.empty() ? wxString("no mirror enabled") : U(m.source));
-        tip += m.refreshed ? "refreshed " + U(silk::timeAgo(m.refreshed, now)) : wxString("refresh time not known");
+                                m.source.empty() ? _("no mirror enabled") : U(m.source));
+        tip += m.refreshed ? wxString::Format(_("refreshed %s"), U(silk::timeAgo(m.refreshed, now)))
+                           : _("refresh time not known");
         if (m.changeLog) {
             char day[32];
             struct tm tm;
             gmtime_r(&m.changeLog, &tm);
             strftime(day, sizeof day, "%e %b %Y", &tm);
-            tip += ", newest ChangeLog entry " + wxString(day).Trim(false);
+            tip += ", " + wxString::Format(_("newest ChangeLog entry %s"), wxString(day).Trim(false));
         }
         tip += "\n";
     }
@@ -414,7 +418,7 @@ void SilkFrame::UpdateMirrorStatus() {
             m_mirrorWarnings.push_back(U(w));
         }
     }
-    if (!text.empty()) tip += "\nClick to write this to the log.";
+    if (!text.empty()) tip += "\n" + _("Click to write this to the log.");
     tip.Trim();
     if (m_mirrorInfo->GetLabel() != text) {
         m_mirrorInfo->SetLabel(text);
@@ -451,7 +455,7 @@ bool SilkFrame::StartUpdateCheck(bool background) {
         if (!CanCheckInBackground(why)) {
             if (!m_checkerNoted) {
                 m_checkerNoted = true;
-                Log("Silk cannot check for updates in the background: " + why + ".\n", LogWarning);
+                Log(wxString::Format(_("Silk cannot check for updates in the background: %s."), why) + "\n", LogWarning);
             }
             m_checkFailed = true;
             UpdateTray();
@@ -464,7 +468,7 @@ bool SilkFrame::StartUpdateCheck(bool background) {
     auto tools = ActiveTools();
     if (tools.empty()) {
         if (!background)
-            wxMessageBox("No package manager is enabled. See File > Preferences.", "Silk", wxICON_INFORMATION, this);
+            wxMessageBox(_("No package manager is enabled. See File > Preferences."), "Silk", wxICON_INFORMATION, this);
         return false;
     }
     if (!m_busy && !OtherToolsAllowed(background)) return false;
@@ -532,13 +536,13 @@ void SilkFrame::OnSearch() {
     if (term.empty()) return;
     silk::activity::write("ACTION", "Search '" + term + "'");
     if (!silk::isValidPackageName(term)) {
-        wxMessageBox("Search terms may contain only letters, digits and . _ + - characters.", "Silk",
+        wxMessageBox(_("Search terms may contain only letters, digits and . _ + - characters."), "Silk",
                      wxICON_WARNING, this);
         return;
     }
     auto tools = ActiveTools();
     if (tools.empty()) {
-        wxMessageBox("No package manager is enabled. See File > Preferences.", "Silk", wxICON_INFORMATION, this);
+        wxMessageBox(_("No package manager is enabled. See File > Preferences."), "Silk", wxICON_INFORMATION, this);
         return;
     }
     m_installedMap = silk::readInstalled();
@@ -641,8 +645,8 @@ void SilkFrame::ReloadInstalled() {
         else if (std::string c = CategoryOf(r); !c.empty()) categories.insert(c);
         else others = true;
     }
-    FillSeriesChoice(m_installedSeries, "All", series);
-    FillSeriesChoice(m_installedCategory, "All", {}, categories, others ? wxString(kNoGroup) : wxString());
+    FillSeriesChoice(m_installedSeries, _("All"), series);
+    FillSeriesChoice(m_installedCategory, _("All"), {}, categories, others ? wxGetTranslation(kNoGroup) : wxString());
     m_installed->SetRows(std::move(rows));
     BuildDistroRows();
     UpdateStatusBar();   // slackpkg+ may have been installed or removed

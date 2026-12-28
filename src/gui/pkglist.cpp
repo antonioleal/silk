@@ -18,8 +18,8 @@ wxString FieldText(const PkgRow& r, Field f) {
     case Field::Tool: return r.tool == ToolId::Pkgtools ? wxString() : wxString(silk::toolName(r.tool));
     case Field::Series: return U(r.series);
     case Field::Status:
-        if (r.installed.empty()) return "not installed";
-        return silk::supersedes(r.available, r.installed) ? "older version installed" : "installed";
+        if (r.installed.empty()) return _("not installed");
+        return silk::supersedes(r.available, r.installed) ? _("older version installed") : _("installed");
     case Field::Installed: return U(r.installed);
     case Field::Available: return U(r.available);
     case Field::Description: return U(r.description);

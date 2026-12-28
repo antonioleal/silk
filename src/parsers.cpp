@@ -1,6 +1,7 @@
 // Silk - the parsers declared in parsers.h. The comment above each parser
 // shows the lines it reads; real examples are in tests/samples/.
 #include "parsers.h"
+#include "i18n.h"
 
 #include <algorithm>
 #include <cctype>
@@ -535,7 +536,7 @@ std::vector<PkgRow> parseSbopkgUpdates(const Lines& out) {
                 r.installed = installed;
                 r.available = available;
                 r.op = "upgrade";
-                if (newer) r.description = "sbopkg could not classify this version change";
+                if (newer) r.description = tr("sbopkg could not classify this version change");
                 rows.push_back(r);
             }
             name.clear();
@@ -589,7 +590,7 @@ std::vector<PkgRow> parseSlackpkgList(const Lines& out, const InstalledMap& inst
         r.id = r.name = p.name;
         r.available = versionOf(id);
         r.installed = installedVersion(inst, p.name);
-        if (op == "install") r.description = "new package";   // the slackpkg+ repository is left out
+        if (op == "install") r.description = tr("new package");   // the slackpkg+ repository is left out
         r.op = op;
         rows.push_back(r);
     }

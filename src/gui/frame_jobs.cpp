@@ -60,12 +60,12 @@ void SilkFrame::RunNext() {
         }
         m_helperCheckOnly = checkOnly;
         if (checkOnly) {
-            SetJobText("Starting the update check...");
-            Log("Starting the update checker (it only refreshes and lists updates; no password needed)...\n",
+            SetJobText(_("Starting the update check..."));
+            Log(_("Starting the update checker (it only refreshes and lists updates; no password needed)...") + "\n",
                 LogInfo);
         } else {
-            SetJobText("Waiting for authentication...");
-            Log("Requesting administrator privileges...\n", LogInfo);
+            SetJobText(_("Waiting for authentication..."));
+            Log(_("Requesting administrator privileges...") + "\n", LogInfo);
         }
         return;
     }
@@ -84,10 +84,11 @@ void SilkFrame::RunNext() {
             for (const auto& a : m_current->args) req += " " + a;
         silk::activity::write("REQUEST", req);
     }
-    SetJobText(wxString::Format("Running %s %s...", silk::toolName(m_current->tool),
+    // TRANSLATORS: a tool and its command, e.g. "Running sbopkg upgrade..."
+    SetJobText(wxString::Format(_("Running %s %s..."), silk::toolName(m_current->tool),
                                          U(m_current->action)));
     if (!m_helper->Send(fields)) {
-        Log("Lost connection to the helper.\n", LogError);
+        Log(_("Lost connection to the helper.") + "\n", LogError);
         m_helper.reset();
         m_helperReady = false;
         m_current.reset();
@@ -106,7 +107,7 @@ void SilkFrame::OnHelperLine(const std::string& line) {
     switch (tag) {
     case 'R': {
         m_helperReady = true;
-        Log(m_helperCheckOnly ? "Update checker ready.\n" : "Administrator privileges granted.\n", LogInfo);
+        Log((m_helperCheckOnly ? _("Update checker ready.") : _("Administrator privileges granted.")) + "\n", LogInfo);
         static const char* proxies[] = {"http_proxy", "https_proxy", "ftp_proxy", "no_proxy",
                                         "HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "NO_PROXY"};
         for (const char* p : proxies) {
@@ -159,22 +160,26 @@ void SilkFrame::FinishJob(int code) {
     silk::activity::write("EXIT", std::string(silk::toolName(job->tool)) + " " + job->action + " -> exit code " +
                                       std::to_string(code));
     if (job->quiet)
-        Log(wxString::Format("(%zu lines of output; only those about installed packages are kept in the "
-                             "activity log)\n",
-                             job->output.size()),
+        Log(wxString::Format(wxPLURAL("(%zu line of output; only those about installed packages are kept in the "
+                                      "activity log)",
+                                      "(%zu lines of output; only those about installed packages are kept in the "
+                                      "activity log)",
+                                      job->output.size()),
+                             job->output.size()) +
+                "\n",
             LogInfo);
     // slackpkg exits with 20 when there is nothing to upgrade/install
     bool nothingToDo = (job->tool == ToolId::Slackpkg && code == 20) || (job->action == "config-diff" && code == 1);
     if (m_checkRunning && code != 0 && !nothingToDo) m_checkError = true;
     if (code != 0 && !job->modifiesSystem && !nothingToDo)
-        Log(wxString::Format("(%s %s exited with code %d)\n", silk::toolName(job->tool), U(job->action), code),
+        Log(wxString::Format(_("(%s %s exited with code %d)"), silk::toolName(job->tool), U(job->action), code) + "\n",
             LogInfo);
     if (job->onDone) job->onDone(*job);
     if (job->tool == ToolId::Slackpkg)
         for (const auto& l : job->output)
             if (l.find("You need the GPG key") != std::string::npos) {
-                m_batchNotes.push_back("slackpkg cannot check package signatures because the Slackware GPG "
-                                       "key is not installed. Run 'slackpkg update gpg' as root once.");
+                m_batchNotes.push_back(_("slackpkg cannot check package signatures because the Slackware GPG "
+                                         "key is not installed. Run 'slackpkg update gpg' as root once."));
                 break;
             }
     if (job->modifiesSystem) {
@@ -192,12 +197,12 @@ void SilkFrame::OnHelperExit() {
     m_helperCheckOnly = false;
     if (m_checkRunning) m_checkError = true;
     if (!wasReady && checker)
-        Log("The update checker could not start: polkit refused it (is Silk's polkit policy installed?).\n",
+        Log(_("The update checker could not start: polkit refused it (is Silk's polkit policy installed?)") + "\n",
             LogError);
     else if (!wasReady)
-        Log("Could not obtain administrator privileges (authentication cancelled or failed).\n", LogError);
+        Log(_("Could not obtain administrator privileges (authentication cancelled or failed).") + "\n", LogError);
     else if (m_current)
-        Log("The helper process terminated unexpectedly.\n", LogError);
+        Log(_("The helper process terminated unexpectedly.") + "\n", LogError);
     m_current.reset();
     m_queue.clear();
     BatchFinished();
@@ -229,14 +234,14 @@ void SilkFrame::BatchFinished() {
         for (const auto& n : m_batchNotes) all += n + "\n\n";
         m_batchNotes.clear();
         Log(all, LogError);
-        if (IsShown()) wxMessageBox(all, "Silk - attention needed", wxOK | wxICON_WARNING, this);
+        if (IsShown()) wxMessageBox(all, _("Silk - attention needed"), wxOK | wxICON_WARNING, this);
     }
     if (m_newConfigsPending) {
         m_newConfigsPending = false;
-        Log("New configuration files (.new) were installed.\n", LogInfo);
-        if (wxMessageBox("The packages installed new versions of configuration files you have changed "
-                         "(.new files).\nReview them now?",
-                         "Configuration files", wxYES_NO | wxICON_QUESTION, this) == wxYES)
+        Log(_("New configuration files (.new) were installed.") + "\n", LogInfo);
+        if (wxMessageBox(_("The packages installed new versions of configuration files you have changed "
+                           "(.new files).\nReview them now?"),
+                         _("Configuration files"), wxYES_NO | wxICON_QUESTION, this) == wxYES)
             CallAfter([this] { ReviewNewConfigs(); });
     }
     if (m_checkRunning) {
@@ -274,16 +279,18 @@ void SilkFrame::RefreshLibIndex(bool warn) {
         for (const auto& m : index->check.missing)
             if (!m.plugin) byPackage[m.package].push_back(&m);
         if (byPackage.empty()) return;
-        wxString text = "Missing libraries: these programs or libraries will not start or load:\n";
+        wxString text = _("Missing libraries: these programs or libraries will not start or load:") + "\n";
         for (const auto& kv : byPackage) {
             std::set<std::string> fixes;
             for (const auto* m : kv.second) fixes.insert(silk::fixText(*m));
             wxString libs;
-            for (const auto* m : kv.second) libs += (libs.empty() ? "" : ", ") + U(m->file) + " needs " + U(m->library);
+            for (const auto* m : kv.second) libs += (libs.empty() ? "" : ", ") +
+                                                      // TRANSLATORS: a program and a shared library it needs
+                                                      wxString::Format(_("%s needs %s"), U(m->file), U(m->library));
             text += "  " + U(kv.first) + ": " + libs + "\n";
             for (const auto& f : fixes) text += "    -> " + U(f) + "\n";
         }
-        text += "See File > Missing libraries.\n";
+        text += _("See File > Missing libraries.") + "\n";
         Log(text, LogWarning);
     });
 }
@@ -291,7 +298,7 @@ void SilkFrame::RefreshLibIndex(bool warn) {
 void SilkFrame::SetJobText(const wxString& text) {
     if (text == m_jobText->GetLabel()) return;
     m_jobText->SetLabel(text);
-    m_jobText->SetToolTip(text == "Ready" ? wxString() : text);
+    m_jobText->SetToolTip(text == _("Ready") ? wxString() : text);
 }
 
 LibIndexPtr SilkFrame::LibIndexNow() {
@@ -331,10 +338,16 @@ void SilkFrame::VerifyApplied() {
         }
     }
     if (nFailed)
-        m_batchNotes.push_back(wxString::Format("%d operation(s) did not complete:", nFailed) + failed +
-                               "\nSee the log for the tool's messages.");
+        m_batchNotes.push_back(wxString::Format(wxPLURAL("%d operation did not complete:",
+                                                         "%d operations did not complete:", nFailed),
+                                                nFailed) +
+                               failed + "\n" + _("See the log for the tool's messages."));
     else
-        Log(wxString::Format("Verified: all %zu operation(s) completed.\n", m_applied.size()), LogInfo);
+        Log(wxString::Format(wxPLURAL("Verified: the operation completed.", "Verified: all %zu operations completed.",
+                                      m_applied.size()),
+                             m_applied.size()) +
+                "\n",
+            LogInfo);
     m_applied.clear();
 }
 
@@ -346,8 +359,8 @@ void SilkFrame::PostInstallChecks(const Job& job) {
     for (const auto& a : job.args)
         if (a.rfind("kernel-", 0) == 0) kernel = true;
     if (kernel)
-        m_batchNotes.push_back("A kernel package was upgraded. Update your initrd and boot loader "
-                               "(e.g. geninitrd, lilo/eliloconfig or grub-mkconfig) before rebooting.");
+        m_batchNotes.push_back(_("A kernel package was upgraded. Update your initrd and boot loader "
+                                 "(e.g. geninitrd, lilo/eliloconfig or grub-mkconfig) before rebooting."));
 
     // .new configuration files installed by this job (reviewed when the batch ends)
     if (!silk::findNewConfigs(job.started - 1).empty()) m_newConfigsPending = true;

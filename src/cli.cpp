@@ -2,6 +2,7 @@
 // running each tool in the terminal (through sudo when not root), the
 // "info" and "changelog" commands and the help text.
 #include "cli.h"
+#include "i18n.h"
 #include "runningtools.h"
 #include "libcheck.h"
 #include "common.h"
@@ -16,6 +17,7 @@
 #include "holds.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
@@ -53,6 +55,23 @@ std::string ansiFor(const std::string& hex) {
     return "\033[1;38;2;" + std::to_string(r) + ";" + std::to_string(g) + ";" + std::to_string(b) + "m";
 }
 const char* reset() { return g_colour ? "\033[0m" : ""; }
+
+// The answer to a [y/N] question is yes: "y" or "yes", or the letter of the
+// user's language.
+bool saysYes(const std::string& answer) {
+    // TRANSLATORS: the letter that answers yes to a [y/N] question in the terminal
+    const std::string y = tr("y");
+    std::string upper = y;
+    for (auto& c : upper) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return answer == "y" || answer == "Y" || answer == "yes" || (!y.empty() && (answer == y || answer == upper));
+}
+
+// The width of a text in a terminal: its characters, not its bytes (UTF-8).
+size_t columns(const std::string& s) {
+    size_t n = 0;
+    for (unsigned char c : s) n += (c & 0xC0) != 0x80;
+    return n;
+}
 
 // Prints a dim informational line, and records it in the activity log.
 void note(const std::string& msg) {
@@ -173,27 +192,32 @@ int cleanCaches(Runner& r, ToolId tool, bool yes) {
     int code = 0;
     for (const auto& c : findCaches()) {
         if (c.tool != tool) continue;
-        std::string line = c.what + " in " + c.dir + ": " +
-                           (c.bytes ? (c.complete ? "" : "at least ") + humanSize(c.bytes) + " in " +
-                                          std::to_string(c.files) + " files"
-                                    : std::string("empty"));
+        std::string size;
+        if (c.bytes) {
+            size = fmt(trn("%s in %zu file", "%s in %zu files", c.files), humanSize(c.bytes), c.files);
+            if (!c.complete) size = fmt(tr("at least %s"), size);
+        } else {
+            size = tr("empty");
+        }
+        // TRANSLATORS: what a cache holds, its directory and its size
+        std::string line = fmt(tr("%s in %s: %s"), c.what, c.dir, size);
         std::cout << line << "\n";
         activity::write("INFO", line);
         if (!c.bytes) continue;
         if (!yes) {
             if (!isatty(STDIN_FILENO)) {
-                note("not cleaned: no terminal to ask; use -y to clean without asking.");
+                note(tr("not cleaned: no terminal to ask; use -y to clean without asking."));
                 continue;
             }
-            std::cout << "Delete it? [y/N] " << std::flush;
+            std::cout << tr("Delete it? [y/N] ") << std::flush;
             std::string answer;
             std::getline(std::cin, answer);
-            if (answer != "y" && answer != "Y" && answer != "yes") continue;
+            if (!saysYes(answer)) continue;
         }
         std::vector<std::string> argv;
         std::string err;
         if (!cleanCommand(c.kind, argv, err)) {
-            std::cerr << "silk: not cleaned: " << err << "\n";
+            std::cerr << "silk: " << fmt(tr("not cleaned: %s"), err) << "\n";
             code = 1;
             continue;
         }
@@ -246,7 +270,7 @@ int runSlaptSrc(Runner& r, const CliArgs& a) {
     case Cmd::Build: return r.run(cat(cat(cat({bin}, y), {"--build"}), a.programs));
     case Cmd::Install: return r.run(cat(cat(cat({bin}, y), {"--install"}), a.programs));
     case Cmd::Clean: return cleanCaches(r, ToolId::SlaptSrc, a.yes);
-    case Cmd::Remove: note("slapt-src builds packages but does not remove them; skipped."); return 0;
+    case Cmd::Remove: note(tr("slapt-src builds packages but does not remove them; skipped.")); return 0;
     case Cmd::List: return r.run({bin, "--list"});
     default: return 0;
     }
@@ -268,9 +292,9 @@ int runSbopkg(Runner& r, const CliArgs& a) {
         const auto silkHeld = readSilkHeld();
         for (const auto& row : parseSbopkgUpdates(out))
             (std::binary_search(silkHeld.begin(), silkHeld.end(), row.name) ? held : names).push_back(row.name);
-        if (!held.empty()) note("sbopkg: held in Silk, not upgraded: " + joined(held) + ".");
+        if (!held.empty()) note(fmt(tr("%s: held in Silk, not upgraded: %s."), "sbopkg", joined(held)));
         if (names.empty()) {
-            note("sbopkg: no SlackBuilds to upgrade.");
+            note(fmt(tr("%s: no SlackBuilds to upgrade."), "sbopkg"));
             return c;
         }
         return worst(c, r.run(cat(cat({bin}, y), {"-i", joined(names)})));
@@ -349,7 +373,7 @@ bool printInfo(const std::string& name, bool withFiles, const InstalledMap& inst
     auto it = inst.find(name);
     PkgInfo info;
     if (it == inst.end() || !readPackageInfo(it->second, info)) {
-        std::cerr << "silk: " << name << " is not installed\n";
+        std::cerr << "silk: " << fmt(tr("%s is not installed"), name) << "\n";
         return false;
     }
     std::string origin = originOf(info.build);
@@ -358,28 +382,33 @@ bool printInfo(const std::string& name, bool withFiles, const InstalledMap& inst
     if (origin == "Slackware" && series.count(info.name)) ser = series.at(info.name);
 
     const char* bold = g_colour ? "\033[1m" : "";
-    std::cout << bold << info.name << " " << info.version << reset() << "  (" << info.arch << ", build "
-              << info.build << (origin.empty() ? "" : ", " + origin) << ")\n";
+    std::cout << bold << info.name << " " << info.version << reset() << "  (" << info.arch << ", "
+              << fmt(tr("build %s"), info.build) << (origin.empty() ? "" : ", " + origin) << ")\n";
     if (!info.summary.empty()) std::cout << info.summary << "\n";
     std::cout << "\n";
-    auto field = [](const std::string& label, const std::string& value) {
-        std::cout << "  " << label << std::string(label.size() < 16 ? 16 - label.size() : 1, ' ') << value << "\n";
+    // the values in one column, after the longest label (translations differ)
+    size_t width = 14;
+    for (const char* l : {N_("Installed"), N_("Size"), N_("Series"), N_("Installed from"), N_("Install script"),
+                          N_("Files"), N_("Needed by")})
+        width = std::max(width, columns(tr(l)));
+    auto field = [width](const std::string& label, const std::string& value) {
+        std::cout << "  " << label << std::string(width + 2 - columns(label), ' ') << value << "\n";
     };
-    field("Installed", dateText(info.installed));
-    field("Size", info.uncompressedSize + " (package " + info.compressedSize + ")");
-    if (!ser.empty()) field("Series", ser);
-    field("Installed from", info.location);
-    field("Install script", info.installScript.empty() ? "no" : "yes");
-    field("Files", std::to_string(info.files.size()) + (withFiles ? "" : " (use -f to list them)"));
+    field(tr("Installed"), dateText(info.installed));
+    field(tr("Size"), fmt(tr("%s (package %s)"), info.uncompressedSize, info.compressedSize));
+    if (!ser.empty()) field(tr("Series"), ser);
+    field(tr("Installed from"), info.location);
+    field(tr("Install script"), info.installScript.empty() ? tr("no") : tr("yes"));
+    field(tr("Files"), std::to_string(info.files.size()) + (withFiles ? "" : " " + tr("(use -f to list them)")));
     // installed packages that depend on it, directly or through others
     auto users = reverseDependencies(index, info.name, inst, true);
-    std::string needed = users.empty() ? "no installed package" : std::to_string(users.size()) + ":";
+    std::string needed = users.empty() ? tr("no installed package") : std::to_string(users.size()) + ":";
     for (size_t k = 0; k < users.size() && k < 10; ++k) needed += " " + users[k].name;
     if (users.size() > 10) needed += " ...";
-    field("Needed by", needed);
+    field(tr("Needed by"), needed);
 
     if (!info.description.empty()) {
-        std::cout << "\n" << bold << "Description" << reset() << "\n";
+        std::cout << "\n" << bold << tr("Description") << reset() << "\n";
         std::stringstream ss(info.description);
         std::string l;
         while (std::getline(ss, l)) {
@@ -403,14 +432,15 @@ bool printInfo(const std::string& name, bool withFiles, const InstalledMap& inst
         }
     }
     if (!info.history.empty()) {
-        std::cout << "\n" << bold << "Earlier versions" << reset() << "\n";
+        std::cout << "\n" << bold << tr("Earlier versions") << reset() << "\n";
         for (auto h = info.history.rbegin(); h != info.history.rend(); ++h)
             std::cout << "  " << h->version << std::string(h->version.size() < 30 ? 30 - h->version.size() : 1, ' ')
-                      << "installed " << dateText(h->installed) << ", "
-                      << (h->replaced.empty() ? "removed" : "upgraded " + h->replaced.substr(0, 16)) << "\n";
+                      << fmt(tr("installed %s"), dateText(h->installed)) << ", "
+                      << (h->replaced.empty() ? tr("removed") : fmt(tr("upgraded %s"), h->replaced.substr(0, 16)))
+                      << "\n";
     }
     if (withFiles) {
-        std::cout << "\n" << bold << "Files" << reset() << "\n";
+        std::cout << "\n" << bold << tr("Files") << reset() << "\n";
         for (const auto& f : info.files) std::cout << "  " << f << "\n";
     }
     return true;
@@ -455,23 +485,27 @@ int runChangelog(const std::vector<std::string>& programs, const Settings& s) {
         size_t sec = 0;
         for (const auto& c : changes) sec += c.security;
         std::cout << ansiFor("#1565C0") << name << reset()
-                  << (installed.empty() ? " (not installed)" : " (installed " + installed + ")");
+                  << " " << (installed.empty() ? tr("(not installed)") : fmt(tr("(installed %s)"), installed));
         if (!known) {
-            std::cout << ": not found in the ChangeLogs\n";
+            std::cout << ": " << tr("not found in the ChangeLogs") << "\n";
             all = false;
             continue;
         }
         if (changes.empty()) {
-            std::cout << ": no ChangeLog entries newer than the installed version\n";
+            std::cout << ": " << tr("no ChangeLog entries newer than the installed version") << "\n";
             continue;
         }
-        std::cout << ": " << changes.size() << (installed.empty() ? " entr" : " newer entr")
-                  << (changes.size() == 1 ? "y" : "ies");
-        if (sec) std::cout << ", " << ansiFor("#C62828") << sec << " security fix" << (sec == 1 ? "" : "es") << reset();
+        std::cout << ": "
+                  << fmt(installed.empty() ? trn("%zu entry", "%zu entries", changes.size())
+                                           : trn("%zu newer entry", "%zu newer entries", changes.size()),
+                         changes.size());
+        if (sec)
+            std::cout << ", " << ansiFor("#C62828") << fmt(trn("%zu security fix", "%zu security fixes", sec), sec)
+                      << reset();
         std::cout << "\n";
         for (const auto& c : changes) {
             std::cout << "\n" << c.date;
-            if (c.security) std::cout << "  " << ansiFor("#C62828") << "(security)" << reset();
+            if (c.security) std::cout << "  " << ansiFor("#C62828") << tr("(security)") << reset();
             std::cout << "\n" << c.text << "\n";
         }
     }
@@ -479,12 +513,14 @@ int runChangelog(const std::vector<std::string>& programs, const Settings& s) {
 }
 
 void printHelp(const Settings& s) {
-    std::cout << "Silk " SILK_VERSION " - a front end to the Slackware package managers\n"
-                 "slackpkg, sbopkg, slapt-get and slapt-src.\n\n"
-                 "Run without arguments to open the graphical interface.\n"
-                 "With arguments, Silk works in the terminal only:\n\n"
-                 "Usage: silk command [options] [programs]\n\n"
-                 "commands:\n"
+    std::cout << fmt(tr("Silk %s - a front end to the Slackware package managers\n"
+                        "slackpkg, sbopkg, slapt-get and slapt-src.\n\n"
+                        "Run without arguments to open the graphical interface.\n"
+                        "With arguments, Silk works in the terminal only:\n\n"
+                        "Usage: silk command [options] [programs]\n\n"),
+                     SILK_VERSION)
+              // TRANSLATORS: keep the commands and options as they are; the descriptions start at column 31
+              << tr("commands:\n"
                  "    u, update                 retrieve metadata of packages and SlackBuilds,\n"
                  "                              and upgrade your system\n"
                  "    s, search  programs       search packages and SlackBuilds\n"
@@ -516,17 +552,18 @@ void printHelp(const Settings& s) {
                  "                              for example 'silk u -31' updates with tool 3,\n"
                  "                              then tool 1\n"
                  "    -h, --help                show this help\n"
-                 "    --version                 show the version\n\n"
-                 "Tools, numbered in their order of execution:\n";
+                 "    --version                 show the version\n\n")
+              << tr("Tools, numbered in their order of execution:") << "\n";
     int n = 0;
     for (ToolId t : enabledTools(s))
-        std::cout << "    " << ++n << "  " << toolName(t) << (toolAvailable(t) ? "" : "  (not installed)") << "\n";
-    if (!n) std::cout << "    (none enabled)\n";
-    std::cout << "\nThe tools, their order and colours are set in the graphical interface\n"
-                 "(File > Preferences) and stored in "
-              << configPath()
-              << ".\n\n"
-                 "Commands run as root through sudo when Silk is started by a normal user.\n";
+        std::cout << "    " << ++n << "  " << toolName(t) << (toolAvailable(t) ? "" : "  " + tr("(not installed)"))
+                  << "\n";
+    if (!n) std::cout << "    " << tr("(none enabled)") << "\n";
+    std::cout << "\n"
+              << fmt(tr("The tools, their order and colours are set in the graphical interface\n"
+                        "(File > Preferences) and stored in %s.\n\n"
+                        "Commands run as root through sudo when Silk is started by a normal user.\n"),
+                     configPath());
 }
 
 } // namespace
@@ -554,7 +591,7 @@ CliArgs parseCli(const std::vector<std::string>& args) {
     else if (c == "libs") a.cmd = Cmd::Libs;
     else if (c == "changelog") a.cmd = Cmd::Changelog;
     else {
-        a.error = "unknown command '" + c + "'";
+        a.error = fmt(tr("unknown command '%s'"), c);
         return a;
     }
 
@@ -566,13 +603,13 @@ CliArgs parseCli(const std::vector<std::string>& args) {
         }
         if (x == "-f" || x == "--files") {
             if (a.cmd != Cmd::Info) {
-                a.error = "option '" + x + "' only applies to the info command";
+                a.error = fmt(tr("option '%s' only applies to the %s command"), x, "info");
                 return a;
             }
             a.files = true;
         } else if (x == "-p" || x == "--plugins") {
             if (a.cmd != Cmd::Libs) {
-                a.error = "option '" + x + "' only applies to the libs command";
+                a.error = fmt(tr("option '%s' only applies to the %s command"), x, "libs");
                 return a;
             }
             a.plugins = true;
@@ -583,10 +620,10 @@ CliArgs parseCli(const std::vector<std::string>& args) {
         } else if (x.size() > 1 && x[0] == '-' && x.find_first_not_of("1234", 1) == std::string::npos) {
             a.sequence = x.substr(1);
         } else if (x[0] == '-') {
-            a.error = "unknown option '" + x + "'";
+            a.error = fmt(tr("unknown option '%s'"), x);
             return a;
         } else if (!isValidPackageName(x)) {
-            a.error = "invalid package name '" + x + "'";
+            a.error = fmt(tr("invalid package name '%s'"), x);
             return a;
         } else {
             a.programs.push_back(x);
@@ -594,7 +631,7 @@ CliArgs parseCli(const std::vector<std::string>& args) {
     }
     bool needPrograms = a.cmd == Cmd::Search || a.cmd == Cmd::Build || a.cmd == Cmd::Install ||
                         a.cmd == Cmd::Remove || a.cmd == Cmd::Info || a.cmd == Cmd::Changelog;
-    if (needPrograms && a.programs.empty()) a.error = "this command needs one or more package names";
+    if (needPrograms && a.programs.empty()) a.error = tr("this command needs one or more package names");
     return a;
 }
 
@@ -613,22 +650,29 @@ int runLibs(bool plugins) {
         std::cout << ansiFor("#C62828") << kv.first << reset() << "\n";
         std::set<std::string> fixes;
         for (const auto* m : kv.second) {
-            std::cout << "    " << m->file << " needs " << m->library << (m->plugin ? "  (plugin)" : "") << "\n";
+            std::cout << "    " << fmt(tr("%s needs %s"), m->file, m->library) << (m->plugin ? "  " + tr("(plugin)") : "")
+                      << "\n";
             fixes.insert(fixText(*m));
         }
         for (const auto& f : fixes) std::cout << "    -> " << f << "\n";
     }
     size_t shown = r.missing.size() - (plugins ? 0 : pluginCount);
-    std::string summary = std::to_string(r.filesChecked) + " files checked; " +
-                          (byPackage.empty() ? std::string("no program or library is missing anything")
-                                             : std::to_string(byPackage.size()) + " package(s) with missing libraries");
+    std::string summary = fmt(trn("%zu file checked", "%zu files checked", r.filesChecked), r.filesChecked) + "; " +
+                          (byPackage.empty() ? tr("no program or library is missing anything")
+                                             : fmt(trn("%zu package with missing libraries",
+                                                       "%zu packages with missing libraries", byPackage.size()),
+                                                   byPackage.size()));
     if (pluginCount && !plugins)
-        summary += "; " + std::to_string(pluginCount) +
-                   " plugin(s) or module(s) need libraries that are not installed (silk libs -p shows them)";
+        summary += "; " + fmt(trn("%zu plugin or module needs libraries that are not installed (silk libs -p shows it)",
+                                  "%zu plugins or modules need libraries that are not installed (silk libs -p shows "
+                                  "them)",
+                                  pluginCount),
+                              pluginCount);
     std::cout << (byPackage.empty() ? "" : "\n") << summary << ".\n";
     if (!r.haveFileLists)
-        std::cout << "slackpkg's file lists are missing, so the Slackware packages that have a library cannot\n"
-                     "be named; 'slackpkg update' downloads them.\n";
+        std::cout << tr("slackpkg's file lists are missing, so the Slackware packages that have a library cannot\n"
+                        "be named; 'slackpkg update' downloads them.")
+                  << "\n";
     activity::write("RESULT", summary);
     return shown ? 1 : 0;
 }
@@ -665,13 +709,14 @@ bool confirmRemoval(const CliArgs& a) {
         if (!unused.empty()) {
             std::string list;
             for (const auto& u : unused) list += (list.empty() ? "" : " ") + u.name;
-            std::cout << "No longer needed by anything installed (SlackBuild dependencies of what is removed):\n";
+            std::cout << tr("No longer needed by anything installed (SlackBuild dependencies of what is removed):")
+                      << "\n";
             for (const auto& u : unused) {
                 std::string by;
                 for (const auto& b : u.neededBy) by += (by.empty() ? "" : ", ") + b;
-                std::cout << "    " << u.name << "  (needed by " << by << ")\n";
+                std::cout << "    " << u.name << "  (" << fmt(tr("needed by %s"), by) << ")\n";
             }
-            std::cout << "They stay installed. Remove them too with: silk r " << list << "\n\n";
+            std::cout << fmt(tr("They stay installed. Remove them too with: %s"), "silk r " + list) << "\n\n";
             activity::write("INFO", "no longer needed after the removal: " + list);
         }
     }
@@ -679,8 +724,10 @@ bool confirmRemoval(const CliArgs& a) {
     if (broken.empty()) return true;
     std::map<std::string, std::vector<const LibUser*>> byPackage;
     for (const auto& u : broken) byPackage[u.package].push_back(&u);
-    std::cout << ansiFor("#C62828") << "These installed packages use shared libraries of what is being removed;\n"
-              << "they will no longer start or load:" << reset() << "\n";
+    std::cout << ansiFor("#C62828")
+              << tr("These installed packages use shared libraries of what is being removed;\n"
+                    "they will no longer start or load:")
+              << reset() << "\n";
     size_t lines = 0;
     for (int pass = 0; pass < 2; ++pass)   // packages whose programs need them first, plugins only last
         for (const auto& kv : byPackage) {
@@ -693,21 +740,24 @@ bool confirmRemoval(const CliArgs& a) {
             if (onlyPlugins != (pass == 1) || ++lines > 20) continue;
             std::string list;
             for (const auto& l : libs) list += (list.empty() ? "" : ", ") + l;
-            std::cout << "    " << kv.first << ": " << list << (onlyPlugins ? "  (plugins only)" : "") << "\n";
+            std::cout << "    " << kv.first << ": " << list << (onlyPlugins ? "  " + tr("(plugins only)") : "") << "\n";
         }
-    if (byPackage.size() > 20) std::cout << "    ... and " << byPackage.size() - 20 << " more package(s)\n";
+    if (byPackage.size() > 20)
+        std::cout << "    ... "
+                  << fmt(trn("and %zu more package", "and %zu more packages", byPackage.size() - 20), byPackage.size() - 20)
+                  << "\n";
     activity::write("WARN", "removal breaks " + std::to_string(byPackage.size()) +
                                 " installed package(s) using its shared libraries");
     if (a.yes) return true;
     if (!isatty(STDIN_FILENO)) {
-        std::cerr << "silk: nothing removed: no terminal to ask; use -y to remove anyway.\n";
+        std::cerr << "silk: " << tr("nothing removed: no terminal to ask; use -y to remove anyway.") << "\n";
         return false;
     }
-    std::cout << "Remove anyway? [y/N] " << std::flush;
+    std::cout << tr("Remove anyway? [y/N] ") << std::flush;
     std::string answer;
     std::getline(std::cin, answer);
-    if (answer == "y" || answer == "Y" || answer == "yes") return true;
-    std::cout << "Nothing removed.\n";
+    if (saysYes(answer)) return true;
+    std::cout << tr("Nothing removed.") << "\n";
     activity::write("RESULT", "removal cancelled by the user");
     return false;
 }
@@ -720,31 +770,32 @@ static bool spaceAllowed(const std::vector<ToolId>& tools, const CliArgs& a) {
     auto low = lowSpace(batchDirs(tools));
     if (low.empty()) return true;
     std::string what;
-    std::cout << ansiFor("#C62828") << "Little free disk space where the tools write:" << reset() << "\n";
+    std::cout << ansiFor("#C62828") << tr("Little free disk space where the tools write:") << reset() << "\n";
     for (const auto& l : low) {
         std::cout << "    " << describe(l) << "\n";
         what += (what.empty() ? "" : "; ") + describe(l);
     }
-    std::cout << "A build or download that fills the disk fails part way. Free some space\n"
-                 "first ('silk c' cleans the caches), or start anyway if the packages are small.\n";
+    std::cout << tr("A build or download that fills the disk fails part way. Free some space\n"
+                    "first ('silk c' cleans the caches), or start anyway if the packages are small.")
+              << "\n";
     if (a.yes || a.force) {
-        std::cout << "Starting anyway (" << (a.yes ? "-y" : "--force") << ").\n\n";
+        std::cout << fmt(tr("Starting anyway (%s)."), a.yes ? "-y" : "--force") << "\n\n";
         activity::write("WARN", "low disk space (" + what + "); started anyway");
         return true;
     }
     if (!isatty(STDIN_FILENO)) {
-        std::cerr << "silk: not started: no terminal to ask; use -y or --force to start anyway.\n";
+        std::cerr << "silk: " << tr("not started: no terminal to ask; use -y or --force to start anyway.") << "\n";
         activity::write("RESULT", "low disk space (" + what + "); not started");
         return false;
     }
-    std::cout << "Start anyway? [y/N] " << std::flush;
+    std::cout << tr("Start anyway? [y/N] ") << std::flush;
     std::string answer;
     std::getline(std::cin, answer);
-    if (answer == "y" || answer == "Y" || answer == "yes") {
+    if (saysYes(answer)) {
         activity::write("WARN", "low disk space (" + what + "); started anyway");
         return true;
     }
-    std::cout << "Not started.\n";
+    std::cout << tr("Not started.") << "\n";
     activity::write("RESULT", "low disk space (" + what + "); cancelled by the user");
     return false;
 }
@@ -755,26 +806,32 @@ static bool spaceAllowed(const std::vector<ToolId>& tools, const CliArgs& a) {
 static bool otherToolsAllowed(bool force) {
     OtherTools other = findOtherTools(getpid());
     if (other.empty()) return true;
-    std::cout << ansiFor("#C62828") << "Another package tool is at work:" << reset() << "\n";
+    std::cout << ansiFor("#C62828") << tr("Another package tool is at work:") << reset() << "\n";
     for (const auto& t : other.running) std::cout << "    " << describe(t) << "\n";
     for (const auto& l : other.staleLocks)
-        std::cout << "    " << l << ": a slackpkg lock left behind; slackpkg will not run until it is\n"
-                  << "        removed (as root: rm " << l << ")\n";
+        std::cout << "    "
+                  << fmt(tr("%s: a slackpkg lock left behind; slackpkg will not run until it is\n"
+                            "        removed (as root: %s)"),
+                         l, "rm " + l)
+                  << "\n";
     std::string what;
     for (const auto& t : other.running) what += (what.empty() ? "" : ", ") + t.command;
     for (const auto& l : other.staleLocks) what += (what.empty() ? "" : ", ") + l;
     if (force) {
-        std::cout << "Going on anyway (--force).\n\n";
+        std::cout << fmt(tr("Going on anyway (%s)."), "--force") << "\n\n";
         activity::write("WARN", "another package tool at work (" + what + "); going on (--force)");
         return true;
     }
-    std::cerr << "silk: running two package tools at once can leave the package database\n"
-                 "inconsistent; wait for it to finish, or use --force to run anyway.\n";
+    std::cerr << "silk: "
+              << tr("running two package tools at once can leave the package database\n"
+                    "inconsistent; wait for it to finish, or use --force to run anyway.")
+              << "\n";
     activity::write("RESULT", "not run: another package tool at work (" + what + ")");
     return false;
 }
 
 int runCli(int argc, char** argv) {
+    initTerminalTranslations();
     g_colour = isatty(STDOUT_FILENO) && getenv("NO_COLOR") == nullptr &&
                std::string(getenv("TERM") ? getenv("TERM") : "dumb") != "dumb";
     Settings s = loadSettings();
@@ -789,7 +846,7 @@ int runCli(int argc, char** argv) {
         return 0;
     }
     if (!a.error.empty()) {
-        std::cerr << "silk: " << a.error << "\nTry 'silk --help' for more information.\n";
+        std::cerr << "silk: " << a.error << "\n" << tr("Try 'silk --help' for more information.") << "\n";
         return 2;
     }
     activity::open("terminal");
@@ -812,7 +869,7 @@ int runCli(int argc, char** argv) {
     if (a.cmd == Cmd::Libs) return runLibs(a.plugins);   // reads files only: no root, no tools
     if (a.cmd == Cmd::Changelog) return runChangelog(a.programs, s);   // reads files only: no root, no tools
     if (geteuid() != 0 && access("/usr/bin/sudo", X_OK) != 0) {
-        std::cerr << "silk: run as root, or install sudo\n";
+        std::cerr << "silk: " << tr("run as root, or install sudo") << "\n";
         return 1;
     }
 
@@ -824,14 +881,15 @@ int runCli(int argc, char** argv) {
         for (char d : a.sequence) {
             size_t n = static_cast<size_t>(d - '0');
             if (n < 1 || n > tools.size()) {
-                std::cerr << "silk: there is no tool number " << d << " (see 'silk --help')\n";
+                std::cerr << "silk: " << fmt(tr("there is no tool number %s (see 'silk --help')"), std::string(1, d))
+                          << "\n";
                 return 2;
             }
             selected.push_back(tools[n - 1]);
         }
     }
     if (selected.empty()) {
-        std::cerr << "silk: no package manager is enabled (see 'silk --help')\n";
+        std::cerr << "silk: " << tr("no package manager is enabled (see 'silk --help')") << "\n";
         return 1;
     }
 
@@ -841,8 +899,10 @@ int runCli(int argc, char** argv) {
         for (const auto& v : toolVersions(inst))
             if (v.differs() && std::find(selected.begin(), selected.end(), v.tool) != selected.end())
             {
-                std::cout << ansiFor("#B26A00") << "Note: " << toolName(v.tool) << " " << v.installed
-                          << " is installed, but Silk was tested with " << v.testedText() << "." << reset() << "\n";
+                std::cout << ansiFor("#B26A00")
+                          << fmt(tr("Note: %s %s is installed, but Silk was tested with %s."), toolName(v.tool),
+                                 v.installed, v.testedText())
+                          << reset() << "\n";
                 activity::write("WARN", std::string(toolName(v.tool)) + " " + v.installed +
                                             " installed, tested with " + v.testedText());
             }
@@ -863,9 +923,10 @@ int runCli(int argc, char** argv) {
         for (ToolId t : selected)
             if (t != ToolId::Sbopkg && t != ToolId::Pkgtools) others += (others.empty() ? "" : ", ") + std::string(toolName(t));
         if (!held.empty() && !others.empty())
-            note("Held in Silk: " + joined(held) + ". Only sbopkg leaves them out here; " + others +
-                 " upgrade all they offer (slackpkg, slapt-get and sbopkg also keep their own lists: "
-                 "Hold selected in the window adds them there too).");
+            note(fmt(tr("Held in Silk: %s. Only sbopkg leaves them out here; %s upgrade all they offer (slackpkg, "
+                        "slapt-get and sbopkg also keep their own lists: Hold selected in the window adds them there "
+                        "too)."),
+                     joined(held), others));
     }
 
     int result = 0;
@@ -883,7 +944,7 @@ int runCli(int argc, char** argv) {
     for (ToolId t : selected) {
         if (g_interrupted) break;
         if (!toolAvailable(t)) {
-            note(std::string(toolName(t)) + " is not installed; skipped.");
+            note(fmt(tr("%s is not installed; skipped."), toolName(t)));
             continue;
         }
         Runner r;
@@ -904,16 +965,17 @@ int runCli(int argc, char** argv) {
     if (a.cmd == Cmd::Update || a.cmd == Cmd::Install) {
         auto found = findNewConfigs(started - 1);
         if (!found.empty()) {
-            std::cout << ansiFor("#C62828") << "New configuration files were installed:" << reset() << "\n";
+            std::cout << ansiFor("#C62828") << tr("New configuration files were installed:") << reset() << "\n";
             for (const auto& n : found) std::cout << "    " << n.path << "\n";
-            std::cout << "Compare them with your current files and merge them: open Silk without\n"
-                         "arguments (File > Configuration files), or run 'slackpkg new-config'.\n";
+            std::cout << tr("Compare them with your current files and merge them: open Silk without\n"
+                            "arguments (File > Configuration files), or run 'slackpkg new-config'.")
+                      << "\n";
         }
     }
     activity::write("RESULT", "finished, exit code " + std::to_string(result ? 1 : 0) +
                                   (g_interrupted ? " (interrupted)" : ""));
     if (g_interrupted) {
-        std::cerr << "Silk execution aborted.\n";
+        std::cerr << tr("Silk execution aborted.") << "\n";
         return 130;
     }
     return result ? 1 : 0;

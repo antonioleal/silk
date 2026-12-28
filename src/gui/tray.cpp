@@ -53,11 +53,11 @@ protected:
         m->Append(ID_STATUS, m_status);
         m->Enable(ID_STATUS, false);
         m->AppendSeparator();
-        m->Append(ID_OPEN, "Open Silk");
-        m->Append(ID_CHECK, "Check for updates");
+        m->Append(ID_OPEN, _("Open Silk"));
+        m->Append(ID_CHECK, _("Check for updates"));
         m->Enable(ID_CHECK, !m_busy);
         m->AppendSeparator();
-        m->Append(ID_QUIT, "Quit");
+        m->Append(ID_QUIT, _("Quit"));
         return m;
     }
 
@@ -137,14 +137,14 @@ void SilkFrame::UpdateTray() {
     if (!m_tray) m_tray = new SilkTray(this);
     size_t n = m_updates ? m_updates->RowCount() : 0;
     wxString tip;
-    if (m_checkRunning) tip = "Checking for updates...";
-    else if (m_checkFailed) tip = "The last update check failed (see the log)";
-    else if (!m_checked) tip = "Updates not checked yet";
-    else if (n == 0) tip = "No updates";
+    if (m_checkRunning) tip = _("Checking for updates...");
+    else if (m_checkFailed) tip = _("The last update check failed (see the log)");
+    else if (!m_checked) tip = _("Updates not checked yet");
+    else if (n == 0) tip = _("No updates");
     else {
-        tip = wxString::Format("%zu update%s available", n, n == 1 ? "" : "s");
+        tip = wxString::Format(wxPLURAL("%zu update available", "%zu updates available", n), n);
         size_t sec = m_updates->SecurityCount(false);
-        if (sec) tip += wxString::Format(", %zu security fix%s", sec, sec == 1 ? "" : "es");
+        if (sec) tip += ", " + wxString::Format(wxPLURAL("%zu security fix", "%zu security fixes", sec), sec);
     }
     m_tray->Set(n > 0, tip, m_busy);
 }
@@ -175,7 +175,7 @@ bool SilkFrame::CanCheckInBackground(wxString& why) {
     char self[PATH_MAX];
     ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
     if (n <= 0) {
-        why = "the path of this program is unknown";
+        why = _("the path of this program is unknown");
         return false;
     }
     self[n] = '\0';
@@ -185,8 +185,9 @@ bool SilkFrame::CanCheckInBackground(wxString& why) {
     const std::string policy = ss.str();
     size_t check = policy.find("io.github.antonioleal.silk.check");
     if (check == std::string::npos || policy.find(">" + std::string(self) + "</annotate>", check) == std::string::npos) {
-        why = wxString::Format("Silk's polkit policy for %s, with its update check action, is not installed "
-                               "(install Silk to /usr)", self);
+        why = wxString::Format(_("Silk's polkit policy for %s, with its update check action, is not installed "
+                                 "(install Silk to /usr)"),
+                               self);
         return false;
     }
     return true;

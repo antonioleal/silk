@@ -1,5 +1,6 @@
 // Silk - other package tools at work: see runningtools.h.
 #include "runningtools.h"
+#include "i18n.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -202,7 +203,7 @@ OtherTools findOtherTools(pid_t self, const std::string& procDir, const std::str
 }
 
 std::string describe(const RunningTool& t) {
-    std::string s = t.command + " (pid " + std::to_string(t.pid);
+    std::string s = t.command + " (" + fmt(tr("pid %d"), t.pid);
     if (t.started) {
         char buf[32];
         struct tm tmv;
@@ -213,7 +214,7 @@ std::string describe(const RunningTool& t) {
         localtime_r(&now, &nowTm);
         today = tmv.tm_year == nowTm.tm_year && tmv.tm_yday == nowTm.tm_yday;
         strftime(buf, sizeof buf, today ? "%H:%M" : "%Y-%m-%d %H:%M", &tmv);
-        s += std::string(", running since ") + buf;
+        s += ", " + fmt(tr("running since %s"), buf);
     }
     return s + ")";
 }

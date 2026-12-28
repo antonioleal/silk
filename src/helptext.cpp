@@ -296,6 +296,11 @@ marks enabled tools that are missing.</li>
 <li><b>Dark mode</b>: light text on a dark background, using the dark variant of the GTK
 theme (when the theme has one) and of the icon theme, so that icons stay visible. The
 default tool colours change with it; colours you chose stay.</li>
+<li><b>Language</b>: the language of the window, its messages and the tray: <b>System
+default</b> follows the desktop's language (English when Silk has no translation for
+it), or choose Deutsch, English, Español, Français, Italiano or Português. It applies
+when Silk starts again. These help pages are in English; the terminal mode follows
+<tt>LANG</tt>.</li>
 <li><b>System tray and login</b>: the tray icon, automatic update checks and starting
 Silk at login (see <i>System tray</i>).</li>
 <li><b>Building</b>: <b>Parallel build jobs</b> sets <tt>MAKEFLAGS=-jN</tt> for the

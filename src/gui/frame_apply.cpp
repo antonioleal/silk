@@ -106,8 +106,8 @@ public:
             });
         s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
         m_legend = new wxStaticText(this, wxID_ANY,
-                                    "Packages in italics are dependencies: they will also be installed, "
-                                    "upgraded or rebuilt.");
+                                    _("Packages in italics are dependencies: they will also be installed, "
+                                      "upgraded or rebuilt."));
         m_legend->SetFont(m_legend->GetFont().Italic());
         s->Add(m_legend, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
         m_skipped = new wxStaticText(this, wxID_ANY, "");
@@ -119,8 +119,8 @@ public:
 
         auto* buttons = new wxBoxSizer(wxHORIZONTAL);
         if (m_onTree) {
-            auto* tree = new wxButton(this, wxID_ANY, "Dependency tree...");
-            tree->SetToolTip("See all dependencies, bottom-up, and choose installed ones to rebuild");
+            auto* tree = new wxButton(this, wxID_ANY, _("Dependency tree..."));
+            tree->SetToolTip(_("See all dependencies, bottom-up, and choose installed ones to rebuild"));
             tree->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
                 if (m_onTree(m_items, m_warningText)) Fill();
             });
@@ -163,12 +163,13 @@ private:
                 m_list->CheckItem(item, (!m_items[i].optional && !m_items[i].unused) || m_items[i].checked);
         }
         m_filling = false;
-        m_legend->SetLabelText(anyUnused ? wxString("Packages in italics are SlackBuild packages that only what you "
-                                                    "remove needs. They stay unless you tick them; tick one to "
-                                                    "remove it too (you may still use it yourself).")
-                                         : wxString("Packages in italics are dependencies: they will also be "
-                                                    "installed, upgraded or rebuilt.") +
-                                               (anyOptional ? " Untick a missing one to skip building it." : ""));
+        m_legend->SetLabelText(anyUnused ? _("Packages in italics are SlackBuild packages that only what you "
+                                             "remove needs. They stay unless you tick them; tick one to "
+                                             "remove it too (you may still use it yourself).")
+                                         : _("Packages in italics are dependencies: they will also be "
+                                             "installed, upgraded or rebuilt.") +
+                                               (anyOptional ? " " + _("Untick a missing one to skip building it.")
+                                                            : wxString()));
         m_legend->Wrap(FromDIP(480));
         m_legend->Show(anyDependency || anyUnused);
         ShowSkipped();
@@ -187,8 +188,9 @@ private:
         for (const auto& it : m_items)
             if (it.optional && !it.checked) names += (n++ ? ", " : "") + U(it.name);
         if (n)
-            text = wxString::Format("Not built (unticked): %s. The build may fail without %s.", names,
-                                    n == 1 ? "it" : "them");
+            text = wxString::Format(wxPLURAL("Not built (unticked): %s. The build may fail without it.",
+                                             "Not built (unticked): %s. The build may fail without them.", n),
+                                    names);
         std::vector<std::string> remove, kept;
         unusedChoice(m_items, remove, kept);
         for (const auto& k : kept) {
@@ -200,7 +202,7 @@ private:
                             if (o.unused && o.name == b && std::find(remove.begin(), remove.end(), b) == remove.end())
                                 by += (by.empty() ? "" : ", ") + U(b);
             text += (text.empty() ? "" : "\n") +
-                    wxString::Format("Kept: %s, needed by %s, which stays.", U(k), by);
+                    wxString::Format(_("Kept: %s, needed by %s, which stays."), U(k), by);
         }
         m_skipped->SetLabelText(text);
         m_skipped->Wrap(FromDIP(480));
@@ -238,26 +240,26 @@ class DepTreeDialog : public wxDialog {
 public:
     DepTreeDialog(wxWindow* parent, std::vector<TreeEntry>& entries, const wxString& problems,
                   std::function<void(const std::string&)> onInfo = nullptr)
-        : wxDialog(parent, wxID_ANY, "Dependency tree", wxDefaultPosition, wxDefaultSize,
+        : wxDialog(parent, wxID_ANY, _("Dependency tree"), wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_entries(entries), m_work(entries) {
         auto* s = new wxBoxSizer(wxVERTICAL);
         auto* intro = new wxStaticText(
             this, wxID_ANY,
-            "All dependencies, bottom-up: each package comes after the ones it needs, and ticked packages "
-            "are built in this order, before the packages you chose. Missing dependencies are ticked: untick "
-            "one to skip it (the build may then fail without it). Tick installed ones to rebuild them too.");
+            _("All dependencies, bottom-up: each package comes after the ones it needs, and ticked packages "
+              "are built in this order, before the packages you chose. Missing dependencies are ticked: untick "
+              "one to skip it (the build may then fail without it). Tick installed ones to rebuild them too."));
         intro->Wrap(FromDIP(820));
         s->Add(intro, 0, wxALL, FromDIP(12));
 
         m_list = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(840, 380)),
                                 wxLC_REPORT | wxLC_HRULES | wxLC_SINGLE_SEL);
         m_list->EnableCheckBoxes(true);
-        m_list->AppendColumn("Package", wxLIST_FORMAT_LEFT, FromDIP(230));
-        m_list->AppendColumn("Version", wxLIST_FORMAT_LEFT, FromDIP(100));
-        m_list->AppendColumn("Status", wxLIST_FORMAT_LEFT, FromDIP(290));
-        m_list->AppendColumn("Needed by", wxLIST_FORMAT_LEFT, FromDIP(140));
-        m_list->AppendColumn("Tool", wxLIST_FORMAT_LEFT, FromDIP(70));
+        m_list->AppendColumn(_("Package"), wxLIST_FORMAT_LEFT, FromDIP(230));
+        m_list->AppendColumn(_("Version"), wxLIST_FORMAT_LEFT, FromDIP(100));
+        m_list->AppendColumn(_("Status"), wxLIST_FORMAT_LEFT, FromDIP(290));
+        m_list->AppendColumn(_("Needed by"), wxLIST_FORMAT_LEFT, FromDIP(140));
+        m_list->AppendColumn(_("Tool"), wxLIST_FORMAT_LEFT, FromDIP(70));
         for (size_t i = 0; i < m_work.size(); ++i) {
             const auto& e = m_work[i];
             long item = m_list->InsertItem(static_cast<long>(i),
@@ -294,8 +296,8 @@ public:
         }
 
         auto* row = new wxBoxSizer(wxHORIZONTAL);
-        auto* all = new wxButton(this, wxID_ANY, "Rebuild all installed");
-        auto* none = new wxButton(this, wxID_ANY, "Rebuild none");
+        auto* all = new wxButton(this, wxID_ANY, _("Rebuild all installed"));
+        auto* none = new wxButton(this, wxID_ANY, _("Rebuild none"));
         all->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { SetInstalled(true); });
         none->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { SetInstalled(false); });
         row->Add(all, 0, wxRIGHT, FromDIP(6));
@@ -314,8 +316,9 @@ public:
 
 private:
     static wxString StatusText(const TreeEntry& e) {
-        if (!e.node.installed.empty()) return "installed " + U(e.node.installed);
-        return e.checked ? "missing - will be built" : "missing - skipped (unticked)";
+        // TRANSLATORS: "installed" and a version
+        if (!e.node.installed.empty()) return wxString::Format(_("installed %s"), U(e.node.installed));
+        return e.checked ? _("missing - will be built") : _("missing - skipped (unticked)");
     }
 
     // Ticks or unticks every installed dependency (missing ones keep their tick).
@@ -339,8 +342,11 @@ private:
                 ++rebuild;
             }
         }
-        wxString skip = skipped ? wxString::Format(" (%zu skipped)", skipped) : wxString();
-        m_count->SetLabel(wxString::Format("%zu dependencies: %zu missing%s, %zu installed; %zu to rebuild.",
+        wxString skip = skipped ? " " + wxString::Format(_("(%zu skipped)"), skipped) : wxString();
+        // TRANSLATORS: e.g. "12 dependencies: 3 missing (1 skipped), 9 installed; 2 to rebuild."
+        m_count->SetLabel(wxString::Format(wxPLURAL("%zu dependency: %zu missing%s, %zu installed; %zu to rebuild.",
+                                                    "%zu dependencies: %zu missing%s, %zu installed; %zu to rebuild.",
+                                                    m_work.size()),
                                            m_work.size(), missing, skip, m_work.size() - missing, rebuild));
     }
 
@@ -364,24 +370,27 @@ bool SilkFrame::OtherToolsAllowed(bool background) {
     if (background) {
         if (!m_otherToolsNoted) {
             m_otherToolsNoted = true;
-            Log("The update check waits: another package tool is at work (" + U(what) +
-                    "). Silk tries again in an hour.\n",
+            Log(wxString::Format(_("The update check waits: another package tool is at work (%s). Silk tries "
+                                   "again in an hour."),
+                                 U(what)) +
+                    "\n",
                 LogWarning);
         }
         return false;
     }
-    wxString text = "Another package tool is at work:\n\n";
+    wxString text = _("Another package tool is at work:") + "\n\n";
     for (const auto& t : other.running) text += "    " + U(silk::describe(t)) + "\n";
     for (const auto& l : other.staleLocks)
-        text += "    " + U(l) + ": a lock slackpkg left behind\n";
-    text += "\nRunning two package tools at once can leave the package database inconsistent. "
-            "Wait for it to finish.";
+        text += "    " + wxString::Format(_("%s: a lock slackpkg left behind"), U(l)) + "\n";
+    text += "\n" + _("Running two package tools at once can leave the package database inconsistent. "
+                     "Wait for it to finish.");
     if (!other.staleLocks.empty())
-        text += "\n\nslackpkg will not run while its lock file exists. If no slackpkg is running, "
-                "remove the file as root (rm " + U(other.staleLocks.front()) +
-                (other.staleLocks.size() > 1 ? " ..." : "") + ").";
-    wxMessageDialog dlg(this, text, "Another package tool is running", wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
-    dlg.SetYesNoLabels("Run anyway", "Cancel");
+        text += "\n\n" + wxString::Format(_("slackpkg will not run while its lock file exists. If no slackpkg is "
+                                             "running, remove the file as root (%s)."),
+                                           "rm " + U(other.staleLocks.front()) +
+                                               (other.staleLocks.size() > 1 ? " ..." : ""));
+    wxMessageDialog dlg(this, text, _("Another package tool is running"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+    dlg.SetYesNoLabels(_("Run anyway"), _("Cancel"));
     bool go = dlg.ShowModal() == wxID_YES;
     silk::activity::write(go ? "WARN" : "RESULT", "another package tool at work (" + what + "); " +
                                                       (go ? "run anyway" : "cancelled"));
@@ -391,16 +400,16 @@ bool SilkFrame::OtherToolsAllowed(bool background) {
 bool SilkFrame::SpaceAllowed(const std::vector<ToolId>& tools) {
     auto low = silk::lowSpace(silk::batchDirs(tools));
     if (low.empty()) return true;
-    wxString text = "Little free disk space where this batch writes:\n";
+    wxString text = _("Little free disk space where this batch writes:") + "\n";
     std::string what;
     for (const auto& l : low) {
         text += "\n    " + U(silk::describe(l));
         what += (what.empty() ? "" : "; ") + silk::describe(l);
     }
-    text += "\n\nA build or download that fills the disk fails part way, possibly after a long time. "
-            "Free some space first (File > Clean caches), or start anyway if the packages are small.";
-    wxMessageDialog dlg(this, text, "Low disk space", wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
-    dlg.SetYesNoLabels("Start anyway", "Cancel");
+    text += "\n\n" + _("A build or download that fills the disk fails part way, possibly after a long time. "
+                        "Free some space first (File > Clean caches), or start anyway if the packages are small.");
+    wxMessageDialog dlg(this, text, _("Low disk space"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
+    dlg.SetYesNoLabels(_("Start anyway"), _("Cancel"));
     bool go = dlg.ShowModal() == wxID_YES;
     silk::activity::write(go ? "WARN" : "RESULT", "low disk space (" + what + "); " + (go ? "started anyway" : "cancelled"));
     return go;
@@ -409,7 +418,7 @@ bool SilkFrame::SpaceAllowed(const std::vector<ToolId>& tools) {
 void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     auto rows = list->CheckedRows();
     if (rows.empty()) {
-        wxMessageBox("No packages are selected.", "Silk", wxICON_INFORMATION, this);
+        wxMessageBox(_("No packages are selected."), "Silk", wxICON_INFORMATION, this);
         return;
     }
     {   // packages held in Silk's list are not upgraded
@@ -419,8 +428,8 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             if (r.op == "upgrade" && std::binary_search(held.begin(), held.end(), r.name))
                 names += "\n    " + U(r.name);
         if (!names.empty()) {
-            wxMessageBox("These packages are held, so Silk does not upgrade them:" + names +
-                             "\n\nRelease them with Held... first.",
+            wxMessageBox(_("These packages are held, so Silk does not upgrade them:") + names + "\n\n" +
+                             _("Release them with Held... first."),
                          "Silk", wxOK | wxICON_INFORMATION, this);
             return;
         }
@@ -494,7 +503,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
         if (!getSim.remove.empty()) {
             wxString list;
             for (const auto& id : getSim.remove) list += " " + U(id);
-            warning += "slapt-get will REMOVE these installed packages (conflicts):" + list + "\n";
+            warning += _("slapt-get will REMOVE these installed packages (conflicts):") + list + "\n";
         }
     }
 
@@ -530,8 +539,11 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             if (users.empty()) continue;
             wxString list;
             for (size_t k = 0; k < users.size() && k < 8; ++k) list += (k ? ", " : "") + U(users[k]);
-            if (users.size() > 8) list += wxString::Format(" and %zu more", users.size() - 8);
-            warning += wxString::Format("%s is needed by installed package(s): %s\n", U(r.name), list);
+            if (users.size() > 8) list += " " + wxString::Format(_("and %zu more"), users.size() - 8);
+            warning += wxString::Format(wxPLURAL("%s is needed by an installed package: %s",
+                                                 "%s is needed by installed packages: %s", users.size()),
+                                        U(r.name), list) +
+                       "\n";
         }
         // installed packages that use the shared libraries being removed
         // (found from the programs themselves; Slackware's own packages
@@ -562,17 +574,27 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
                 if (k == 8) break;
                 list += (k++ ? ", " : "") + U(n);
             }
-            if (names.size() > 8) list += wxString::Format(" and %zu more", names.size() - 8);
+            if (names.size() > 8) list += " " + wxString::Format(_("and %zu more"), names.size() - 8);
+            // e.g. "libfoo: its shared libraries are used by installed packages: a, b; also by plugins of
+            // 2 other packages; they will no longer start or load."
             if (!names.empty())
-                warning += wxString::Format("%s: its shared libraries are used by installed package(s): %s", U(p.name), list);
+                warning += wxString::Format(wxPLURAL("%s: its shared libraries are used by an installed package: %s",
+                                                     "%s: its shared libraries are used by installed packages: %s",
+                                                     names.size()),
+                                            U(p.name), list);
             else
-                warning += U(p.name) + ": its shared libraries are used";
+                warning += wxString::Format(_("%s: its shared libraries are used"), U(p.name));
             if (plugins)
-                warning += wxString::Format("%s plugins of %zu other package(s)", names.empty() ? " by" : "; also by",
-                                            plugins);
-            warning += "; they will no longer start or load.\n";
+                warning += names.empty() ? " " + wxString::Format(wxPLURAL("by plugins of %zu other package",
+                                                                         "by plugins of %zu other packages", plugins),
+                                                                plugins)
+                                         : "; " + wxString::Format(wxPLURAL("also by plugins of %zu other package",
+                                                                          "also by plugins of %zu other packages",
+                                                                          plugins),
+                                                                 plugins);
+            warning += "; " + _("they will no longer start or load.") + "\n";
         }
-        warning += "Removing system packages can leave the system unusable.\n";
+        warning += _("Removing system packages can leave the system unusable.") + "\n";
         // what the removed SlackBuild packages needed and nothing else does
         std::vector<std::string> removedNames;
         for (const auto& r : rows)
@@ -607,7 +629,8 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     };
     auto missingItem = [&](ToolId tool, const std::string& name) {
         const auto& skip = tool == ToolId::SlaptSrc ? srcSkip : sboSkip;
-        ConfirmItem it{wxString::Format("%s  (%s, dependency)", U(name), silk::toolName(tool)), true};
+        // TRANSLATORS: a package and the tool that builds it, e.g. "libfoo  (sbopkg, dependency)"
+        ConfirmItem it{wxString::Format(_("%s  (%s, dependency)"), U(name), silk::toolName(tool)), true};
         it.optional = true;
         it.checked = !skip.count(name);
         it.tool = tool;
@@ -617,7 +640,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
 
     auto rowItem = [](const PkgRow& r) -> ConfirmItem {
         return {r.tool == ToolId::Pkgtools ? U(r.id)
-                : r.op == "reinstall"      ? wxString::Format("%s  (%s, reinstall)", U(r.name), silk::toolName(r.tool))
+                : r.op == "reinstall"      ? wxString::Format(_("%s  (%s, reinstall)"), U(r.name), silk::toolName(r.tool))
                                            : wxString::Format("%s  (%s)", U(r.name), silk::toolName(r.tool)),
                 false, r.name};
     };
@@ -636,7 +659,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             };
             for (const auto& n : tree)
                 if (rebuild.count(n.name))
-                    put(n.name, {wxString::Format("%s  (%s, rebuild)", U(n.name), name), true, n.name});
+                    put(n.name, {wxString::Format(_("%s  (%s, rebuild)"), U(n.name), name), true, n.name});
             if (tool == ToolId::SlaptSrc)
                 for (const auto& d : srcMissing) put(d, missingItem(ToolId::SlaptSrc, d));
             else
@@ -653,9 +676,9 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
                     return silk::splitPackage(id, p) ? p.name : id;
                 };
                 for (const auto& id : getSim.install)
-                    items.push_back({wxString::Format("%s  (slapt-get, dependency)", U(id)), true, nameOf(id)});
+                    items.push_back({wxString::Format(_("%s  (%s, dependency)"), U(id), "slapt-get"), true, nameOf(id)});
                 for (const auto& id : getSim.upgrade)
-                    items.push_back({wxString::Format("%s  (slapt-get, upgraded too)", U(id)), true, nameOf(id)});
+                    items.push_back({wxString::Format(_("%s  (%s, upgraded too)"), U(id), "slapt-get"), true, nameOf(id)});
             } else {
                 addBuild(tool);
             }
@@ -676,7 +699,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
         for (const auto& u : unused) {   // unticked: removed only when the user ticks them
             wxString by;
             for (const auto& b : u.neededBy) by += (by.empty() ? "" : ", ") + U(b);
-            ConfirmItem it{wxString::Format("%s  (no longer needed, needed by: %s)", U(u.name), by), false, u.name};
+            ConfirmItem it{wxString::Format(_("%s  (no longer needed, needed by: %s)"), U(u.name), by), false, u.name};
             it.unused = true;
             it.checked = false;
             it.neededBy = u.neededBy;
@@ -703,7 +726,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
                 entries.push_back({ToolId::Sbopkg, n,
                                    n.installed.empty() ? !sboSkip.count(n.name) : sboRebuild.count(n.name) > 0});
             if (entries.empty()) {
-                wxMessageBox("These packages have no SlackBuild dependencies.", "Dependency tree",
+                wxMessageBox(_("These packages have no SlackBuild dependencies."), _("Dependency tree"),
                              wxOK | wxICON_INFORMATION, this);
                 return false;
             }
@@ -735,8 +758,18 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             return true;
         };
 
-    ConfirmDialog confirm(this, verb + " packages",
-                          wxString::Format("%s the following %zu package(s)?", verb, rows.size()), makeItems(),
+    // verb is "Install", "Upgrade" or "Remove" (also in the activity log)
+    wxString title = verb == "Remove" ? _("Remove packages") : verb == "Upgrade" ? _("Upgrade packages") : _("Install packages");
+    wxString question =
+        verb == "Remove"
+            ? wxString::Format(wxPLURAL("Remove the following package?", "Remove the following %zu packages?", rows.size()),
+                               rows.size())
+        : verb == "Upgrade"
+            ? wxString::Format(wxPLURAL("Upgrade the following package?", "Upgrade the following %zu packages?", rows.size()),
+                               rows.size())
+            : wxString::Format(wxPLURAL("Install the following package?", "Install the following %zu packages?", rows.size()),
+                               rows.size());
+    ConfirmDialog confirm(this, title, question, makeItems(),
                           warning, onTree, [this](const std::string& name, wxWindow* owner) {
                               PkgRow r;
                               r.name = name;
@@ -876,10 +909,11 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
                 m_applied.insert(m_applied.end(), j.rows.begin(), j.rows.end());
                 if (j.code == 0) return;
                 if (tool == ToolId::Slackpkg && j.code == 20)
-                    Log("slackpkg had nothing to do (already up to date, or not found).\n", LogInfo);
+                    Log(_("slackpkg had nothing to do (already up to date, or not found).") + "\n", LogInfo);
                 else
-                    Log(wxString::Format("%s %s finished with exit code %d; check the log above.\n",
-                                         silk::toolName(tool), U(j.action), j.code),
+                    Log(wxString::Format(_("%s %s finished with exit code %d; check the log above."),
+                                         silk::toolName(tool), U(j.action), j.code) +
+                            "\n",
                         LogError);
             };
             Enqueue(std::move(j));
@@ -899,19 +933,19 @@ silk::SlaptGetSimulation SilkFrame::SlaptGetSimulate(const std::vector<std::stri
     if (code != 0) {
         for (const auto& l : lines)
             if (l.rfind("Reading Package Lists", 0) != 0) problem += (problem.empty() ? "" : " ") + silk::trim(l);
-        if (problem.empty()) problem = "could not check the dependencies (exit code " + std::to_string(code) + ")";
-        Log("slapt-get simulation: " + U(problem) + "\n", LogWarning);
+        if (problem.empty()) problem = S(wxString::Format(_("could not check the dependencies (exit code %d)"), code));
+        Log(wxString::Format(_("slapt-get simulation: %s"), U(problem)) + "\n", LogWarning);
     }
     auto sim = silk::parseSlaptGetSimulation(lines, names);
-    auto logList = [this](const char* what, const std::vector<std::string>& ids) {
+    auto logList = [this](const wxString& what, const std::vector<std::string>& ids) {
         if (ids.empty()) return;
         wxString list;
         for (const auto& id : ids) list += " " + U(id);
-        Log(wxString("slapt-get will also ") + what + ":" + list + "\n", LogInfo);
+        Log(what + list + "\n", LogInfo);
     };
-    logList("install", sim.install);
-    logList("upgrade", sim.upgrade);
-    logList("remove", sim.remove);
+    logList(_("slapt-get will also install:"), sim.install);
+    logList(_("slapt-get will also upgrade:"), sim.upgrade);
+    logList(_("slapt-get will also remove:"), sim.remove);
     return sim;
 }
 
@@ -926,14 +960,14 @@ std::vector<std::string> SilkFrame::SlaptSrcDependencies(const std::vector<std::
     int code = silk::runAndCapture(args, lines);
     if (code != 0) {
         for (const auto& l : lines) problem += (problem.empty() ? "" : " ") + silk::trim(l);
-        if (problem.empty()) problem = "could not check the dependencies (exit code " + std::to_string(code) + ")";
-        Log("slapt-src simulation: " + U(problem) + "\n", LogWarning);
+        if (problem.empty()) problem = S(wxString::Format(_("could not check the dependencies (exit code %d)"), code));
+        Log(wxString::Format(_("slapt-src simulation: %s"), U(problem)) + "\n", LogWarning);
     }
     auto deps = silk::parseSlaptSrcDependencies(lines, names);
     if (!deps.empty()) {
         wxString list;
         for (const auto& d : deps) list += " " + U(d);
-        Log("slapt-src will also build and install:" + list + "\n", LogInfo);
+        Log(_("slapt-src will also build and install:") + list + "\n", LogInfo);
     }
     return deps;
 }
@@ -968,12 +1002,13 @@ void SilkFrame::WriteHolds(const std::map<ToolId, std::string>& contents, const 
         RunConfigJob("write-config", {silk::holdFile(tool), silk::toHex(content)},
                      [this, tool, what, list, done](int code, const std::vector<std::string>& out) {
                          if (code != 0) {
-                             wxString msg = wxString::Format("%s was not changed.", U(silk::holdFile(tool)));
+                             wxString msg = wxString::Format(_("%s was not changed."), U(silk::holdFile(tool)));
                              for (const auto& l : out) msg += "\n" + U(l);
-                             wxMessageBox(msg, "Held packages", wxOK | wxICON_ERROR, this);
+                             wxMessageBox(msg, _("Held packages"), wxOK | wxICON_ERROR, this);
                              return;
                          }
-                         Log(wxString::Format("%s (%s): %s\n", what, silk::toolName(tool), U(list)), LogInfo);
+                         // TRANSLATORS: "Held" or "Released", a tool and package names
+                         Log(wxString::Format(_("%s (%s): %s"), what, silk::toolName(tool), U(list)) + "\n", LogInfo);
                          if (done) done(tool);
                      });
     }
@@ -990,14 +1025,14 @@ std::vector<PkgRow> SilkFrame::WithoutHeld(std::vector<PkgRow> rows, ToolId tool
                               }),
                rows.end());
     if (!hidden.empty())
-        Log(wxString::Format("Held in Silk, not shown: %s (Held... releases them)\n", U(hidden)), LogInfo, tool);
+        Log(wxString::Format(_("Held in Silk, not shown: %s (Held... releases them)"), U(hidden)) + "\n", LogInfo, tool);
     return rows;
 }
 
 void SilkFrame::OnHoldSelected(PkgList* list) {
     auto rows = list->CheckedRows();
     if (rows.empty()) {
-        wxMessageBox("No packages are selected.", "Silk", wxICON_INFORMATION, this);
+        wxMessageBox(_("No packages are selected."), "Silk", wxICON_INFORMATION, this);
         return;
     }
     // every package goes into Silk's list; a row of a tool that keeps a list
@@ -1029,19 +1064,20 @@ void SilkFrame::OnHoldSelected(PkgList* list) {
         list.erase(std::unique(list.begin(), list.end()), list.end());   // a name ticked twice
         std::string content;
         if (!readHoldFile(tool, content)) {
-            wxMessageBox(U(silk::holdFile(tool)) + " cannot be read.", "Hold selected", wxOK | wxICON_ERROR, this);
+            wxMessageBox(wxString::Format(_("%s cannot be read."), U(silk::holdFile(tool))), _("Hold selected"),
+                         wxOK | wxICON_ERROR, this);
             return;
         }
         std::string updated = content;
         for (const auto& n : list) updated = silk::addHold(tool, updated, n);
         if (updated != content) contents[tool] = updated;
     }
-    wxString msg = "Hold these packages?" + lines +
-                   "\n\nSilk will not offer or upgrade them until you release them (Held...).";
+    wxString msg = _("Hold these packages?") + lines + "\n\n" +
+                   _("Silk will not offer or upgrade them until you release them (Held...).");
     if (!names.empty())
-        msg += " Where a tool is named too, the package is also added to that tool's list (slackpkg's and "
-               "sbopkg's blacklist, slapt-get's EXCLUDE), so the tool leaves it out in the terminal too.";
-    if (wxMessageBox(msg, "Hold selected", wxYES_NO | wxICON_QUESTION, this) != wxYES) return;
+        msg += " " + _("Where a tool is named too, the package is also added to that tool's list (slackpkg's and "
+                       "sbopkg's blacklist, slapt-get's EXCLUDE), so the tool leaves it out in the terminal too.");
+    if (wxMessageBox(msg, _("Hold selected"), wxYES_NO | wxICON_QUESTION, this) != wxYES) return;
 
     silkNames = silk::parseSilkHeld(silk::formatSilkHeld(silkNames));
     if (silkNames.size() != before) {
@@ -1053,11 +1089,11 @@ void SilkFrame::OnHoldSelected(PkgList* list) {
                 list += (list.empty() ? "" : ", ") + r.name;
             }
         if (!silk::writeSilkHeld(silkNames)) {
-            wxMessageBox(U(silk::silkHeldPath()) + " cannot be written.", "Hold selected", wxOK | wxICON_ERROR, this);
+            wxMessageBox(wxString::Format(_("%s cannot be written."), U(silk::silkHeldPath())), _("Hold selected"), wxOK | wxICON_ERROR, this);
             return;
         }
         silk::activity::write("ACTION", "Held (Silk, " + silk::silkHeldPath() + "): " + list);
-        Log(wxString::Format("Held (Silk): %s\n", U(list)), LogInfo);
+        Log(wxString::Format(_("Held (Silk): %s"), U(list)) + "\n", LogInfo);
     }
     // no longer offered: gone from the updates
     m_updates->Transform([&](PkgRow& r) {
@@ -1065,7 +1101,7 @@ void SilkFrame::OnHoldSelected(PkgList* list) {
     });
     UpdateCounts();
     UpdateTray();
-    if (!contents.empty()) WriteHolds(contents, "Held", names, nullptr);
+    if (!contents.empty()) WriteHolds(contents, _("Held"), names, nullptr);
 }
 
 void SilkFrame::OnShowHeld() {
@@ -1093,13 +1129,13 @@ void SilkFrame::OnShowHeld() {
         items.Add(wxString::Format("%s  (%s)", U(name), in));
     }
 
-    wxDialog dlg(this, wxID_ANY, "Held packages", wxDefaultPosition, wxDefaultSize,
+    wxDialog dlg(this, wxID_ANY, _("Held packages"), wxDefaultPosition, wxDefaultSize,
                  wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto* s = new wxBoxSizer(wxVERTICAL);
     wxString intro = entries.empty()
-                         ? wxString("No packages are held.")
-                         : wxString("These packages are kept back: Silk (and the tools named) do not offer or "
-                                    "upgrade them. Tick the ones to release.");
+                         ? _("No packages are held.")
+                         : _("These packages are kept back: Silk (and the tools named) do not offer or "
+                             "upgrade them. Tick the ones to release.");
     auto* text = new wxStaticText(&dlg, wxID_ANY, intro);
     text->Wrap(dlg.FromDIP(460));
     s->Add(text, 0, wxALL, dlg.FromDIP(10));
@@ -1108,20 +1144,20 @@ void SilkFrame::OnShowHeld() {
     std::string shown = silk::silkHeldPath();
     const char* home = getenv("HOME");
     if (home && *home && shown.rfind(std::string(home) + "/", 0) == 0) shown = "~" + shown.substr(strlen(home));
-    wxString note = "Silk's list is " + U(shown) +
-                    ". Patterns in the tools' lists (e.g. kernel-.*) are not shown here: edit them in File > "
-                    "Tool configuration.";
-    if (!unreadable.empty()) note += "\nCannot be read:" + unreadable;
+    wxString note = wxString::Format(_("Silk's list is %s. Patterns in the tools' lists (e.g. kernel-.*) are not "
+                                       "shown here: edit them in File > Tool configuration."),
+                                     U(shown));
+    if (!unreadable.empty()) note += "\n" + _("Cannot be read:") + unreadable;
     auto* noteText = new wxStaticText(&dlg, wxID_ANY, note);
     noteText->SetForegroundColour(GreyText(dlg.GetBackgroundColour()));
     noteText->Wrap(dlg.FromDIP(460));
     s->Add(noteText, 0, wxALL, dlg.FromDIP(10));
     auto* btns = new wxBoxSizer(wxHORIZONTAL);
-    auto* release = new wxButton(&dlg, wxID_OK, "Release selected");
+    auto* release = new wxButton(&dlg, wxID_OK, _("Release selected"));
     release->Enable(false);
     btns->AddStretchSpacer();
     btns->Add(release, 0, wxRIGHT, dlg.FromDIP(6));
-    btns->Add(new wxButton(&dlg, wxID_CANCEL, "Close"), 0);
+    btns->Add(new wxButton(&dlg, wxID_CANCEL, _("Close")), 0);
     s->Add(btns, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, dlg.FromDIP(10));
     list->Bind(wxEVT_CHECKLISTBOX, [list, release](wxCommandEvent&) {
         wxArrayInt checked;
@@ -1155,14 +1191,14 @@ void SilkFrame::OnShowHeld() {
             list += (list.empty() ? "" : ", ") + n;
         }
         if (!silk::writeSilkHeld(kept)) {
-            wxMessageBox(U(silk::silkHeldPath()) + " cannot be written.", "Held packages", wxOK | wxICON_ERROR, this);
+            wxMessageBox(wxString::Format(_("%s cannot be written."), U(silk::silkHeldPath())), _("Held packages"), wxOK | wxICON_ERROR, this);
             return;
         }
         silk::activity::write("ACTION", "Released (Silk, " + silk::silkHeldPath() + "): " + list);
-        Log(wxString::Format("Released (Silk): %s\n", U(list)), LogInfo);
+        Log(wxString::Format(_("Released (Silk): %s"), U(list)) + "\n", LogInfo);
     }
-    if (!contents.empty()) WriteHolds(contents, "Released", names, nullptr);
-    Log("Check for updates to see their updates again.\n", LogInfo);
+    if (!contents.empty()) WriteHolds(contents, _("Released"), names, nullptr);
+    Log(_("Check for updates to see their updates again.") + "\n", LogInfo);
 }
 
 } // namespace silk::gui

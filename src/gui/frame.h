@@ -86,7 +86,7 @@ public:
     // Ctrl + mouse wheel over the log: one point larger (step > 0) or smaller.
     void ZoomLog(int step) {
         SetLogFontSize(g_monoSize + step);
-        SetStatusText(wxString::Format("Log font size: %d points", g_monoSize));
+        SetStatusText(wxString::Format(wxPLURAL("Log font size: %d point", "Log font size: %d points", g_monoSize), g_monoSize));
     }
 #ifdef __WXGTK__
     // True when a GTK widget is the log or inside it.
@@ -190,6 +190,7 @@ private:
     bool m_autoCheck = false;          // Preferences: check for updates automatically
     int m_autoHours = 24;              // ... every so many hours
     int m_makeJobs = 0;                // MAKEFLAGS=-jN for builds; 0 = not set by Silk
+    std::string m_language;            // the interface language chosen ("pt", ...); empty = the system's
     long long m_lastAutoCheck = 0;     // when updates were last checked (seconds since 1970)
     time_t m_startTime = 0;            // when Silk started
     time_t m_lastAutoAttempt = 0;      // when an automatic check last could not start

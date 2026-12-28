@@ -28,6 +28,7 @@ struct Settings {
     int autoCheckHours = 24;          // ... every this many hours (1-40)
     long long lastAutoCheck = 0;      // time of the last automatic check (seconds since 1970), 0 = never
     int makeJobs = 0;                 // parallel build jobs (MAKEFLAGS=-jN) for builds; 0 = not set by Silk
+    std::string language;            // GUI: "de", "pt", ... (i18n.h); empty = the system's (the locale)
 };
 
 // The limits of Settings::makeJobs (when set).

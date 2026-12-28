@@ -1,0 +1,3035 @@
+# French translation of Silk.
+# This file is distributed under the same license as Silk.
+msgid ""
+msgstr ""
+"Project-Id-Version: Silk\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-28 12:11+0000\n"
+"PO-Revision-Date: 2026-12-28\n"
+"Last-Translator: Silk\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/caches.cpp:165 src/caches.cpp:170
+msgid "Downloaded packages"
+msgstr "Paquets téléchargés"
+
+#: src/caches.cpp:166 src/caches.cpp:168
+msgid "Build directories"
+msgstr "Répertoires de compilation"
+
+#: src/caches.cpp:167
+msgid "Downloaded sources"
+msgstr "Sources téléchargées"
+
+#: src/caches.cpp:169
+msgid "Built packages (*_SBo)"
+msgstr "Paquets compilés (*_SBo)"
+
+#: src/caches.cpp:219
+#, c-format
+msgid "%llu byte"
+msgid_plural "%llu bytes"
+msgstr[0] "%llu octet"
+msgstr[1] "%llu octets"
+
+#. TRANSLATORS: what a directory is used for, e.g. "slackpkg downloads"
+#: src/caches.cpp:240 src/caches.cpp:241
+#, c-format
+msgid "%s downloads"
+msgstr "téléchargements de %s"
+
+#: src/caches.cpp:243 src/caches.cpp:247
+#, c-format
+msgid "%s builds"
+msgstr "compilations de %s"
+
+#: src/caches.cpp:244 src/caches.cpp:249
+msgid "built packages"
+msgstr "paquets compilés"
+
+#: src/caches.cpp:248
+#, c-format
+msgid "%s sources"
+msgstr "sources de %s"
+
+#: src/caches.cpp:253
+msgid "installed packages"
+msgstr "paquets installés"
+
+#. TRANSLATORS: directories, what they are for, the free space and the space advised
+#: src/caches.cpp:307
+#, c-format
+msgid "%s (%s): %s free, %s advised"
+msgstr "%s (%s) : %s libres, %s conseillés"
+
+#. TRANSLATORS: the letter that answers yes to a [y/N] question in the terminal
+#: src/cli.cpp:63
+msgid "y"
+msgstr "o"
+
+#: src/cli.cpp:197
+#, c-format
+msgid "%s in %zu file"
+msgid_plural "%s in %zu files"
+msgstr[0] "%s dans %zu fichier"
+msgstr[1] "%s dans %zu fichiers"
+
+#: src/cli.cpp:198 src/gui/toolconfig.cpp:352
+#, c-format
+msgid "at least %s"
+msgstr "au moins %s"
+
+#: src/cli.cpp:200 src/gui/toolconfig.cpp:351
+msgid "empty"
+msgstr "vide"
+
+#. TRANSLATORS: what a cache holds, its directory and its size
+#: src/cli.cpp:203
+#, c-format
+msgid "%s in %s: %s"
+msgstr "%s dans %s : %s"
+
+#: src/cli.cpp:209
+msgid "not cleaned: no terminal to ask; use -y to clean without asking."
+msgstr ""
+"non nettoyé : aucun terminal pour demander ; utilisez -y pour nettoyer sans "
+"demander."
+
+#: src/cli.cpp:212
+msgid "Delete it? [y/N] "
+msgstr "Le supprimer ? [o/N]"
+
+#: src/cli.cpp:220
+#, c-format
+msgid "not cleaned: %s"
+msgstr "non nettoyé : %s"
+
+#: src/cli.cpp:273
+msgid "slapt-src builds packages but does not remove them; skipped."
+msgstr "slapt-src compile des paquets mais ne les supprime pas ; ignoré."
+
+#: src/cli.cpp:295
+#, c-format
+msgid "%s: held in Silk, not upgraded: %s."
+msgstr "%s : retenus dans Silk, non mis à jour : %s."
+
+#: src/cli.cpp:297
+#, c-format
+msgid "%s: no SlackBuilds to upgrade."
+msgstr "%s : aucun SlackBuild à mettre à jour."
+
+#: src/cli.cpp:376
+#, c-format
+msgid "%s is not installed"
+msgstr "%s n'est pas installé"
+
+#: src/cli.cpp:386
+#, c-format
+msgid "build %s"
+msgstr "build %s"
+
+#: src/cli.cpp:391 src/cli.cpp:401 src/gui/pkginfo.cpp:415
+msgid "Install script"
+msgstr "Script d'installation"
+
+#: src/cli.cpp:391 src/cli.cpp:397 src/gui/frame_pages.cpp:64
+#: src/gui/frame_pages.cpp:113 src/gui/frame_pages.cpp:268
+#: src/gui/newconfigs.cpp:240 src/gui/pkginfo.cpp:91 src/gui/pkginfo.cpp:235
+#: src/gui/pkginfo.cpp:273 src/gui/pkginfo.cpp:352 src/gui/pkginfo.cpp:422
+#: src/gui/smalldialogs.cpp:78
+msgid "Installed"
+msgstr "Installé"
+
+#: src/cli.cpp:391 src/cli.cpp:400
+msgid "Installed from"
+msgstr "Installé depuis"
+
+#: src/cli.cpp:391 src/cli.cpp:399 src/gui/frame_pages.cpp:266
+msgid "Series"
+msgstr "Série"
+
+#. TRANSLATORS: the installed size, then the size of the package file
+#: src/cli.cpp:391 src/cli.cpp:398 src/gui/pkginfo.cpp:355
+#: src/gui/toolconfig.cpp:300
+msgid "Size"
+msgstr "Taille"
+
+#: src/cli.cpp:392 src/cli.cpp:402 src/cli.cpp:443
+msgid "Files"
+msgstr "Fichiers"
+
+#: src/cli.cpp:392 src/cli.cpp:408 src/gui/frame_apply.cpp:261
+msgid "Needed by"
+msgstr "Requis par"
+
+#: src/cli.cpp:398 src/gui/pkginfo.cpp:355
+#, c-format
+msgid "%s (package %s)"
+msgstr "%s (paquet %s)"
+
+#: src/cli.cpp:401 src/gui/pkginfo.cpp:130 src/gui/pkginfo.cpp:240
+msgid "no"
+msgstr "non"
+
+#: src/cli.cpp:401
+msgid "yes"
+msgstr "oui"
+
+#: src/cli.cpp:402
+msgid "(use -f to list them)"
+msgstr "(utilisez -f pour les lister)"
+
+#: src/cli.cpp:405
+msgid "no installed package"
+msgstr "aucun paquet installé"
+
+#: src/cli.cpp:411 src/gui/frame_pages.cpp:66 src/gui/frame_pages.cpp:114
+#: src/gui/frame_pages.cpp:203 src/gui/frame_pages.cpp:270
+#: src/gui/pkginfo.cpp:384
+msgid "Description"
+msgstr "Description"
+
+#: src/cli.cpp:435
+msgid "Earlier versions"
+msgstr "Versions antérieures"
+
+#. TRANSLATORS: "installed" and a version
+#: src/cli.cpp:438 src/gui/frame_apply.cpp:320
+#, c-format
+msgid "installed %s"
+msgstr "installé %s"
+
+#: src/cli.cpp:439 src/gui/pkginfo.cpp:428
+msgid "removed"
+msgstr "supprimé"
+
+#: src/cli.cpp:439 src/gui/pkginfo.cpp:429
+#, c-format
+msgid "upgraded %s"
+msgstr "mis à jour %s"
+
+#: src/cli.cpp:488
+#, c-format
+msgid "(installed %s)"
+msgstr "(installé %s)"
+
+#: src/cli.cpp:488 src/cli.cpp:559 src/gui/frame.cpp:328
+#: src/gui/pkginfo.cpp:296 src/gui/prefs.cpp:47
+msgid "(not installed)"
+msgstr "(non installé)"
+
+#: src/cli.cpp:490
+msgid "not found in the ChangeLogs"
+msgstr "introuvable dans les ChangeLogs"
+
+#: src/cli.cpp:495
+msgid "no ChangeLog entries newer than the installed version"
+msgstr "aucune entrée du ChangeLog plus récente que la version installée"
+
+#: src/cli.cpp:499
+#, c-format
+msgid "%zu entry"
+msgid_plural "%zu entries"
+msgstr[0] "%zu entrée"
+msgstr[1] "%zu entrées"
+
+#: src/cli.cpp:500
+#, c-format
+msgid "%zu newer entry"
+msgid_plural "%zu newer entries"
+msgstr[0] "%zu entrée plus récente"
+msgstr[1] "%zu entrées plus récentes"
+
+#: src/cli.cpp:503 src/gui/tray.cpp:147
+#, c-format
+msgid "%zu security fix"
+msgid_plural "%zu security fixes"
+msgstr[0] "%zu correctif de sécurité"
+msgstr[1] "%zu correctifs de sécurité"
+
+#: src/cli.cpp:508 src/gui/pkginfo.cpp:439
+msgid "(security)"
+msgstr "(sécurité)"
+
+#: src/cli.cpp:516
+#, c-format
+msgid ""
+"Silk %s - a front end to the Slackware package managers\n"
+"slackpkg, sbopkg, slapt-get and slapt-src.\n"
+"\n"
+"Run without arguments to open the graphical interface.\n"
+"With arguments, Silk works in the terminal only:\n"
+"\n"
+"Usage: silk command [options] [programs]\n"
+"\n"
+msgstr ""
+"Silk %s - une interface pour les gestionnaires de paquets de Slackware\n"
+"slackpkg, sbopkg, slapt-get et slapt-src.\n"
+"\n"
+"Lancé sans arguments, Silk ouvre l'interface graphique.\n"
+"Avec des arguments, Silk fonctionne uniquement dans le terminal :\n"
+"\n"
+"Utilisation : silk commande [options] [programmes]\n"
+"\n"
+
+#. TRANSLATORS: keep the commands and options as they are; the descriptions start at column 31
+#: src/cli.cpp:523
+msgid ""
+"commands:\n"
+"    u, update                 retrieve metadata of packages and "
+"SlackBuilds,\n"
+"                              and upgrade your system\n"
+"    s, search  programs       search packages and SlackBuilds\n"
+"    b, build   programs       download packages / build SlackBuilds\n"
+"    i, install programs       install packages / build and install "
+"SlackBuilds\n"
+"    c, clean                  clean caches (downloads, build directories);\n"
+"                              shows their size and asks first, unless -y\n"
+"    r, remove  programs       remove packages (removepkg, once; with -[1-4] "
+"through\n"
+"                              those tools); warns first when installed "
+"packages\n"
+"                              use their shared libraries\n"
+"    l, list                   list packages\n"
+"    info programs             show details of installed packages: version, "
+"size,\n"
+"                              description, earlier versions (no root "
+"needed)\n"
+"    libs                      list installed programs and libraries that "
+"need a\n"
+"                              shared library nothing provides, and what "
+"would fix\n"
+"                              it (no root needed)\n"
+"    changelog programs        show the ChangeLog entries newer than the "
+"installed\n"
+"                              version, marking security fixes (no root "
+"needed;\n"
+"                              read from the tools' last refresh)\n"
+"\n"
+"where programs is a list of space separated package names.\n"
+"\n"
+"options:\n"
+"    -y                        do not prompt (install, upgrade, clean, "
+"remove),\n"
+"                              assume yes\n"
+"    --force                   run even while another package tool "
+"(slackpkg,\n"
+"                              sbopkg, installpkg, ...) is at work\n"
+"    -f, --files               with info: also list the package's files\n"
+"    -p, --plugins             with libs: also plugins and modules\n"
+"    -[1-4]                    select which tools run, and in which order;\n"
+"                              for example 'silk u -31' updates with tool 3,\n"
+"                              then tool 1\n"
+"    -h, --help                show this help\n"
+"    --version                 show the version\n"
+"\n"
+msgstr ""
+"commandes :\n"
+"    u, update                 récupère les données des paquets et "
+"SlackBuilds,\n"
+"                              et met à jour le système\n"
+"    s, search  programmes     cherche des paquets et des SlackBuilds\n"
+"    b, build   programmes     télécharge les paquets / compile les "
+"SlackBuilds\n"
+"    i, install programmes     installe les paquets / compile et installe "
+"les\n"
+"                              SlackBuilds\n"
+"    c, clean                  vide les caches (téléchargements, répertoires "
+"de\n"
+"                              compilation) ; affiche leur taille et demande\n"
+"                              d'abord, sauf avec -y\n"
+"    r, remove  programmes     supprime des paquets (removepkg, une fois ; "
+"avec\n"
+"                              -[1-4] via ces outils) ; avertit d'abord quand "
+"des\n"
+"                              paquets installés utilisent leurs "
+"bibliothèques\n"
+"    l, list                   liste les paquets\n"
+"    info programmes           affiche les détails de paquets installés :\n"
+"                              version, taille, description, versions\n"
+"                              antérieures (sans root)\n"
+"    libs                      liste les programmes et bibliothèques "
+"installés\n"
+"                              qui ont besoin d'une bibliothèque partagée "
+"que\n"
+"                              rien ne fournit, et ce qui y remédierait\n"
+"                              (sans root)\n"
+"    changelog programmes      affiche les entrées du ChangeLog plus récentes "
+"que\n"
+"                              la version installée, en signalant les "
+"correctifs\n"
+"                              de sécurité (sans root ; lu depuis la "
+"dernière\n"
+"                              actualisation des outils)\n"
+"\n"
+"où programmes est une liste de noms de paquets séparés par des espaces.\n"
+"\n"
+"options :\n"
+"    -y                        ne pas demander (installer, mettre à jour,\n"
+"                              nettoyer, supprimer), répondre oui\n"
+"    --force                   exécuter même si un autre outil de paquets\n"
+"                              (slackpkg, sbopkg, installpkg, ...) travaille\n"
+"    -f, --files               avec info : liste aussi les fichiers du "
+"paquet\n"
+"    -p, --plugins             avec libs : aussi les greffons et modules\n"
+"    -[1-4]                    choisit quels outils s'exécutent, et dans "
+"quel\n"
+"                              ordre ; par exemple 'silk u -31' met à jour "
+"avec\n"
+"                              l'outil 3, puis l'outil 1\n"
+"    -h, --help                affiche cette aide\n"
+"    --version                 affiche la version\n"
+"\n"
+
+#: src/cli.cpp:556
+msgid "Tools, numbered in their order of execution:"
+msgstr "Outils, numérotés dans leur ordre d'exécution :"
+
+#: src/cli.cpp:561
+msgid "(none enabled)"
+msgstr "(aucun activé)"
+
+#: src/cli.cpp:563
+#, c-format
+msgid ""
+"The tools, their order and colours are set in the graphical interface\n"
+"(File > Preferences) and stored in %s.\n"
+"\n"
+"Commands run as root through sudo when Silk is started by a normal user.\n"
+msgstr ""
+"Les outils, leur ordre et leurs couleurs se règlent dans l'interface "
+"graphique\n"
+"(Fichier > Préférences) et sont enregistrés dans %s.\n"
+"\n"
+"Les commandes s'exécutent en root via sudo quand Silk est lancé par un\n"
+"utilisateur normal.\n"
+
+#: src/cli.cpp:594
+#, c-format
+msgid "unknown command '%s'"
+msgstr "commande inconnue '%s'"
+
+#: src/cli.cpp:606 src/cli.cpp:612
+#, c-format
+msgid "option '%s' only applies to the %s command"
+msgstr "l'option '%s' ne s'applique qu'à la commande %s"
+
+#: src/cli.cpp:623
+#, c-format
+msgid "unknown option '%s'"
+msgstr "option inconnue '%s'"
+
+#: src/cli.cpp:626
+#, c-format
+msgid "invalid package name '%s'"
+msgstr "nom de paquet invalide '%s'"
+
+#: src/cli.cpp:634
+msgid "this command needs one or more package names"
+msgstr "cette commande a besoin d'un ou plusieurs noms de paquets"
+
+#. TRANSLATORS: a program and a shared library it needs
+#: src/cli.cpp:653 src/gui/frame_jobs.cpp:289
+#, c-format
+msgid "%s needs %s"
+msgstr "%s a besoin de %s"
+
+#: src/cli.cpp:653
+msgid "(plugin)"
+msgstr "(greffon)"
+
+#: src/cli.cpp:660
+#, c-format
+msgid "%zu file checked"
+msgid_plural "%zu files checked"
+msgstr[0] "%zu fichier vérifié"
+msgstr[1] "%zu fichiers vérifiés"
+
+#: src/cli.cpp:661
+msgid "no program or library is missing anything"
+msgstr "aucun programme ni bibliothèque ne manque de rien"
+
+#: src/cli.cpp:662
+#, c-format
+msgid "%zu package with missing libraries"
+msgid_plural "%zu packages with missing libraries"
+msgstr[0] "%zu paquet avec des bibliothèques manquantes"
+msgstr[1] "%zu paquets avec des bibliothèques manquantes"
+
+#: src/cli.cpp:666
+#, c-format
+msgid ""
+"%zu plugin or module needs libraries that are not installed (silk libs -p "
+"shows it)"
+msgid_plural ""
+"%zu plugins or modules need libraries that are not installed (silk libs -p "
+"shows them)"
+msgstr[0] ""
+"%zu greffon ou module a besoin de bibliothèques non installées (silk libs -p "
+"l'affiche)"
+msgstr[1] ""
+"%zu greffons ou modules ont besoin de bibliothèques non installées (silk "
+"libs -p les affiche)"
+
+#: src/cli.cpp:673
+msgid ""
+"slackpkg's file lists are missing, so the Slackware packages that have a "
+"library cannot\n"
+"be named; 'slackpkg update' downloads them."
+msgstr ""
+"les listes de fichiers de slackpkg manquent, donc les paquets Slackware qui "
+"ont une\n"
+"bibliothèque ne peuvent pas être nommés ; 'slackpkg update' les télécharge."
+
+#: src/cli.cpp:712
+msgid ""
+"No longer needed by anything installed (SlackBuild dependencies of what is "
+"removed):"
+msgstr ""
+"Plus nécessaires à rien d'installé (dépendances SlackBuild de ce qui est "
+"supprimé) :"
+
+#: src/cli.cpp:717
+#, c-format
+msgid "needed by %s"
+msgstr "requis par %s"
+
+#: src/cli.cpp:719
+#, c-format
+msgid "They stay installed. Remove them too with: %s"
+msgstr "Ils restent installés. Supprimez-les aussi avec : %s"
+
+#: src/cli.cpp:728
+msgid ""
+"These installed packages use shared libraries of what is being removed;\n"
+"they will no longer start or load:"
+msgstr ""
+"Ces paquets installés utilisent des bibliothèques partagées de ce qui est "
+"supprimé ;\n"
+"ils ne démarreront ou ne se chargeront plus :"
+
+#: src/cli.cpp:743
+msgid "(plugins only)"
+msgstr "(greffons seulement)"
+
+#: src/cli.cpp:747
+#, c-format
+msgid "and %zu more package"
+msgid_plural "and %zu more packages"
+msgstr[0] "et %zu autre paquet"
+msgstr[1] "et %zu autres paquets"
+
+#: src/cli.cpp:753
+msgid "nothing removed: no terminal to ask; use -y to remove anyway."
+msgstr ""
+"rien supprimé : aucun terminal pour demander ; utilisez -y pour supprimer "
+"quand même."
+
+#: src/cli.cpp:756
+msgid "Remove anyway? [y/N] "
+msgstr "Supprimer quand même ? [o/N]"
+
+#: src/cli.cpp:760
+msgid "Nothing removed."
+msgstr "Rien supprimé."
+
+#: src/cli.cpp:773
+msgid "Little free disk space where the tools write:"
+msgstr "Peu d'espace disque libre là où les outils écrivent :"
+
+#: src/cli.cpp:778
+msgid ""
+"A build or download that fills the disk fails part way. Free some space\n"
+"first ('silk c' cleans the caches), or start anyway if the packages are "
+"small."
+msgstr ""
+"Une compilation ou un téléchargement qui remplit le disque échoue en cours "
+"de route.\n"
+"Libérez d'abord de l'espace ('silk c' vide les caches), ou démarrez quand "
+"même si les\n"
+"paquets sont petits."
+
+#: src/cli.cpp:782
+#, c-format
+msgid "Starting anyway (%s)."
+msgstr "Démarrage quand même (%s)."
+
+#: src/cli.cpp:787
+msgid "not started: no terminal to ask; use -y or --force to start anyway."
+msgstr ""
+"non démarré : aucun terminal pour demander ; utilisez -y ou --force pour "
+"démarrer quand même."
+
+#: src/cli.cpp:791
+msgid "Start anyway? [y/N] "
+msgstr "Démarrer quand même ? [o/N]"
+
+#: src/cli.cpp:798
+msgid "Not started."
+msgstr "Non démarré."
+
+#: src/cli.cpp:809 src/gui/frame_apply.cpp:381
+msgid "Another package tool is at work:"
+msgstr "Un autre outil de paquets travaille :"
+
+#: src/cli.cpp:813
+#, c-format
+msgid ""
+"%s: a slackpkg lock left behind; slackpkg will not run until it is\n"
+"        removed (as root: %s)"
+msgstr ""
+"%s : un verrou laissé par slackpkg ; slackpkg ne s'exécutera pas tant qu'il\n"
+"        n'est pas supprimé (en root : %s)"
+
+#: src/cli.cpp:821
+#, c-format
+msgid "Going on anyway (%s)."
+msgstr "On continue quand même (%s)."
+
+#: src/cli.cpp:826
+msgid ""
+"running two package tools at once can leave the package database\n"
+"inconsistent; wait for it to finish, or use --force to run anyway."
+msgstr ""
+"exécuter deux outils de paquets à la fois peut laisser la base de données "
+"des paquets\n"
+"incohérente ; attendez qu'il termine, ou utilisez --force pour exécuter "
+"quand même."
+
+#: src/cli.cpp:849
+msgid "Try 'silk --help' for more information."
+msgstr "Essayez 'silk --help' pour plus d'informations."
+
+#: src/cli.cpp:872
+msgid "run as root, or install sudo"
+msgstr "exécutez en root, ou installez sudo"
+
+#: src/cli.cpp:884
+#, c-format
+msgid "there is no tool number %s (see 'silk --help')"
+msgstr "il n'y a pas d'outil numéro %s (voir 'silk --help')"
+
+#: src/cli.cpp:892
+msgid "no package manager is enabled (see 'silk --help')"
+msgstr "aucun gestionnaire de paquets n'est activé (voir 'silk --help')"
+
+#: src/cli.cpp:903
+#, c-format
+msgid "Note: %s %s is installed, but Silk was tested with %s."
+msgstr "Remarque : %s %s est installé, mais Silk a été testé avec %s."
+
+#: src/cli.cpp:926
+#, c-format
+msgid ""
+"Held in Silk: %s. Only sbopkg leaves them out here; %s upgrade all they "
+"offer (slackpkg, slapt-get and sbopkg also keep their own lists: Hold "
+"selected in the window adds them there too)."
+msgstr ""
+"Retenus dans Silk : %s. Seul sbopkg les laisse de côté ici ; %s mettent à "
+"jour tout ce qu'ils proposent (slackpkg, slapt-get et sbopkg ont aussi leurs "
+"propres listes : Retenir la sélection dans la fenêtre les y ajoute aussi)."
+
+#: src/cli.cpp:947
+#, c-format
+msgid "%s is not installed; skipped."
+msgstr "%s n'est pas installé ; ignoré."
+
+#: src/cli.cpp:968
+msgid "New configuration files were installed:"
+msgstr "De nouveaux fichiers de configuration ont été installés :"
+
+#: src/cli.cpp:970
+msgid ""
+"Compare them with your current files and merge them: open Silk without\n"
+"arguments (File > Configuration files), or run 'slackpkg new-config'."
+msgstr ""
+"Comparez-les avec vos fichiers actuels et fusionnez-les : ouvrez Silk sans "
+"arguments\n"
+"(Fichier > Fichiers de configuration), ou lancez 'slackpkg new-config'."
+
+#: src/cli.cpp:978
+msgid "Silk execution aborted."
+msgstr "Exécution de Silk interrompue."
+
+#: src/config.cpp:196
+#, c-format
+msgid "could not remove %s: %s"
+msgstr "impossible de supprimer %s : %s"
+
+#: src/config.cpp:202
+#, c-format
+msgid "the program path cannot be used in an autostart entry: %s"
+msgstr ""
+"le chemin du programme ne peut pas être utilisé dans une entrée de démarrage "
+"automatique : %s"
+
+#: src/config.cpp:218
+#, c-format
+msgid "could not write %s"
+msgstr "impossible d'écrire %s"
+
+#: src/config.cpp:223
+#, c-format
+msgid "could not write %s: %s"
+msgstr "impossible d'écrire %s : %s"
+
+#: src/configfiles.cpp:24
+msgid "slackpkg: options"
+msgstr "slackpkg : options"
+
+#: src/configfiles.cpp:25
+msgid "slackpkg: the mirror to use (exactly one enabled)"
+msgstr "slackpkg : le miroir à utiliser (exactement un activé)"
+
+#: src/configfiles.cpp:26
+msgid "slackpkg: packages it never upgrades or removes"
+msgstr "slackpkg : paquets qu'il ne met jamais à jour ni ne supprime"
+
+#: src/configfiles.cpp:27
+msgid "slackpkg+: extra repositories, priorities, options"
+msgstr "slackpkg+ : dépôts supplémentaires, priorités, options"
+
+#: src/configfiles.cpp:28
+msgid "sbopkg: repository, directories, options"
+msgstr "sbopkg : dépôt, répertoires, options"
+
+#: src/configfiles.cpp:29
+msgid "sbopkg: packages never offered for upgrade"
+msgstr "sbopkg : paquets jamais proposés à la mise à jour"
+
+#: src/configfiles.cpp:30
+msgid "slapt-get: package sources, excludes, working directory"
+msgstr "slapt-get : sources de paquets, exclusions, répertoire de travail"
+
+#: src/configfiles.cpp:31
+msgid "slapt-src: SlackBuild sources, build directory, jobs"
+msgstr "slapt-src : sources de SlackBuilds, répertoire de compilation, tâches"
+
+#: src/configfiles.cpp:79
+msgid "this file cannot be edited by Silk"
+msgstr "ce fichier ne peut pas être modifié par Silk"
+
+#: src/configfiles.cpp:80
+msgid "the file is larger than Silk allows (256 KB)"
+msgstr "le fichier est plus grand que ce que Silk permet (256 Ko)"
+
+#: src/configfiles.cpp:81
+msgid "the text contains a NUL character"
+msgstr "le texte contient un caractère NUL"
+
+#: src/configfiles.cpp:85
+msgid "no mirror is enabled: slackpkg needs exactly one uncommented line"
+msgstr ""
+"aucun miroir n'est activé : slackpkg a besoin d'exactement une ligne non "
+"commentée"
+
+#: src/configfiles.cpp:87
+#, c-format
+msgid "%zu mirrors are enabled: slackpkg uses exactly one"
+msgstr "%zu miroirs sont activés : slackpkg en utilise exactement un"
+
+#: src/configfiles.cpp:91
+msgid "there is no SOURCE= line: nothing to install from"
+msgstr "il n'y a pas de ligne SOURCE= : rien depuis quoi installer"
+
+#: src/configfiles.cpp:93 src/configfiles.cpp:95
+#, c-format
+msgid "there is no %s line"
+msgstr "il n'y a pas de ligne %s"
+
+#: src/configfiles.cpp:104
+msgid "shell syntax error"
+msgstr "erreur de syntaxe du shell"
+
+#: src/gui/app.cpp:74
+#, c-format
+msgid "Silk is already running (pid %d)."
+msgstr "Silk est déjà en cours d'exécution (pid %d)."
+
+#: src/gui/app.cpp:75
+msgid "Silk is already running."
+msgstr "Silk est déjà en cours d'exécution."
+
+#: src/gui/app.cpp:77
+msgid ""
+"Only one Silk can run at a time. Look for its window, or for its icon in the "
+"system tray."
+msgstr ""
+"Un seul Silk peut s'exécuter à la fois. Cherchez sa fenêtre, ou son icône "
+"dans la zone de notification."
+
+#: src/gui/frame.cpp:83
+msgid "&Preferences..."
+msgstr "&Préférences..."
+
+#: src/gui/frame.cpp:84
+msgid "&Tool configuration..."
+msgstr "Configuration des &outils..."
+
+#: src/gui/frame.cpp:85
+msgid "&Install package managers..."
+msgstr "&Installer des gestionnaires de paquets..."
+
+#: src/gui/frame.cpp:86
+msgid "C&lean caches..."
+msgstr "&Vider les caches..."
+
+#: src/gui/frame.cpp:87
+msgid "&Configuration files (.new)..."
+msgstr "Fichiers de &configuration (.new)..."
+
+#: src/gui/frame.cpp:88
+msgid "&Missing libraries..."
+msgstr "&Bibliothèques manquantes..."
+
+#: src/gui/frame.cpp:90
+msgid "&Quit"
+msgstr "&Quitter"
+
+#: src/gui/frame.cpp:92
+msgid "&Using Silk"
+msgstr "&Utiliser Silk"
+
+#: src/gui/frame.cpp:94
+msgid "&About Silk"
+msgstr "À &propos de Silk"
+
+#: src/gui/frame.cpp:96
+msgid "&File"
+msgstr "&Fichier"
+
+#: src/gui/frame.cpp:97
+msgid "&Help"
+msgstr "&Aide"
+
+#: src/gui/frame.cpp:118
+msgid "Slackware"
+msgstr "Slackware"
+
+#: src/gui/frame.cpp:120
+msgid "Updates"
+msgstr "Mises à jour"
+
+#: src/gui/frame.cpp:121
+msgid "Search && Install"
+msgstr "Rechercher && installer"
+
+#. TRANSLATORS: the tab of the installed packages (plural where the language has it)
+#: src/gui/frame.cpp:123
+msgctxt "tab"
+msgid "Installed"
+msgstr "Installés"
+
+#: src/gui/frame.cpp:161 src/gui/frame.cpp:345 src/gui/frame_jobs.cpp:301
+msgid "Ready"
+msgstr "Prêt"
+
+#: src/gui/frame.cpp:163 src/gui/frame.cpp:356 src/gui/frame_apply.cpp:393
+#: src/gui/frame_apply.cpp:412 src/gui/newconfigs.cpp:123
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/gui/frame.cpp:165
+msgid "Clear log"
+msgstr "Effacer le journal"
+
+#: src/gui/frame.cpp:255
+msgid ""
+"Silk ready. Administrator privileges are requested (once) when the first "
+"package manager runs."
+msgstr ""
+"Silk est prêt. Les privilèges d'administrateur sont demandés (une fois) "
+"quand le premier gestionnaire de paquets s'exécute."
+
+#: src/gui/frame.cpp:300
+#, c-format
+msgid "Could not save settings to %s"
+msgstr "Impossible d'enregistrer les réglages dans %s"
+
+#: src/gui/frame.cpp:315
+#, c-format
+msgid "%s is enabled but not installed; it is skipped."
+msgstr "%s est activé mais pas installé ; il est ignoré."
+
+#: src/gui/frame.cpp:322
+msgid "Tools:"
+msgstr "Outils :"
+
+#: src/gui/frame.cpp:330
+msgid "(with slackpkg+)"
+msgstr "(avec slackpkg+)"
+
+#: src/gui/frame.cpp:333
+msgid "none enabled (see File > Preferences)"
+msgstr "aucun activé (voir Fichier > Préférences)"
+
+#: src/gui/frame.cpp:355
+msgid ""
+"Interrupting an installation may leave a package half installed.\n"
+"Interrupt anyway?"
+msgstr ""
+"Interrompre une installation peut laisser un paquet à moitié installé.\n"
+"Interrompre quand même ?"
+
+#: src/gui/frame.cpp:362
+msgid "Interrupting..."
+msgstr "Interruption..."
+
+#: src/gui/frame.cpp:393
+#, c-format
+msgid "Activity log: %s"
+msgstr "Journal d'activité : %s"
+
+#: src/gui/frame.cpp:401
+#, c-format
+msgid ""
+"slackpkg+ %s is installed: slackpkg also uses the repositories set in /etc/"
+"slackpkg/slackpkgplus.conf, which you can edit in File > Tool configuration."
+msgstr ""
+"slackpkg+ %s est installé : slackpkg utilise aussi les dépôts définis dans /"
+"etc/slackpkg/slackpkgplus.conf, que vous pouvez modifier dans Fichier > "
+"Configuration des outils."
+
+#: src/gui/frame.cpp:407
+#, c-format
+msgid ""
+"slackpkg+ %s is installed, but Silk was tested with %s. If slackpkg's "
+"results look wrong, its output may have changed."
+msgstr ""
+"slackpkg+ %s est installé, mais Silk a été testé avec %s. Si les résultats "
+"de slackpkg semblent faux, sa sortie a peut-être changé."
+
+#: src/gui/frame.cpp:418
+#, c-format
+msgid ""
+"%s %s is installed, but Silk was tested with %s. If its results look wrong, "
+"its output may have changed."
+msgstr ""
+"%s %s est installé, mais Silk a été testé avec %s. Si ses résultats semblent "
+"faux, sa sortie a peut-être changé."
+
+#: src/gui/frame.cpp:448
+msgid "A package manager is still running. Quit and interrupt it?"
+msgstr ""
+"Un gestionnaire de paquets est toujours en cours. Quitter et l'interrompre ?"
+
+#: src/gui/frame.cpp:448 src/gui/tray.cpp:60
+msgid "Quit"
+msgstr "Quitter"
+
+#: src/gui/frame.h:89
+#, c-format
+msgid "Log font size: %d point"
+msgid_plural "Log font size: %d points"
+msgstr[0] "Taille de police du journal : %d point"
+msgstr[1] "Taille de police du journal : %d points"
+
+#: src/gui/frame_apply.cpp:109 src/gui/frame_apply.cpp:169
+msgid ""
+"Packages in italics are dependencies: they will also be installed, upgraded "
+"or rebuilt."
+msgstr ""
+"Les paquets en italique sont des dépendances : ils seront aussi installés, "
+"mis à jour ou recompilés."
+
+#: src/gui/frame_apply.cpp:122
+msgid "Dependency tree..."
+msgstr "Arbre des dépendances..."
+
+#: src/gui/frame_apply.cpp:123
+msgid "See all dependencies, bottom-up, and choose installed ones to rebuild"
+msgstr ""
+"Voir toutes les dépendances, de bas en haut, et choisir des paquets "
+"installés à recompiler"
+
+#: src/gui/frame_apply.cpp:166
+msgid ""
+"Packages in italics are SlackBuild packages that only what you remove needs. "
+"They stay unless you tick them; tick one to remove it too (you may still use "
+"it yourself)."
+msgstr ""
+"Les paquets en italique sont des paquets SlackBuild dont seul ce que vous "
+"supprimez a besoin. Ils restent sauf si vous les cochez ; cochez-en un pour "
+"le supprimer aussi (vous l'utilisez peut-être encore vous-même)."
+
+#: src/gui/frame_apply.cpp:171
+msgid "Untick a missing one to skip building it."
+msgstr "Décochez une dépendance manquante pour ne pas la compiler."
+
+#: src/gui/frame_apply.cpp:191
+#, c-format
+msgid "Not built (unticked): %s. The build may fail without it."
+msgid_plural "Not built (unticked): %s. The build may fail without them."
+msgstr[0] "Non compilé (décoché) : %s. La compilation peut échouer sans lui."
+msgstr[1] "Non compilés (décochés) : %s. La compilation peut échouer sans eux."
+
+#: src/gui/frame_apply.cpp:205
+#, c-format
+msgid "Kept: %s, needed by %s, which stays."
+msgstr "Conservé : %s, requis par %s, qui reste."
+
+#: src/gui/frame_apply.cpp:243 src/gui/frame_apply.cpp:729
+msgid "Dependency tree"
+msgstr "Arbre des dépendances"
+
+#: src/gui/frame_apply.cpp:249
+msgid ""
+"All dependencies, bottom-up: each package comes after the ones it needs, and "
+"ticked packages are built in this order, before the packages you chose. "
+"Missing dependencies are ticked: untick one to skip it (the build may then "
+"fail without it). Tick installed ones to rebuild them too."
+msgstr ""
+"Toutes les dépendances, de bas en haut : chaque paquet vient après ceux dont "
+"il a besoin, et les paquets cochés sont compilés dans cet ordre, avant les "
+"paquets que vous avez choisis. Les dépendances manquantes sont cochées : "
+"décochez-en une pour l'ignorer (la compilation peut alors échouer sans "
+"elle). Cochez des paquets installés pour les recompiler aussi."
+
+#: src/gui/frame_apply.cpp:258 src/gui/frame_pages.cpp:61
+#: src/gui/frame_pages.cpp:109 src/gui/frame_pages.cpp:199
+#: src/gui/frame_pages.cpp:265 src/gui/pkginfo.cpp:89 src/gui/pkginfo.cpp:235
+#: src/gui/pkginfo.cpp:273 src/gui/smalldialogs.cpp:164
+msgid "Package"
+msgstr "Paquet"
+
+#: src/gui/frame_apply.cpp:259 src/gui/frame_pages.cpp:200
+#: src/gui/pkginfo.cpp:351 src/gui/pkginfo.cpp:421
+msgid "Version"
+msgstr "Version"
+
+#: src/gui/frame_apply.cpp:260 src/gui/frame_pages.cpp:267
+msgid "Status"
+msgstr "État"
+
+#: src/gui/frame_apply.cpp:262 src/gui/frame_pages.cpp:62
+#: src/gui/frame_pages.cpp:110 src/gui/smalldialogs.cpp:78
+#: src/gui/toolconfig.cpp:297
+msgid "Tool"
+msgstr "Outil"
+
+#: src/gui/frame_apply.cpp:299
+msgid "Rebuild all installed"
+msgstr "Recompiler tous les installés"
+
+#: src/gui/frame_apply.cpp:300
+msgid "Rebuild none"
+msgstr "N'en recompiler aucun"
+
+#: src/gui/frame_apply.cpp:321
+msgid "missing - skipped (unticked)"
+msgstr "manquant - ignoré (décoché)"
+
+#: src/gui/frame_apply.cpp:321
+msgid "missing - will be built"
+msgstr "manquant - sera compilé"
+
+#: src/gui/frame_apply.cpp:345
+#, c-format
+msgid "(%zu skipped)"
+msgstr "(%zu ignorés)"
+
+#. TRANSLATORS: e.g. "12 dependencies: 3 missing (1 skipped), 9 installed; 2 to rebuild."
+#: src/gui/frame_apply.cpp:347
+#, c-format
+msgid "%zu dependency: %zu missing%s, %zu installed; %zu to rebuild."
+msgid_plural "%zu dependencies: %zu missing%s, %zu installed; %zu to rebuild."
+msgstr[0] ""
+"%zu dépendance : %zu manquantes%s, %zu installées ; %zu à recompiler."
+msgstr[1] ""
+"%zu dépendances : %zu manquantes%s, %zu installées ; %zu à recompiler."
+
+#: src/gui/frame_apply.cpp:373
+#, c-format
+msgid ""
+"The update check waits: another package tool is at work (%s). Silk tries "
+"again in an hour."
+msgstr ""
+"La recherche de mises à jour attend : un autre outil de paquets travaille "
+"(%s). Silk réessaie dans une heure."
+
+#: src/gui/frame_apply.cpp:384
+#, c-format
+msgid "%s: a lock slackpkg left behind"
+msgstr "%s : un verrou laissé par slackpkg"
+
+#: src/gui/frame_apply.cpp:385
+msgid ""
+"Running two package tools at once can leave the package database "
+"inconsistent. Wait for it to finish."
+msgstr ""
+"Exécuter deux outils de paquets à la fois peut laisser la base de données "
+"des paquets incohérente. Attendez qu'il termine."
+
+#: src/gui/frame_apply.cpp:388
+#, c-format
+msgid ""
+"slackpkg will not run while its lock file exists. If no slackpkg is running, "
+"remove the file as root (%s)."
+msgstr ""
+"slackpkg ne s'exécute pas tant que son fichier de verrou existe. Si aucun "
+"slackpkg ne tourne, supprimez le fichier en root (%s)."
+
+#: src/gui/frame_apply.cpp:392
+msgid "Another package tool is running"
+msgstr "Un autre outil de paquets est en cours"
+
+#: src/gui/frame_apply.cpp:393
+msgid "Run anyway"
+msgstr "Exécuter quand même"
+
+#: src/gui/frame_apply.cpp:403
+msgid "Little free disk space where this batch writes:"
+msgstr "Peu d'espace disque libre là où ce lot écrit :"
+
+#: src/gui/frame_apply.cpp:409
+msgid ""
+"A build or download that fills the disk fails part way, possibly after a "
+"long time. Free some space first (File > Clean caches), or start anyway if "
+"the packages are small."
+msgstr ""
+"Une compilation ou un téléchargement qui remplit le disque échoue en cours "
+"de route, parfois après longtemps. Libérez d'abord de l'espace (Fichier > "
+"Vider les caches), ou démarrez quand même si les paquets sont petits."
+
+#: src/gui/frame_apply.cpp:411
+msgid "Low disk space"
+msgstr "Peu d'espace disque"
+
+#: src/gui/frame_apply.cpp:412
+msgid "Start anyway"
+msgstr "Démarrer quand même"
+
+#: src/gui/frame_apply.cpp:421 src/gui/frame_apply.cpp:1035
+msgid "No packages are selected."
+msgstr "Aucun paquet n'est sélectionné."
+
+#: src/gui/frame_apply.cpp:431
+msgid "These packages are held, so Silk does not upgrade them:"
+msgstr "Ces paquets sont retenus, donc Silk ne les met pas à jour :"
+
+#: src/gui/frame_apply.cpp:432
+msgid "Release them with Held... first."
+msgstr "Libérez-les d'abord avec Retenus..."
+
+#: src/gui/frame_apply.cpp:506
+msgid "slapt-get will REMOVE these installed packages (conflicts):"
+msgstr "slapt-get va SUPPRIMER ces paquets installés (conflits) :"
+
+#: src/gui/frame_apply.cpp:542 src/gui/frame_apply.cpp:577
+#, c-format
+msgid "and %zu more"
+msgstr "et %zu de plus"
+
+#: src/gui/frame_apply.cpp:543
+#, c-format
+msgid "%s is needed by an installed package: %s"
+msgid_plural "%s is needed by installed packages: %s"
+msgstr[0] "%s est requis par un paquet installé : %s"
+msgstr[1] "%s est requis par des paquets installés : %s"
+
+#: src/gui/frame_apply.cpp:581
+#, c-format
+msgid "%s: its shared libraries are used by an installed package: %s"
+msgid_plural "%s: its shared libraries are used by installed packages: %s"
+msgstr[0] ""
+"%s : ses bibliothèques partagées sont utilisées par un paquet installé : %s"
+msgstr[1] ""
+"%s : ses bibliothèques partagées sont utilisées par des paquets installés : "
+"%s"
+
+#: src/gui/frame_apply.cpp:586
+#, c-format
+msgid "%s: its shared libraries are used"
+msgstr "%s : ses bibliothèques partagées sont utilisées"
+
+#: src/gui/frame_apply.cpp:588
+#, c-format
+msgid "by plugins of %zu other package"
+msgid_plural "by plugins of %zu other packages"
+msgstr[0] "par des greffons de %zu autre paquet"
+msgstr[1] "par des greffons de %zu autres paquets"
+
+#: src/gui/frame_apply.cpp:591
+#, c-format
+msgid "also by plugins of %zu other package"
+msgid_plural "also by plugins of %zu other packages"
+msgstr[0] "aussi par des greffons de %zu autre paquet"
+msgstr[1] "aussi par des greffons de %zu autres paquets"
+
+#: src/gui/frame_apply.cpp:595
+msgid "they will no longer start or load."
+msgstr "ils ne démarreront ou ne se chargeront plus."
+
+#: src/gui/frame_apply.cpp:597
+msgid "Removing system packages can leave the system unusable."
+msgstr "Supprimer des paquets système peut rendre le système inutilisable."
+
+#. TRANSLATORS: a package and the tool that builds it, e.g. "libfoo  (sbopkg, dependency)"
+#: src/gui/frame_apply.cpp:633 src/gui/frame_apply.cpp:679
+#, c-format
+msgid "%s  (%s, dependency)"
+msgstr "%s  (%s, dépendance)"
+
+#: src/gui/frame_apply.cpp:643
+#, c-format
+msgid "%s  (%s, reinstall)"
+msgstr "%s  (%s, réinstallation)"
+
+#: src/gui/frame_apply.cpp:662
+#, c-format
+msgid "%s  (%s, rebuild)"
+msgstr "%s  (%s, recompilation)"
+
+#: src/gui/frame_apply.cpp:681
+#, c-format
+msgid "%s  (%s, upgraded too)"
+msgstr "%s  (%s, mis à jour aussi)"
+
+#: src/gui/frame_apply.cpp:702
+#, c-format
+msgid "%s  (no longer needed, needed by: %s)"
+msgstr "%s  (plus nécessaire, requis par : %s)"
+
+#: src/gui/frame_apply.cpp:729
+msgid "These packages have no SlackBuild dependencies."
+msgstr "Ces paquets n'ont pas de dépendances SlackBuild."
+
+#: src/gui/frame_apply.cpp:762
+msgid "Install packages"
+msgstr "Installer des paquets"
+
+#: src/gui/frame_apply.cpp:762
+msgid "Remove packages"
+msgstr "Supprimer des paquets"
+
+#: src/gui/frame_apply.cpp:762
+msgid "Upgrade packages"
+msgstr "Mettre à jour des paquets"
+
+#: src/gui/frame_apply.cpp:765
+#, c-format
+msgid "Remove the following package?"
+msgid_plural "Remove the following %zu packages?"
+msgstr[0] "Supprimer le paquet suivant ?"
+msgstr[1] "Supprimer les %zu paquets suivants ?"
+
+#: src/gui/frame_apply.cpp:768
+#, c-format
+msgid "Upgrade the following package?"
+msgid_plural "Upgrade the following %zu packages?"
+msgstr[0] "Mettre à jour le paquet suivant ?"
+msgstr[1] "Mettre à jour les %zu paquets suivants ?"
+
+#: src/gui/frame_apply.cpp:770
+#, c-format
+msgid "Install the following package?"
+msgid_plural "Install the following %zu packages?"
+msgstr[0] "Installer le paquet suivant ?"
+msgstr[1] "Installer les %zu paquets suivants ?"
+
+#: src/gui/frame_apply.cpp:912
+msgid "slackpkg had nothing to do (already up to date, or not found)."
+msgstr "slackpkg n'avait rien à faire (déjà à jour, ou introuvable)."
+
+#: src/gui/frame_apply.cpp:914
+#, c-format
+msgid "%s %s finished with exit code %d; check the log above."
+msgstr ""
+"%s %s s'est terminé avec le code de sortie %d ; voir le journal ci-dessus."
+
+#: src/gui/frame_apply.cpp:936 src/gui/frame_apply.cpp:963
+#, c-format
+msgid "could not check the dependencies (exit code %d)"
+msgstr "impossible de vérifier les dépendances (code de sortie %d)"
+
+#: src/gui/frame_apply.cpp:937
+#, c-format
+msgid "slapt-get simulation: %s"
+msgstr "simulation de slapt-get : %s"
+
+#: src/gui/frame_apply.cpp:946
+msgid "slapt-get will also install:"
+msgstr "slapt-get va aussi installer :"
+
+#: src/gui/frame_apply.cpp:947
+msgid "slapt-get will also upgrade:"
+msgstr "slapt-get va aussi mettre à jour :"
+
+#: src/gui/frame_apply.cpp:948
+msgid "slapt-get will also remove:"
+msgstr "slapt-get va aussi supprimer :"
+
+#: src/gui/frame_apply.cpp:964
+#, c-format
+msgid "slapt-src simulation: %s"
+msgstr "simulation de slapt-src : %s"
+
+#: src/gui/frame_apply.cpp:970
+msgid "slapt-src will also build and install:"
+msgstr "slapt-src va aussi compiler et installer :"
+
+#: src/gui/frame_apply.cpp:1005
+#, c-format
+msgid "%s was not changed."
+msgstr "%s n'a pas été modifié."
+
+#: src/gui/frame_apply.cpp:1007 src/gui/frame_apply.cpp:1132
+#: src/gui/frame_apply.cpp:1194
+msgid "Held packages"
+msgstr "Paquets retenus"
+
+#. TRANSLATORS: "Held" or "Released", a tool and package names
+#: src/gui/frame_apply.cpp:1011
+#, c-format
+msgid "%s (%s): %s"
+msgstr "%s (%s) : %s"
+
+#: src/gui/frame_apply.cpp:1028
+#, c-format
+msgid "Held in Silk, not shown: %s (Held... releases them)"
+msgstr "Retenus dans Silk, non affichés : %s (Retenus... les libère)"
+
+#: src/gui/frame_apply.cpp:1067
+#, c-format
+msgid "%s cannot be read."
+msgstr "Impossible de lire %s."
+
+#: src/gui/frame_apply.cpp:1067 src/gui/frame_apply.cpp:1080
+#: src/gui/frame_apply.cpp:1092 src/gui/frame_pages.cpp:35
+msgid "Hold selected"
+msgstr "Retenir la sélection"
+
+#: src/gui/frame_apply.cpp:1075
+msgid "Hold these packages?"
+msgstr "Retenir ces paquets ?"
+
+#: src/gui/frame_apply.cpp:1076
+msgid "Silk will not offer or upgrade them until you release them (Held...)."
+msgstr ""
+"Silk ne les proposera ni ne les mettra à jour tant que vous ne les aurez pas "
+"libérés (Retenus...)."
+
+#: src/gui/frame_apply.cpp:1078
+msgid ""
+"Where a tool is named too, the package is also added to that tool's list "
+"(slackpkg's and sbopkg's blacklist, slapt-get's EXCLUDE), so the tool leaves "
+"it out in the terminal too."
+msgstr ""
+"Quand un outil est aussi indiqué, le paquet est aussi ajouté à la liste de "
+"cet outil (la blacklist de slackpkg et de sbopkg, l'EXCLUDE de slapt-get), "
+"pour que l'outil le laisse aussi de côté dans le terminal."
+
+#: src/gui/frame_apply.cpp:1092 src/gui/frame_apply.cpp:1194
+#, c-format
+msgid "%s cannot be written."
+msgstr "Impossible d'écrire %s."
+
+#: src/gui/frame_apply.cpp:1096
+#, c-format
+msgid "Held (Silk): %s"
+msgstr "Retenus (Silk) : %s"
+
+#: src/gui/frame_apply.cpp:1104
+msgid "Held"
+msgstr "Retenus"
+
+#: src/gui/frame_apply.cpp:1136
+msgid "No packages are held."
+msgstr "Aucun paquet n'est retenu."
+
+#: src/gui/frame_apply.cpp:1137
+msgid ""
+"These packages are kept back: Silk (and the tools named) do not offer or "
+"upgrade them. Tick the ones to release."
+msgstr ""
+"Ces paquets sont retenus : Silk (et les outils indiqués) ne les proposent ni "
+"ne les mettent à jour. Cochez ceux à libérer."
+
+#: src/gui/frame_apply.cpp:1147
+#, c-format
+msgid ""
+"Silk's list is %s. Patterns in the tools' lists (e.g. kernel-.*) are not "
+"shown here: edit them in File > Tool configuration."
+msgstr ""
+"La liste de Silk est %s. Les motifs des listes des outils (p. ex. kernel-.*) "
+"ne sont pas affichés ici : modifiez-les dans Fichier > Configuration des "
+"outils."
+
+#: src/gui/frame_apply.cpp:1150
+msgid "Cannot be read:"
+msgstr "Illisibles :"
+
+#: src/gui/frame_apply.cpp:1156
+msgid "Release selected"
+msgstr "Libérer la sélection"
+
+#: src/gui/frame_apply.cpp:1160 src/gui/newconfigs.cpp:259
+#: src/gui/smalldialogs.cpp:182 src/gui/toolconfig.cpp:80
+#: src/gui/toolconfig.cpp:310
+msgid "Close"
+msgstr "Fermer"
+
+#: src/gui/frame_apply.cpp:1198
+#, c-format
+msgid "Released (Silk): %s"
+msgstr "Libérés (Silk) : %s"
+
+#: src/gui/frame_apply.cpp:1200
+msgid "Released"
+msgstr "Libérés"
+
+#: src/gui/frame_apply.cpp:1201
+msgid "Check for updates to see their updates again."
+msgstr "Cherchez les mises à jour pour revoir leurs mises à jour."
+
+#: src/gui/frame_jobs.cpp:63
+msgid "Starting the update check..."
+msgstr "Lancement de la recherche de mises à jour..."
+
+#: src/gui/frame_jobs.cpp:64
+msgid ""
+"Starting the update checker (it only refreshes and lists updates; no "
+"password needed)..."
+msgstr ""
+"Lancement du vérificateur de mises à jour (il actualise seulement et liste "
+"les mises à jour ; aucun mot de passe nécessaire)..."
+
+#: src/gui/frame_jobs.cpp:67
+msgid "Waiting for authentication..."
+msgstr "En attente d'authentification..."
+
+#: src/gui/frame_jobs.cpp:68
+msgid "Requesting administrator privileges..."
+msgstr "Demande des privilèges d'administrateur..."
+
+#. TRANSLATORS: a tool and its command, e.g. "Running sbopkg upgrade..."
+#: src/gui/frame_jobs.cpp:88
+#, c-format
+msgid "Running %s %s..."
+msgstr "Exécution de %s %s..."
+
+#: src/gui/frame_jobs.cpp:91
+msgid "Lost connection to the helper."
+msgstr "Connexion avec l'assistant perdue."
+
+#: src/gui/frame_jobs.cpp:110
+msgid "Administrator privileges granted."
+msgstr "Privilèges d'administrateur accordés."
+
+#: src/gui/frame_jobs.cpp:110
+msgid "Update checker ready."
+msgstr "Vérificateur de mises à jour prêt."
+
+#: src/gui/frame_jobs.cpp:163
+#, c-format
+msgid ""
+"(%zu line of output; only those about installed packages are kept in the "
+"activity log)"
+msgid_plural ""
+"(%zu lines of output; only those about installed packages are kept in the "
+"activity log)"
+msgstr[0] ""
+"(%zu ligne de sortie ; seules celles concernant des paquets installés sont "
+"gardées dans le journal d'activité)"
+msgstr[1] ""
+"(%zu lignes de sortie ; seules celles concernant des paquets installés sont "
+"gardées dans le journal d'activité)"
+
+#: src/gui/frame_jobs.cpp:175
+#, c-format
+msgid "(%s %s exited with code %d)"
+msgstr "(%s %s s'est terminé avec le code %d)"
+
+#: src/gui/frame_jobs.cpp:181
+msgid ""
+"slackpkg cannot check package signatures because the Slackware GPG key is "
+"not installed. Run 'slackpkg update gpg' as root once."
+msgstr ""
+"slackpkg ne peut pas vérifier les signatures des paquets car la clé GPG de "
+"Slackware n'est pas installée. Lancez une fois 'slackpkg update gpg' en root."
+
+#: src/gui/frame_jobs.cpp:200
+msgid ""
+"The update checker could not start: polkit refused it (is Silk's polkit "
+"policy installed?)"
+msgstr ""
+"Le vérificateur de mises à jour n'a pas pu démarrer : polkit l'a refusé (la "
+"politique polkit de Silk est-elle installée ?)"
+
+#: src/gui/frame_jobs.cpp:203
+msgid ""
+"Could not obtain administrator privileges (authentication cancelled or "
+"failed)."
+msgstr ""
+"Impossible d'obtenir les privilèges d'administrateur (authentification "
+"annulée ou échouée)."
+
+#: src/gui/frame_jobs.cpp:205
+msgid "The helper process terminated unexpectedly."
+msgstr "Le processus assistant s'est terminé de façon inattendue."
+
+#: src/gui/frame_jobs.cpp:237
+msgid "Silk - attention needed"
+msgstr "Silk - attention requise"
+
+#: src/gui/frame_jobs.cpp:241
+msgid "New configuration files (.new) were installed."
+msgstr "De nouveaux fichiers de configuration (.new) ont été installés."
+
+#: src/gui/frame_jobs.cpp:242
+msgid ""
+"The packages installed new versions of configuration files you have changed "
+"(.new files).\n"
+"Review them now?"
+msgstr ""
+"Les paquets ont installé de nouvelles versions de fichiers de configuration "
+"que vous avez modifiés (fichiers .new).\n"
+"Les examiner maintenant ?"
+
+#: src/gui/frame_jobs.cpp:244 src/gui/newconfigs.cpp:223
+msgid "Configuration files"
+msgstr "Fichiers de configuration"
+
+#: src/gui/frame_jobs.cpp:282
+msgid "Missing libraries: these programs or libraries will not start or load:"
+msgstr ""
+"Bibliothèques manquantes : ces programmes ou bibliothèques ne démarreront ou "
+"ne se chargeront pas :"
+
+#: src/gui/frame_jobs.cpp:293
+msgid "See File > Missing libraries."
+msgstr "Voir Fichier > Bibliothèques manquantes."
+
+#: src/gui/frame_jobs.cpp:341
+#, c-format
+msgid "%d operation did not complete:"
+msgid_plural "%d operations did not complete:"
+msgstr[0] "%d opération ne s'est pas terminée :"
+msgstr[1] "%d opérations ne se sont pas terminées :"
+
+#: src/gui/frame_jobs.cpp:344
+msgid "See the log for the tool's messages."
+msgstr "Voir le journal pour les messages de l'outil."
+
+#: src/gui/frame_jobs.cpp:346
+#, c-format
+msgid "Verified: the operation completed."
+msgid_plural "Verified: all %zu operations completed."
+msgstr[0] "Vérifié : l'opération s'est terminée."
+msgstr[1] "Vérifié : les %zu opérations se sont terminées."
+
+#: src/gui/frame_jobs.cpp:362
+msgid ""
+"A kernel package was upgraded. Update your initrd and boot loader (e.g. "
+"geninitrd, lilo/eliloconfig or grub-mkconfig) before rebooting."
+msgstr ""
+"Un paquet du noyau a été mis à jour. Mettez à jour votre initrd et votre "
+"chargeur d'amorçage (p. ex. geninitrd, lilo/eliloconfig ou grub-mkconfig) "
+"avant de redémarrer."
+
+#: src/gui/frame_pages.cpp:20
+msgid "Select all"
+msgstr "Tout sélectionner"
+
+#: src/gui/frame_pages.cpp:21
+msgid "Select none"
+msgstr "Ne rien sélectionner"
+
+#: src/gui/frame_pages.cpp:33
+msgid "Held..."
+msgstr "Retenus..."
+
+#: src/gui/frame_pages.cpp:34
+msgid "The packages the tools keep back, and releasing them"
+msgstr "Les paquets que les outils retiennent, et leur libération"
+
+#: src/gui/frame_pages.cpp:36
+msgid ""
+"Keep the ticked packages back: their tools will not upgrade them, in Silk "
+"and in the terminal"
+msgstr ""
+"Retenir les paquets cochés : leurs outils ne les mettront pas à jour, dans "
+"Silk et dans le terminal"
+
+#: src/gui/frame_pages.cpp:50 src/gui/tray.cpp:57
+msgid "Check for updates"
+msgstr "Chercher des mises à jour"
+
+#: src/gui/frame_pages.cpp:51
+msgid "Refresh repository data first"
+msgstr "Actualiser d'abord les données des dépôts"
+
+#: src/gui/frame_pages.cpp:63 src/gui/frame_pages.cpp:111
+#: src/gui/frame_pages.cpp:202 src/gui/pkginfo.cpp:357
+msgid "Series / Category"
+msgstr "Série / Catégorie"
+
+#: src/gui/frame_pages.cpp:65 src/gui/frame_pages.cpp:112
+#: src/gui/frame_pages.cpp:269
+msgid "Available"
+msgstr "Disponible"
+
+#: src/gui/frame_pages.cpp:78
+msgid "Upgrade selected"
+msgstr "Mettre à jour la sélection"
+
+#: src/gui/frame_pages.cpp:98
+msgid "Package name"
+msgstr "Nom du paquet"
+
+#: src/gui/frame_pages.cpp:99
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/gui/frame_pages.cpp:128 src/gui/frame_pages.cpp:280
+msgid "Install selected"
+msgstr "Installer la sélection"
+
+#: src/gui/frame_pages.cpp:172
+msgid "(other)"
+msgstr "(autres)"
+
+#: src/gui/frame_pages.cpp:179 src/gui/frame_pages.cpp:253
+#: src/gui/pkginfo.cpp:390
+msgid "Filter"
+msgstr "Filtre"
+
+#: src/gui/frame_pages.cpp:181
+msgid "Reload"
+msgstr "Recharger"
+
+#: src/gui/frame_pages.cpp:184 src/gui/frame_pages.cpp:187
+#: src/gui/frame_pages.cpp:648 src/gui/frame_pages.cpp:649
+msgid "All"
+msgstr "Toutes"
+
+#: src/gui/frame_pages.cpp:189 src/gui/frame_pages.cpp:256
+msgid "Series:"
+msgstr "Série :"
+
+#: src/gui/frame_pages.cpp:191
+msgid "Category:"
+msgstr "Catégorie :"
+
+#: src/gui/frame_pages.cpp:201
+msgid "Origin"
+msgstr "Origine"
+
+#: src/gui/frame_pages.cpp:218
+msgid "Remove selected"
+msgstr "Supprimer la sélection"
+
+#: src/gui/frame_pages.cpp:248 src/gui/frame_pages.cpp:335
+msgid "All series"
+msgstr "Toutes les séries"
+
+#: src/gui/frame_pages.cpp:250
+msgid "Only packages not installed"
+msgstr "Seulement les paquets non installés"
+
+#: src/gui/frame_pages.cpp:296
+msgid ""
+"Enable slackpkg or slapt-get in File > Preferences to install Slackware "
+"packages."
+msgstr ""
+"Activez slackpkg ou slapt-get dans Fichier > Préférences pour installer des "
+"paquets Slackware."
+
+#: src/gui/frame_pages.cpp:338
+msgid ""
+"The Slackware package list was not found. Check for updates once with "
+"slackpkg or slapt-get enabled to download it."
+msgstr ""
+"La liste des paquets Slackware est introuvable. Cherchez une fois des mises "
+"à jour avec slackpkg ou slapt-get activé pour la télécharger."
+
+#: src/gui/frame_pages.cpp:341
+msgid ""
+"Enable slackpkg or slapt-get in File > Preferences to install packages from "
+"here."
+msgstr ""
+"Activez slackpkg ou slapt-get dans Fichier > Préférences pour installer des "
+"paquets d'ici."
+
+#: src/gui/frame_pages.cpp:343
+#, c-format
+msgid "Packages are installed with %s."
+msgstr "Les paquets sont installés avec %s."
+
+#: src/gui/frame_pages.cpp:352
+#, c-format
+msgid "%zu package"
+msgid_plural "%zu packages"
+msgstr[0] "%zu paquet"
+msgstr[1] "%zu paquets"
+
+#: src/gui/frame_pages.cpp:354
+#, c-format
+msgid "(%zu security fix)"
+msgid_plural "(%zu security fixes)"
+msgstr[0] "(%zu correctif de sécurité)"
+msgstr[1] "(%zu correctifs de sécurité)"
+
+#: src/gui/frame_pages.cpp:355
+#, c-format
+msgid "%zu selected"
+msgstr "%zu sélectionnés"
+
+#: src/gui/frame_pages.cpp:387
+#, c-format
+msgid "Mirror status: %zu warning"
+msgid_plural "Mirror status: %zu warnings"
+msgstr[0] "État des miroirs : %zu avertissement"
+msgstr[1] "État des miroirs : %zu avertissements"
+
+#. TRANSLATORS: e.g. "Data refreshed 2 hours ago"
+#: src/gui/frame_pages.cpp:391
+#, c-format
+msgid "Data refreshed %s"
+msgstr "Données actualisées %s"
+
+#: src/gui/frame_pages.cpp:399
+msgid "no mirror enabled"
+msgstr "aucun miroir activé"
+
+#: src/gui/frame_pages.cpp:400
+#, c-format
+msgid "refreshed %s"
+msgstr "actualisé %s"
+
+#: src/gui/frame_pages.cpp:401
+msgid "refresh time not known"
+msgstr "heure d'actualisation inconnue"
+
+#: src/gui/frame_pages.cpp:407
+#, c-format
+msgid "newest ChangeLog entry %s"
+msgstr "entrée la plus récente du ChangeLog %s"
+
+#: src/gui/frame_pages.cpp:421
+msgid "Click to write this to the log."
+msgstr "Cliquez pour l'écrire dans le journal."
+
+#: src/gui/frame_pages.cpp:458
+#, c-format
+msgid "Silk cannot check for updates in the background: %s."
+msgstr "Silk ne peut pas chercher de mises à jour en arrière-plan : %s."
+
+#: src/gui/frame_pages.cpp:471 src/gui/frame_pages.cpp:545
+msgid "No package manager is enabled. See File > Preferences."
+msgstr ""
+"Aucun gestionnaire de paquets n'est activé. Voir Fichier > Préférences."
+
+#: src/gui/frame_pages.cpp:539
+msgid "Search terms may contain only letters, digits and . _ + - characters."
+msgstr ""
+"Les termes de recherche ne peuvent contenir que des lettres, des chiffres et "
+"les caractères . _ + -"
+
+#: src/gui/guiutil.cpp:216
+msgid "The files are identical."
+msgstr "Les fichiers sont identiques."
+
+#: src/gui/guiutil.cpp:239
+msgid ""
+"Lines starting with - are only in your current file, lines starting with + "
+"only in the new one."
+msgstr ""
+"Les lignes commençant par - ne sont que dans votre fichier actuel, celles "
+"commençant par + seulement dans le nouveau."
+
+#: src/gui/installtools.cpp:20
+msgid ""
+"slackpkg and sbopkg are not installed. With slackpkg, Silk can install and "
+"upgrade Slackware's own packages; with sbopkg, it can build and install the "
+"SlackBuilds of SlackBuilds.org.\n"
+"\n"
+"Download and install them now? slackpkg comes from mirrors.slackware.com and "
+"sbopkg from github.com/sbopkg; each is checked before it is installed."
+msgstr ""
+"slackpkg et sbopkg ne sont pas installés. Avec slackpkg, Silk peut installer "
+"et mettre à jour les paquets propres à Slackware ; avec sbopkg, il peut "
+"compiler et installer les SlackBuilds de SlackBuilds.org.\n"
+"\n"
+"Les télécharger et les installer maintenant ? slackpkg vient de mirrors."
+"slackware.com et sbopkg de github.com/sbopkg ; chacun est vérifié avant "
+"d'être installé."
+
+#: src/gui/installtools.cpp:25
+msgid "Install both"
+msgstr "Installer les deux"
+
+#: src/gui/installtools.cpp:27
+msgid ""
+"slackpkg is not installed. With it, Silk can install and upgrade Slackware's "
+"own packages.\n"
+"\n"
+"Download and install slackpkg now? Its package comes from mirrors.slackware."
+"com and is checked before it is installed."
+msgstr ""
+"slackpkg n'est pas installé. Avec lui, Silk peut installer et mettre à jour "
+"les paquets propres à Slackware.\n"
+"\n"
+"Télécharger et installer slackpkg maintenant ? Son paquet vient de mirrors."
+"slackware.com et est vérifié avant d'être installé."
+
+#: src/gui/installtools.cpp:30 src/gui/installtools.cpp:35
+#, c-format
+msgid "Install %s"
+msgstr "Installer %s"
+
+#: src/gui/installtools.cpp:32
+msgid ""
+"sbopkg is not installed. With it, Silk can build and install the SlackBuilds "
+"of SlackBuilds.org.\n"
+"\n"
+"Download and install sbopkg now? Its release package is downloaded from "
+"github.com/sbopkg and checked before it is installed."
+msgstr ""
+"sbopkg n'est pas installé. Avec lui, Silk peut compiler et installer les "
+"SlackBuilds de SlackBuilds.org.\n"
+"\n"
+"Télécharger et installer sbopkg maintenant ? Son paquet de version est "
+"téléchargé depuis github.com/sbopkg et vérifié avant d'être installé."
+
+#: src/gui/installtools.cpp:37
+msgid "You can also do this later with File > Install package managers."
+msgstr ""
+"Vous pouvez aussi le faire plus tard avec Fichier > Installer des "
+"gestionnaires de paquets."
+
+#: src/gui/installtools.cpp:38
+msgid "Welcome to Silk"
+msgstr "Bienvenue dans Silk"
+
+#: src/gui/installtools.cpp:39
+msgid "Not now"
+msgstr "Pas maintenant"
+
+#: src/gui/installtools.cpp:45
+msgid "Please wait until the running task ends."
+msgstr "Veuillez attendre la fin de la tâche en cours."
+
+#: src/gui/installtools.cpp:51
+msgid ""
+"Slackware's package from mirrors.slackware.com, checked before it is "
+"installed"
+msgstr ""
+"paquet de Slackware depuis mirrors.slackware.com, vérifié avant d'être "
+"installé"
+
+#: src/gui/installtools.cpp:52
+msgid "Silk has no slackpkg package for this Slackware release"
+msgstr "Silk n'a pas de paquet slackpkg pour cette version de Slackware"
+
+#: src/gui/installtools.cpp:53
+msgid "release package from github.com/sbopkg, checked before it is installed"
+msgstr ""
+"paquet de version depuis github.com/sbopkg, vérifié avant d'être installé"
+
+#: src/gui/installtools.cpp:54
+msgid "built from SlackBuilds.org with sbopkg"
+msgstr "compilé depuis SlackBuilds.org avec sbopkg"
+
+#: src/gui/installtools.cpp:55
+msgid "built from SlackBuilds.org with sbopkg; needs slapt-get"
+msgstr "compilé depuis SlackBuilds.org avec sbopkg ; nécessite slapt-get"
+
+#: src/gui/installtools.cpp:56 src/gui/installtools.cpp:114
+#: src/gui/installtools.cpp:128
+msgid "Install package managers"
+msgstr "Installer des gestionnaires de paquets"
+
+#: src/gui/installtools.cpp:58
+msgid "Choose the package managers to install:"
+msgstr "Choisissez les gestionnaires de paquets à installer :"
+
+#: src/gui/installtools.cpp:65
+#, c-format
+msgid "installed (%s)"
+msgstr "installé (%s)"
+
+#: src/gui/installtools.cpp:93
+msgid "Install"
+msgstr "Installer"
+
+#: src/gui/installtools.cpp:114
+msgid "Silk has no slackpkg package for this Slackware release."
+msgstr "Silk n'a pas de paquet slackpkg pour cette version de Slackware."
+
+#: src/gui/installtools.cpp:121
+#, c-format
+msgid "download %s, check its SHA-256 and install it"
+msgstr "télécharger %s, vérifier son SHA-256 et l'installer"
+
+#: src/gui/installtools.cpp:125
+msgid "download sbopkg's copy of SlackBuilds.org (sbopkg -r)"
+msgstr "télécharger la copie de SlackBuilds.org de sbopkg (sbopkg -r)"
+
+#: src/gui/installtools.cpp:126 src/gui/installtools.cpp:127
+#, c-format
+msgid "build and install %s with sbopkg"
+msgstr "compiler et installer %s avec sbopkg"
+
+#: src/gui/installtools.cpp:128
+msgid "Continue?"
+msgstr "Continuer ?"
+
+#: src/gui/installtools.cpp:128
+msgid "Silk will:"
+msgstr "Silk va :"
+
+#: src/gui/installtools.cpp:144
+#, c-format
+msgid "Installing %s did not work: see the log."
+msgstr "L'installation de %s n'a pas abouti : voir le journal."
+
+#: src/gui/installtools.cpp:145
+msgid "sbopkg's SlackBuild list"
+msgstr "la liste des SlackBuilds de sbopkg"
+
+#: src/gui/installtools.cpp:155
+msgid ""
+"slackpkg installed. Enable one mirror in /etc/slackpkg/mirrors (File > Tool "
+"configuration), then run 'slackpkg update gpg' as root once and refresh."
+msgstr ""
+"slackpkg installé. Activez un miroir dans /etc/slackpkg/mirrors (Fichier > "
+"Configuration des outils), puis lancez une fois 'slackpkg update gpg' en "
+"root et actualisez."
+
+#: src/gui/installtools.cpp:160
+msgid ""
+"slapt-get installed. Check the package source (SOURCE=) in /etc/slapt-get/"
+"slapt-getrc: File > Tool configuration."
+msgstr ""
+"slapt-get installé. Vérifiez la source des paquets (SOURCE=) dans /etc/slapt-"
+"get/slapt-getrc : Fichier > Configuration des outils."
+
+#: src/gui/newconfigs.cpp:28
+#, c-format
+msgid "Merge %s"
+msgstr "Fusionner %s"
+
+#: src/gui/newconfigs.cpp:36
+#, c-format
+msgid ""
+"For each change choose what goes into %s: your lines (red), the new ones "
+"from the package (green), or both. Lines that only the new file has are "
+"usually new options, so they are taken by default; changes to your own lines "
+"keep yours."
+msgstr ""
+"Pour chaque modification, choisissez ce qui va dans %s : vos lignes (rouge), "
+"les nouvelles du paquet (vert), ou les deux. Les lignes que seul le nouveau "
+"fichier contient sont en général de nouvelles options, elles sont donc "
+"prises par défaut ; les modifications de vos propres lignes gardent les "
+"vôtres."
+
+#: src/gui/newconfigs.cpp:67
+#, c-format
+msgid "Change %zu of %zu"
+msgstr "Modification %zu sur %zu"
+
+#: src/gui/newconfigs.cpp:79
+msgid "Keep both"
+msgstr "Garder les deux"
+
+#: src/gui/newconfigs.cpp:79
+msgid "Keep mine"
+msgstr "Garder les miennes"
+
+#: src/gui/newconfigs.cpp:79
+msgid "Take new"
+msgstr "Prendre la nouvelle"
+
+#: src/gui/newconfigs.cpp:94
+#, c-format
+msgid "Changes (%zu)"
+msgstr "Modifications (%zu)"
+
+#: src/gui/newconfigs.cpp:102
+msgid "Rebuild from the choices"
+msgstr "Refaire à partir des choix"
+
+#: src/gui/newconfigs.cpp:103
+msgid ""
+"Replace the text below by the merge of the choices (your manual edits are "
+"lost)"
+msgstr ""
+"Remplacer le texte ci-dessous par la fusion des choix (vos modifications "
+"manuelles sont perdues)"
+
+#: src/gui/newconfigs.cpp:105
+msgid "The merged file; you can still edit it."
+msgstr "Le fichier fusionné ; vous pouvez encore le modifier."
+
+#: src/gui/newconfigs.cpp:109
+msgid "Result"
+msgstr "Résultat"
+
+#: src/gui/newconfigs.cpp:113
+msgid ""
+"You edited the result by hand, so it was not rebuilt from your new choices. "
+"Press \"Rebuild from the choices\" to start again from them."
+msgstr ""
+"Vous avez modifié le résultat à la main, il n'a donc pas été refait à partir "
+"de vos nouveaux choix. Appuyez sur \"Refaire à partir des choix\" pour "
+"repartir de ceux-ci."
+
+#: src/gui/newconfigs.cpp:115 src/gui/newconfigs.cpp:165
+#: src/gui/newconfigs.cpp:194 src/gui/newconfigs.cpp:359
+#: src/gui/newconfigs.cpp:372 src/gui/newconfigs.cpp:394
+#: src/gui/newconfigs.cpp:406 src/gui/newconfigs.cpp:412
+msgid "Merge"
+msgstr "Fusionner"
+
+#: src/gui/newconfigs.cpp:122
+msgid "Save merged file..."
+msgstr "Enregistrer le fichier fusionné..."
+
+#: src/gui/newconfigs.cpp:130
+msgid "Please wait until the merged file is saved."
+msgstr "Veuillez attendre que le fichier fusionné soit enregistré."
+
+#: src/gui/newconfigs.cpp:158 src/gui/newconfigs.cpp:330
+#: src/gui/toolconfig.cpp:202 src/gui/toolconfig.cpp:383
+msgid "A package manager is still running; try again when it has finished."
+msgstr ""
+"Un gestionnaire de paquets est toujours en cours ; réessayez quand il aura "
+"terminé."
+
+#: src/gui/newconfigs.cpp:165
+msgid "The merged file is too large."
+msgstr "Le fichier fusionné est trop grand."
+
+#: src/gui/newconfigs.cpp:180 src/gui/toolconfig.cpp:222
+#, c-format
+msgid "Save %s"
+msgstr "Enregistrer %s"
+
+#: src/gui/newconfigs.cpp:181
+#, c-format
+msgid ""
+"Save the merged file? Your current file is kept as %s and %s is removed."
+msgstr ""
+"Enregistrer le fichier fusionné ? Votre fichier actuel est conservé sous %s "
+"et %s est supprimé."
+
+#: src/gui/newconfigs.cpp:192
+msgid "The merged file was not saved."
+msgstr "Le fichier fusionné n'a pas été enregistré."
+
+#: src/gui/newconfigs.cpp:229
+msgid ""
+"When a package brings a new version of a configuration file that you have "
+"changed, your file is kept and the new one is installed next to it with the "
+"extension .new.\n"
+"Compare them and choose what to do: merge them change by change, use the new "
+"file, or delete it. Files you leave here stay pending."
+msgstr ""
+"Quand un paquet apporte une nouvelle version d'un fichier de configuration "
+"que vous avez modifié, votre fichier est conservé et le nouveau est installé "
+"à côté avec l'extension .new.\n"
+"Comparez-les et choisissez quoi faire : les fusionner modification par "
+"modification, utiliser le nouveau fichier, ou le supprimer. Les fichiers que "
+"vous laissez ici restent en attente."
+
+#: src/gui/newconfigs.cpp:238
+msgid "New file"
+msgstr "Nouveau fichier"
+
+#: src/gui/newconfigs.cpp:239
+msgid "Current file"
+msgstr "Fichier actuel"
+
+#: src/gui/newconfigs.cpp:246
+msgid "Show differences"
+msgstr "Afficher les différences"
+
+#: src/gui/newconfigs.cpp:247
+msgid "Merge..."
+msgstr "Fusionner..."
+
+#: src/gui/newconfigs.cpp:248
+msgid "Use new file"
+msgstr "Utiliser le nouveau fichier"
+
+#: src/gui/newconfigs.cpp:249
+msgid "Delete new file"
+msgstr "Supprimer le nouveau fichier"
+
+#: src/gui/newconfigs.cpp:250
+msgid "Combine both, change by change; the current file is kept as .orig"
+msgstr ""
+"Combiner les deux, modification par modification ; le fichier actuel est "
+"conservé en .orig"
+
+#: src/gui/newconfigs.cpp:251
+msgid ""
+"Replace the current file with the new one; the current file is kept as .orig"
+msgstr ""
+"Remplacer le fichier actuel par le nouveau ; le fichier actuel est conservé "
+"en .orig"
+
+#: src/gui/newconfigs.cpp:252
+msgid "Delete the .new file and keep the current file unchanged"
+msgstr "Supprimer le fichier .new et garder le fichier actuel inchangé"
+
+#: src/gui/newconfigs.cpp:275
+msgid "Please wait until the current operation finishes."
+msgstr "Veuillez attendre la fin de l'opération en cours."
+
+#: src/gui/newconfigs.cpp:292
+msgid "missing (new file)"
+msgstr "absent (nouveau fichier)"
+
+#: src/gui/newconfigs.cpp:292
+msgid "present"
+msgstr "présent"
+
+#: src/gui/newconfigs.cpp:296
+msgid "No pending .new configuration files."
+msgstr "Aucun fichier de configuration .new en attente."
+
+#: src/gui/newconfigs.cpp:297
+#, c-format
+msgid "%zu pending file."
+msgid_plural "%zu pending files."
+msgstr[0] "%zu fichier en attente."
+msgstr[1] "%zu fichiers en attente."
+
+#: src/gui/newconfigs.cpp:344
+msgid "The files could not be compared; see the log."
+msgstr "Les fichiers n'ont pas pu être comparés ; voir le journal."
+
+#: src/gui/newconfigs.cpp:347
+#, c-format
+msgid "Differences: %s"
+msgstr "Différences : %s"
+
+#: src/gui/newconfigs.cpp:357
+#, c-format
+msgid "%s does not exist yet: there is nothing to merge. Use the new file."
+msgstr ""
+"%s n'existe pas encore : il n'y a rien à fusionner. Utilisez le nouveau "
+"fichier."
+
+#: src/gui/newconfigs.cpp:369
+#, c-format
+msgid ""
+"%s can only be read as root.\n"
+"Read it with administrator privileges to merge it?"
+msgstr ""
+"%s n'est lisible qu'en root.\n"
+"Le lire avec les privilèges d'administrateur pour le fusionner ?"
+
+#: src/gui/newconfigs.cpp:394
+msgid "The files could not be read; see the log."
+msgstr "Les fichiers n'ont pas pu être lus ; voir le journal."
+
+#: src/gui/newconfigs.cpp:406
+#, c-format
+msgid "Cannot merge: %s."
+msgstr "Fusion impossible : %s."
+
+#: src/gui/newconfigs.cpp:412
+msgid "The two files are identical: the .new file can simply be deleted."
+msgstr ""
+"Les deux fichiers sont identiques : le fichier .new peut simplement être "
+"supprimé."
+
+#: src/gui/newconfigs.cpp:427
+msgid ""
+"Replace these files with their new versions?\n"
+"Each current file is kept with the extension .orig."
+msgstr ""
+"Remplacer ces fichiers par leurs nouvelles versions ?\n"
+"Chaque fichier actuel est conservé avec l'extension .orig."
+
+#: src/gui/newconfigs.cpp:429
+msgid ""
+"Delete these .new files?\n"
+"Your current files stay as they are; the new versions from the packages are "
+"lost."
+msgstr ""
+"Supprimer ces fichiers .new ?\n"
+"Vos fichiers actuels restent tels quels ; les nouvelles versions des paquets "
+"sont perdues."
+
+#: src/gui/newconfigs.cpp:437
+msgid "Delete new files"
+msgstr "Supprimer les nouveaux fichiers"
+
+#: src/gui/newconfigs.cpp:437
+msgid "Use new files"
+msgstr "Utiliser les nouveaux fichiers"
+
+#: src/gui/newconfigs.cpp:444
+msgid "Not every file could be handled; see the log."
+msgstr "Tous les fichiers n'ont pas pu être traités ; voir le journal."
+
+#: src/gui/pkginfo.cpp:31 src/gui/smalldialogs.cpp:165
+msgid "File"
+msgstr "Fichier"
+
+#: src/gui/pkginfo.cpp:83
+msgid "Only installed packages"
+msgstr "Seulement les paquets installés"
+
+#: src/gui/pkginfo.cpp:90
+msgid "Needs it"
+msgstr "En a besoin"
+
+#: src/gui/pkginfo.cpp:92 src/gui/pkginfo.cpp:235
+msgid "Source"
+msgstr "Source"
+
+#: src/gui/pkginfo.cpp:97
+#, c-format
+msgid ""
+"\"%s\": installed packages whose programs or libraries use this package's "
+"shared libraries (found from the programs themselves, so Slackware's own "
+"packages are covered too). The others are declared by SlackBuilds and third-"
+"party packages. Right-click an installed package (or double-click it) to see "
+"its information."
+msgstr ""
+"\"%s\" : paquets installés dont les programmes ou bibliothèques utilisent "
+"les bibliothèques partagées de ce paquet (déterminés à partir des programmes "
+"eux-mêmes, donc les paquets propres à Slackware sont aussi couverts). Les "
+"autres sont déclarés par les SlackBuilds et les paquets tiers. Faites un "
+"clic droit sur un paquet installé (ou un double-clic) pour voir ses "
+"informations."
+
+#: src/gui/pkginfo.cpp:102 src/gui/pkginfo.cpp:155
+msgid "shared library"
+msgstr "bibliothèque partagée"
+
+#: src/gui/pkginfo.cpp:128 src/gui/pkginfo.cpp:239
+msgid "directly"
+msgstr "directement"
+
+#: src/gui/pkginfo.cpp:129 src/gui/pkginfo.cpp:239
+#, c-format
+msgid "through %s"
+msgstr "via %s"
+
+#: src/gui/pkginfo.cpp:153
+#, c-format
+msgid "a plugin uses %s"
+msgstr "un greffon utilise %s"
+
+#: src/gui/pkginfo.cpp:153
+#, c-format
+msgid "uses %s"
+msgstr "utilise %s"
+
+#: src/gui/pkginfo.cpp:159
+#, c-format
+msgid ""
+"%zu installed package needs %s: %zu declared (%zu in the repositories), %zu "
+"through its shared libraries"
+msgid_plural ""
+"%zu installed packages need %s: %zu declared (%zu in the repositories), %zu "
+"through its shared libraries"
+msgstr[0] ""
+"%zu paquet installé a besoin de %s : %zu déclarés (%zu dans les dépôts), %zu "
+"via ses bibliothèques partagées"
+msgstr[1] ""
+"%zu paquets installés ont besoin de %s : %zu déclarés (%zu dans les dépôts), "
+"%zu via ses bibliothèques partagées"
+
+#: src/gui/pkginfo.cpp:167
+#, c-format
+msgid ""
+"%zu package in the repositories declares that it needs %s, %zu installed; "
+"%zu more installed use its shared libraries"
+msgid_plural ""
+"%zu packages in the repositories declare that they need %s, %zu installed; "
+"%zu more installed use its shared libraries"
+msgstr[0] ""
+"%zu paquet des dépôts déclare avoir besoin de %s, %zu installés ; %zu autres "
+"installés utilisent ses bibliothèques partagées"
+msgstr[1] ""
+"%zu paquets des dépôts déclarent avoir besoin de %s, %zu installés ; %zu "
+"autres installés utilisent ses bibliothèques partagées"
+
+#: src/gui/pkginfo.cpp:173
+msgid "(nothing)"
+msgstr "(rien)"
+
+#: src/gui/pkginfo.cpp:233
+msgid "Declared dependencies: none"
+msgstr "Dépendances déclarées : aucune"
+
+#: src/gui/pkginfo.cpp:234
+#, c-format
+msgid "Declared dependencies: %zu, %zu not installed"
+msgstr "Dépendances déclarées : %zu, %zu non installées"
+
+#: src/gui/pkginfo.cpp:235
+msgid "Needed"
+msgstr "Requis"
+
+#: src/gui/pkginfo.cpp:266
+#, c-format
+msgid "Shared libraries: from %zu package"
+msgid_plural "Shared libraries: from %zu packages"
+msgstr[0] "Bibliothèques partagées : de %zu paquet"
+msgstr[1] "Bibliothèques partagées : de %zu paquets"
+
+#: src/gui/pkginfo.cpp:269
+#, c-format
+msgid "Shared libraries: from %zu package; %zu missing"
+msgid_plural "Shared libraries: from %zu packages; %zu missing"
+msgstr[0] "Bibliothèques partagées : de %zu paquet ; %zu manquantes"
+msgstr[1] "Bibliothèques partagées : de %zu paquets ; %zu manquantes"
+
+#: src/gui/pkginfo.cpp:273
+msgid "Libraries"
+msgstr "Bibliothèques"
+
+#: src/gui/pkginfo.cpp:276
+msgid "(not found)"
+msgstr "(introuvable)"
+
+#: src/gui/pkginfo.cpp:277
+#, c-format
+msgid "missing: %s"
+msgstr "manquante : %s"
+
+#: src/gui/pkginfo.cpp:292
+#, c-format
+msgid "for plugins: %s"
+msgstr "pour les greffons : %s"
+
+#: src/gui/pkginfo.cpp:296
+msgid "(no shared libraries from other packages)"
+msgstr "(aucune bibliothèque partagée d'autres paquets)"
+
+#: src/gui/pkginfo.cpp:299
+msgid ""
+"Declared: what its SlackBuild (REQUIRES) or slapt-get package says it needs; "
+"slapt-get's alternatives (a | b) are all listed. Shared libraries: found "
+"from its programs and libraries themselves, so Slackware's own packages are "
+"covered too. Right-click an installed package (or double-click it) to see "
+"its information."
+msgstr ""
+"Déclarées : ce que son SlackBuild (REQUIRES) ou son paquet slapt-get dit "
+"nécessiter ; les alternatives de slapt-get (a | b) sont toutes listées. "
+"Bibliothèques partagées : déterminées à partir de ses programmes et "
+"bibliothèques eux-mêmes, donc les paquets propres à Slackware sont aussi "
+"couverts. Faites un clic droit sur un paquet installé (ou un double-clic) "
+"pour voir ses informations."
+
+#: src/gui/pkginfo.cpp:330
+#, c-format
+msgid "Package information - %s"
+msgstr "Informations sur le paquet - %s"
+
+#: src/gui/pkginfo.cpp:353
+msgid "Architecture"
+msgstr "Architecture"
+
+#: src/gui/pkginfo.cpp:356
+msgid "Build"
+msgstr "Build"
+
+#: src/gui/pkginfo.cpp:361
+#, c-format
+msgid "Installed from: %s"
+msgstr "Installé depuis : %s"
+
+#: src/gui/pkginfo.cpp:402
+#, c-format
+msgid "%zu of %zu"
+msgstr "%zu sur %zu"
+
+#. TRANSLATORS: the tabs of the package information keep the form "Name (count)"
+#: src/gui/pkginfo.cpp:408
+#, c-format
+msgid "Files (%zu)"
+msgstr "Fichiers (%zu)"
+
+#: src/gui/pkginfo.cpp:423
+msgid "Replaced"
+msgstr "Remplacé"
+
+#: src/gui/pkginfo.cpp:431
+#, c-format
+msgid "History (%zu)"
+msgstr "Historique (%zu)"
+
+#: src/gui/pkginfo.cpp:441
+msgid "No changelog available for this update."
+msgstr "Aucun changelog disponible pour cette mise à jour."
+
+#: src/gui/pkginfo.cpp:450
+#, c-format
+msgid "Changelog (%zu)"
+msgstr "Changelog (%zu)"
+
+#: src/gui/pkginfo.cpp:462
+#, c-format
+msgid "Needed by (%zu)"
+msgstr "Requis par (%zu)"
+
+#: src/gui/pkginfo.cpp:466
+#, c-format
+msgid "Needs (%zu)"
+msgstr "Besoins (%zu)"
+
+#: src/gui/pkginfo.cpp:508
+#, c-format
+msgid "%s is not installed."
+msgstr "%s n'est pas installé."
+
+#: src/gui/pkginfo.cpp:508 src/gui/pkginfo.cpp:550
+msgid "Package information"
+msgstr "Informations sur le paquet"
+
+#: src/gui/pkginfo.cpp:548
+#, c-format
+msgid "No information found for %s. It may have been removed."
+msgstr "Aucune information trouvée pour %s. Il a peut-être été supprimé."
+
+#: src/gui/pkglist.cpp:21 src/gui/smalldialogs.cpp:85
+msgid "not installed"
+msgstr "non installé"
+
+#: src/gui/pkglist.cpp:22
+msgid "installed"
+msgstr "installé"
+
+#: src/gui/pkglist.cpp:22
+msgid "older version installed"
+msgstr "version plus ancienne installée"
+
+#: src/gui/prefs.cpp:35
+msgid "Preferences"
+msgstr "Préférences"
+
+#: src/gui/prefs.cpp:41
+msgid "Package managers, in order of execution (untick to disable):"
+msgstr ""
+"Gestionnaires de paquets, dans l'ordre d'exécution (décochez pour "
+"désactiver) :"
+
+#: src/gui/prefs.cpp:55
+msgid "Colours"
+msgstr "Couleurs"
+
+#: src/gui/prefs.cpp:65
+msgid "Default colours"
+msgstr "Couleurs par défaut"
+
+#: src/gui/prefs.cpp:72
+msgid "Log"
+msgstr "Journal"
+
+#: src/gui/prefs.cpp:73
+msgid "Font size (points):"
+msgstr "Taille de police (points) :"
+
+#: src/gui/prefs.cpp:78
+msgid "(also Ctrl + mouse wheel over the log)"
+msgstr "(aussi Ctrl + molette de la souris sur le journal)"
+
+#: src/gui/prefs.cpp:82
+msgid "Appearance"
+msgstr "Apparence"
+
+#: src/gui/prefs.cpp:83
+msgid "Dark mode"
+msgstr "Mode sombre"
+
+#: src/gui/prefs.cpp:91
+msgid "(the desktop theme is already dark)"
+msgstr "(le thème du bureau est déjà sombre)"
+
+#: src/gui/prefs.cpp:95
+msgid "Language:"
+msgstr "Langue :"
+
+#: src/gui/prefs.cpp:97
+msgid "System default"
+msgstr "Langue du système"
+
+#: src/gui/prefs.cpp:121
+msgid "(when Silk starts again)"
+msgstr "(au prochain démarrage de Silk)"
+
+#: src/gui/prefs.cpp:128
+msgid "System tray and login"
+msgstr "Zone de notification et connexion"
+
+#: src/gui/prefs.cpp:131
+msgid "Show an icon in the system tray"
+msgstr "Afficher une icône dans la zone de notification"
+
+#: src/gui/prefs.cpp:136
+msgid "No system tray is available on this desktop."
+msgstr "Aucune zone de notification n'est disponible sur ce bureau."
+
+#: src/gui/prefs.cpp:141
+msgid "Check for updates automatically, every"
+msgstr "Chercher les mises à jour automatiquement, toutes les"
+
+#: src/gui/prefs.cpp:145
+msgid "hours"
+msgstr "heures"
+
+#: src/gui/prefs.cpp:153
+msgid "Start Silk at login (in the tray when the icon is shown)"
+msgstr ""
+"Lancer Silk à la connexion (dans la zone de notification quand l'icône est "
+"affichée)"
+
+#: src/gui/prefs.cpp:168
+msgid "Building (sbopkg, slapt-src)"
+msgstr "Compilation (sbopkg, slapt-src)"
+
+#: src/gui/prefs.cpp:171
+msgid "Parallel build jobs (MAKEFLAGS=-jN):"
+msgstr "Tâches de compilation parallèles (MAKEFLAGS=-jN) :"
+
+#: src/gui/prefs.cpp:178
+#, c-format
+msgid "(this computer has %d processor)"
+msgid_plural "(this computer has %d processors)"
+msgstr[0] "(cet ordinateur a %d processeur)"
+msgstr[1] "(cet ordinateur a %d processeurs)"
+
+#: src/gui/prefs.cpp:181
+msgid "Unticked, Silk leaves MAKEFLAGS alone."
+msgstr "Décoché, Silk ne touche pas à MAKEFLAGS."
+
+#: src/gui/prefs.cpp:248
+msgid "The new language is used when Silk starts again."
+msgstr "La nouvelle langue sera utilisée au prochain démarrage de Silk."
+
+#: src/gui/prefs.cpp:268
+#, c-format
+msgid "Could not change starting Silk at login: %s"
+msgstr "Impossible de modifier le lancement de Silk à la connexion : %s"
+
+#: src/gui/prefs.cpp:269 src/gui/tray.cpp:178
+msgid "the path of this program is unknown"
+msgstr "le chemin de ce programme est inconnu"
+
+#: src/gui/smalldialogs.cpp:41
+msgid "About Silk"
+msgstr "À propos de Silk"
+
+#: src/gui/smalldialogs.cpp:53
+#, c-format
+msgid "Version %s"
+msgstr "Version %s"
+
+#: src/gui/smalldialogs.cpp:57
+msgid ""
+"A practical front end to the Slackware package managers slackpkg, sbopkg, "
+"slapt-get and slapt-src. It unifies their syntax and execution, so binary "
+"packages and SlackBuilds are handled alike, all just as packages."
+msgstr ""
+"Une interface pratique pour les gestionnaires de paquets de Slackware "
+"slackpkg, sbopkg, slapt-get et slapt-src. Elle unifie leur syntaxe et leur "
+"exécution, de sorte que les paquets binaires et les SlackBuilds sont traités "
+"de la même façon, tous simplement comme des paquets."
+
+#: src/gui/smalldialogs.cpp:76
+msgid "Package managers"
+msgstr "Gestionnaires de paquets"
+
+#: src/gui/smalldialogs.cpp:78
+msgid "Tested with"
+msgstr "Testé avec"
+
+#: src/gui/smalldialogs.cpp:89 src/gui/smalldialogs.cpp:100
+msgid "differs"
+msgstr "diffère"
+
+#: src/gui/smalldialogs.cpp:90 src/gui/smalldialogs.cpp:100
+msgid "ok"
+msgstr "ok"
+
+#: src/gui/smalldialogs.cpp:97
+msgid "with slackpkg+"
+msgstr "avec slackpkg+"
+
+#: src/gui/smalldialogs.cpp:107
+msgid "Credits"
+msgstr "Remerciements"
+
+#: src/gui/smalldialogs.cpp:110
+msgid ""
+"slackpkg by Roberto F. Batista and Evaldo Gardenali\n"
+"slackpkg+ by Matteo Rossini and Eric Hameleers\n"
+"sbopkg by Chess Griffin, Mauro Giachero, slakmagik and Willy Sudiarto "
+"Raharjo\n"
+"slapt-get and slapt-src by Jason Woodward"
+msgstr ""
+"slackpkg par Roberto F. Batista et Evaldo Gardenali\n"
+"slackpkg+ par Matteo Rossini et Eric Hameleers\n"
+"sbopkg par Chess Griffin, Mauro Giachero, slakmagik et Willy Sudiarto "
+"Raharjo\n"
+"slapt-get et slapt-src par Jason Woodward"
+
+#: src/gui/smalldialogs.cpp:114
+#, c-format
+msgid "Built with %s."
+msgstr "Compilé avec %s."
+
+#: src/gui/smalldialogs.cpp:117
+msgid "License"
+msgstr "Licence"
+
+#: src/gui/smalldialogs.cpp:151
+msgid "Missing libraries"
+msgstr "Bibliothèques manquantes"
+
+#: src/gui/smalldialogs.cpp:157
+msgid ""
+"Installed programs and libraries that need a shared library nothing on the "
+"system provides: they fail to start or to load. This happens when a library "
+"is upgraded to a new version (rebuild what needs it) or removed. Only shared "
+"libraries are checked."
+msgstr ""
+"Programmes et bibliothèques installés qui ont besoin d'une bibliothèque "
+"partagée que rien sur le système ne fournit : ils ne démarrent pas ou ne se "
+"chargent pas. Cela arrive quand une bibliothèque passe à une nouvelle "
+"version (recompilez ce qui en a besoin) ou est supprimée. Seules les "
+"bibliothèques partagées sont vérifiées."
+
+#: src/gui/smalldialogs.cpp:166
+msgid "Needs"
+msgstr "Besoin"
+
+#: src/gui/smalldialogs.cpp:167
+msgid "What to do"
+msgstr "Que faire"
+
+#: src/gui/smalldialogs.cpp:175
+msgid "Show plugins and modules"
+msgstr "Afficher les greffons et modules"
+
+#: src/gui/smalldialogs.cpp:181
+msgid "Check again"
+msgstr "Vérifier à nouveau"
+
+#: src/gui/smalldialogs.cpp:206
+msgid "Checking the installed programs and libraries..."
+msgstr "Vérification des programmes et bibliothèques installés..."
+
+#: src/gui/smalldialogs.cpp:230
+#, c-format
+msgid "Show plugins and modules (%zu)"
+msgstr "Afficher les greffons et modules (%zu)"
+
+#: src/gui/smalldialogs.cpp:231
+#, c-format
+msgid "%zu file checked."
+msgid_plural "%zu files checked."
+msgstr[0] "%zu fichier vérifié."
+msgstr[1] "%zu fichiers vérifiés."
+
+#: src/gui/smalldialogs.cpp:235
+msgid "No program or library is missing anything."
+msgstr "Aucun programme ni bibliothèque ne manque de rien."
+
+#: src/gui/smalldialogs.cpp:237
+#, c-format
+msgid "%zu package with missing libraries."
+msgid_plural "%zu packages with missing libraries."
+msgstr[0] "%zu paquet avec des bibliothèques manquantes."
+msgstr[1] "%zu paquets avec des bibliothèques manquantes."
+
+#: src/gui/smalldialogs.cpp:241
+#, c-format
+msgid ""
+"%zu plugin or module needs libraries that are not installed; it only fails "
+"when it is used."
+msgid_plural ""
+"%zu plugins or modules need libraries that are not installed; they only fail "
+"when they are used."
+msgstr[0] ""
+"%zu greffon ou module a besoin de bibliothèques non installées ; il n'échoue "
+"que lorsqu'il est utilisé."
+msgstr[1] ""
+"%zu greffons ou modules ont besoin de bibliothèques non installées ; ils "
+"n'échouent que lorsqu'ils sont utilisés."
+
+#: src/gui/smalldialogs.cpp:248
+msgid ""
+"slackpkg's file lists are not there, so Silk cannot tell which Slackware "
+"package has a library: they are downloaded by \"slackpkg update\"."
+msgstr ""
+"Les listes de fichiers de slackpkg sont absentes, donc Silk ne peut pas "
+"savoir quel paquet Slackware contient une bibliothèque : elles sont "
+"téléchargées par \"slackpkg update\"."
+
+#: src/gui/smalldialogs.cpp:270
+msgid "Using Silk"
+msgstr "Utiliser Silk"
+
+#: src/gui/toolconfig.cpp:28 src/gui/toolconfig.cpp:136
+#: src/gui/toolconfig.cpp:244
+msgid "Tool configuration"
+msgstr "Configuration des outils"
+
+#: src/gui/toolconfig.cpp:76
+msgid "Revert"
+msgstr "Rétablir"
+
+#: src/gui/toolconfig.cpp:77 src/gui/toolconfig.cpp:232
+msgid "Fix ownership"
+msgstr "Corriger le propriétaire"
+
+#: src/gui/toolconfig.cpp:78
+msgid "Rewrite the file unchanged, owned by root and not writable by others"
+msgstr ""
+"Réécrire le fichier inchangé, appartenant à root et non modifiable par les "
+"autres"
+
+#: src/gui/toolconfig.cpp:79
+msgid "Save..."
+msgstr "Enregistrer..."
+
+#: src/gui/toolconfig.cpp:107
+msgid "Please wait until the file is saved."
+msgstr "Veuillez attendre que le fichier soit enregistré."
+
+#: src/gui/toolconfig.cpp:119
+msgid "No configuration files of the enabled package managers were found."
+msgstr ""
+"Aucun fichier de configuration des gestionnaires de paquets activés n'a été "
+"trouvé."
+
+#: src/gui/toolconfig.cpp:134
+#, c-format
+msgid "Discard your changes to %s?"
+msgstr "Abandonner vos modifications de %s ?"
+
+#: src/gui/toolconfig.cpp:154
+msgid "(cannot read this file as your user)"
+msgstr "(ce fichier n'est pas lisible avec votre utilisateur)"
+
+#: src/gui/toolconfig.cpp:172
+msgid ""
+"This file is not owned by root: programs running as its owner could change "
+"what the package manager does as root. Saving makes it root:root."
+msgstr ""
+"Ce fichier n'appartient pas à root : des programmes exécutés par son "
+"propriétaire pourraient changer ce que le gestionnaire de paquets fait en "
+"root. L'enregistrer le rend root:root."
+
+#: src/gui/toolconfig.cpp:176
+msgid ""
+"This file can be written by other users. Saving removes that permission."
+msgstr ""
+"Ce fichier est modifiable par d'autres utilisateurs. L'enregistrer retire "
+"cette permission."
+
+#: src/gui/toolconfig.cpp:179
+msgid "Shown read-only: not readable, not UTF-8 text, or too large."
+msgstr ""
+"Affiché en lecture seule : illisible, pas du texte UTF-8, ou trop grand."
+
+#: src/gui/toolconfig.cpp:210
+#, c-format
+msgid "Warning: %s"
+msgstr "Avertissement : %s"
+
+#: src/gui/toolconfig.cpp:223
+#, c-format
+msgid "Save these changes? (the old file is kept as %s)"
+msgstr ""
+"Enregistrer ces modifications ? (l'ancien fichier est conservé sous %s)"
+
+#: src/gui/toolconfig.cpp:229
+#, c-format
+msgid ""
+"Rewrite %s unchanged, owned by root:root and not writable by other users?"
+msgstr ""
+"Réécrire %s inchangé, appartenant à root:root et non modifiable par les "
+"autres utilisateurs ?"
+
+#: src/gui/toolconfig.cpp:242
+msgid "The file was not saved."
+msgstr "Le fichier n'a pas été enregistré."
+
+#: src/gui/toolconfig.cpp:284 src/gui/toolconfig.cpp:398
+#: src/gui/toolconfig.cpp:408
+msgid "Clean caches"
+msgstr "Vider les caches"
+
+#: src/gui/toolconfig.cpp:290
+msgid ""
+"Downloaded packages and sources, and build directories, are only needed "
+"again to reinstall or rebuild; the package managers download them again when "
+"needed. Tick what to delete."
+msgstr ""
+"Les paquets et sources téléchargés, et les répertoires de compilation, ne "
+"servent à nouveau que pour réinstaller ou recompiler ; les gestionnaires de "
+"paquets les retéléchargent au besoin. Cochez ce qu'il faut supprimer."
+
+#: src/gui/toolconfig.cpp:298
+msgid "What"
+msgstr "Quoi"
+
+#: src/gui/toolconfig.cpp:299
+msgid "Location"
+msgstr "Emplacement"
+
+#: src/gui/toolconfig.cpp:308
+msgid "Refresh sizes"
+msgstr "Actualiser les tailles"
+
+#: src/gui/toolconfig.cpp:309
+msgid "Clean selected"
+msgstr "Vider la sélection"
+
+#: src/gui/toolconfig.cpp:325
+msgid "Please wait until the cleaning finishes."
+msgstr "Veuillez attendre la fin du nettoyage."
+
+#: src/gui/toolconfig.cpp:350
+#, c-format
+msgid "(%zu file)"
+msgid_plural "(%zu files)"
+msgstr[0] "(%zu fichier)"
+msgstr[1] "(%zu fichiers)"
+
+#: src/gui/toolconfig.cpp:374
+#, c-format
+msgid "Selected: %s"
+msgstr "Sélection : %s"
+
+#: src/gui/toolconfig.cpp:387
+msgid "Delete the contents of these caches?"
+msgstr "Supprimer le contenu de ces caches ?"
+
+#. TRANSLATORS: a tool, what it keeps there, the directory and the size
+#: src/gui/toolconfig.cpp:393
+#, c-format
+msgid "%s: %s in %s (%s)"
+msgstr "%s : %s dans %s (%s)"
+
+#: src/gui/toolconfig.cpp:406
+#, c-format
+msgid "Freed %s."
+msgstr "%s libérés."
+
+#: src/gui/toolconfig.cpp:407
+msgid "Not everything could be cleaned; see the log."
+msgstr "Tout n'a pas pu être nettoyé ; voir le journal."
+
+#: src/gui/tray.cpp:56
+msgid "Open Silk"
+msgstr "Ouvrir Silk"
+
+#: src/gui/tray.cpp:140
+msgid "Checking for updates..."
+msgstr "Recherche de mises à jour..."
+
+#: src/gui/tray.cpp:141
+msgid "The last update check failed (see the log)"
+msgstr "La dernière recherche de mises à jour a échoué (voir le journal)"
+
+#: src/gui/tray.cpp:142
+msgid "Updates not checked yet"
+msgstr "Mises à jour pas encore recherchées"
+
+#: src/gui/tray.cpp:143
+msgid "No updates"
+msgstr "Aucune mise à jour"
+
+#: src/gui/tray.cpp:145
+#, c-format
+msgid "%zu update available"
+msgid_plural "%zu updates available"
+msgstr[0] "%zu mise à jour disponible"
+msgstr[1] "%zu mises à jour disponibles"
+
+#: src/gui/tray.cpp:188
+#, c-format
+msgid ""
+"Silk's polkit policy for %s, with its update check action, is not installed "
+"(install Silk to /usr)"
+msgstr ""
+"La politique polkit de Silk pour %s, avec son action de recherche de mises à "
+"jour, n'est pas installée (installez Silk dans /usr)"
+
+#: src/libcheck.cpp:440
+#, c-format
+msgid "%s has it"
+msgstr "%s l'a"
+
+#: src/libcheck.cpp:464
+#, c-format
+msgid "%s has %s now"
+msgstr "%s a maintenant %s"
+
+#: src/libcheck.cpp:466
+#, c-format
+msgid "%s is installed now"
+msgstr "%s est maintenant installé"
+
+#: src/libcheck.cpp:472
+#, c-format
+msgid "only %s is installed"
+msgstr "seul %s est installé"
+
+#. TRANSLATORS: what to do about a missing library: a package, then why
+#: src/libcheck.cpp:558
+#, c-format
+msgid "install %s (%s)"
+msgstr "installer %s (%s)"
+
+#: src/libcheck.cpp:559
+#, c-format
+msgid "upgrade or reinstall %s (%s)"
+msgstr "mettre à jour ou réinstaller %s (%s)"
+
+#: src/libcheck.cpp:560
+#, c-format
+msgid "rebuild %s (%s)"
+msgstr "recompiler %s (%s)"
+
+#: src/libcheck.cpp:563
+msgid "not in Slackware; it may come from a SlackBuild"
+msgstr "pas dans Slackware ; peut venir d'un SlackBuild"
+
+#: src/merge.cpp:44 src/merge.cpp:48
+#, c-format
+msgid "%s cannot be read as your user"
+msgstr "%s n'est pas lisible avec votre utilisateur"
+
+#: src/merge.cpp:64
+msgid "cannot create a temporary file"
+msgstr "impossible de créer un fichier temporaire"
+
+#: src/merge.cpp:73
+msgid "diff failed"
+msgstr "diff a échoué"
+
+#: src/mirrorstatus.cpp:227
+#, c-format
+msgid "%s: its data was last refreshed %ld day ago."
+msgid_plural "%s: its data was last refreshed %ld days ago."
+msgstr[0] "%s : ses données ont été actualisées il y a %ld jour."
+msgstr[1] "%s : ses données ont été actualisées il y a %ld jours."
+
+#. TRANSLATORS: e.g. "slackpkg: the mirror X is behind: its newest ChangeLog entry is of 3 Jan 2026, but
+#. slapt-get's Y has one of 5 Jan 2026."
+#: src/mirrorstatus.cpp:242
+#, c-format
+msgid ""
+"%s: the mirror %s is behind: its newest ChangeLog entry is of %s, but %s's "
+"%s has one of %s."
+msgstr ""
+"%1$s : le miroir %2$s est en retard : son entrée la plus récente du "
+"ChangeLog date du %3$s, mais %5$s (%4$s) en a une du %6$s."
+
+#: src/mirrorstatus.cpp:266
+#, c-format
+msgid "%s: could not download from the mirror %s; it may be unreachable."
+msgstr ""
+"%s : impossible de télécharger depuis le miroir %s ; il est peut-être "
+"injoignable."
+
+#: src/mirrorstatus.cpp:269
+#, c-format
+msgid ""
+"%s: the mirror's file list is older than the one downloaded before; the "
+"mirror is behind."
+msgstr ""
+"%s : la liste de fichiers du miroir est plus ancienne que celle téléchargée "
+"auparavant ; le miroir est en retard."
+
+#: src/mirrorstatus.cpp:284
+#, c-format
+msgid "%s: could not download from the source %s; it may be unreachable."
+msgstr ""
+"%s : impossible de télécharger depuis la source %s ; elle est peut-être "
+"injoignable."
+
+#: src/mirrorstatus.cpp:291
+#, c-format
+msgid "%s: %s; the source may be unreachable."
+msgstr "%s : %s ; la source est peut-être injoignable."
+
+#: src/mirrorstatus.cpp:295
+#, c-format
+msgid "%s: could not sync with its repository (%s)."
+msgstr "%s : impossible de se synchroniser avec son dépôt (%s)."
+
+#: src/mirrorstatus.cpp:301
+#, c-format
+msgid ""
+"%s: the refresh failed (exit code %d); the data of its last refresh is used."
+msgstr ""
+"%s : l'actualisation a échoué (code de sortie %d) ; les données de la "
+"dernière actualisation sont utilisées."
+
+#: src/mirrorstatus.cpp:309
+msgid "just now"
+msgstr "à l'instant"
+
+#: src/mirrorstatus.cpp:310
+#, c-format
+msgid "%ld minute ago"
+msgid_plural "%ld minutes ago"
+msgstr[0] "il y a %ld minute"
+msgstr[1] "il y a %ld minutes"
+
+#: src/mirrorstatus.cpp:311
+#, c-format
+msgid "%ld hour ago"
+msgid_plural "%ld hours ago"
+msgstr[0] "il y a %ld heure"
+msgstr[1] "il y a %ld heures"
+
+#: src/mirrorstatus.cpp:312
+#, c-format
+msgid "%ld day ago"
+msgid_plural "%ld days ago"
+msgstr[0] "il y a %ld jour"
+msgstr[1] "il y a %ld jours"
+
+#: src/parsers.cpp:539
+msgid "sbopkg could not classify this version change"
+msgstr "sbopkg n'a pas pu classer ce changement de version"
+
+#: src/parsers.cpp:593
+msgid "new package"
+msgstr "nouveau paquet"
+
+#: src/runningtools.cpp:206
+#, c-format
+msgid "pid %d"
+msgstr "pid %d"
+
+#: src/runningtools.cpp:217
+#, c-format
+msgid "running since %s"
+msgstr "en cours depuis %s"
+
+#: src/slackbuilds.cpp:248
+#, c-format
+msgid "circular dependency: %s requires %s"
+msgstr "dépendance circulaire : %s requiert %s"
+
+#: src/slackbuilds.cpp:255
+#, c-format
+msgid ""
+"%s requires %s, which is neither installed nor available as a SlackBuild"
+msgstr "%s requiert %s, qui n'est ni installé ni disponible comme SlackBuild"
+
+#: src/slackbuilds.cpp:260
+#, c-format
+msgid "%s: its README lists optional dependencies (%%README%%)"
+msgstr "%s : son README liste des dépendances optionnelles (%%README%%)"

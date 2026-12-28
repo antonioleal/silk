@@ -1,6 +1,7 @@
 // Silk - SlackBuild requirements and dependency trees (see slackbuilds.h):
 // reading slapt-src's cache and sbopkg's .info files, and walking the tree.
 #include "slackbuilds.h"
+#include "i18n.h"
 #include "common.h"
 
 #include <algorithm>
@@ -244,19 +245,19 @@ std::vector<DepNode> walkDependencies(const SlackBuildRepo& repo, const std::vec
         [&](const std::string& name, const std::string& parent, int depth) {
             if (done.count(name)) return;
             if (std::find(path.begin(), path.end(), name) != path.end()) {
-                problems.push_back("circular dependency: " + parent + " requires " + name);
+                problems.push_back(fmt(tr("circular dependency: %s requires %s"), parent, name));
                 return;
             }
             auto it = repo.find(name);
             if (it == repo.end()) {
                 if (!installed.count(name))
-                    problems.push_back(parent + " requires " + name +
-                                       ", which is neither installed nor available as a SlackBuild");
+                    problems.push_back(
+                        fmt(tr("%s requires %s, which is neither installed nor available as a SlackBuild"), parent, name));
                 return;   // installed non-SlackBuild (e.g. a Slackware package): nothing to build
             }
             const SlackBuild& sb = it->second;
             if (sb.readme && readmeNoted.insert(name).second)
-                problems.push_back(name + ": its README lists optional dependencies (%README%)");
+                problems.push_back(fmt(tr("%s: its README lists optional dependencies (%%README%%)"), name));
             path.push_back(name);
             for (const auto& dep : sb.deps) visit(dep, name, depth + 1);
             path.pop_back();

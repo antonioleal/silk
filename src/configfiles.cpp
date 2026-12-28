@@ -1,6 +1,7 @@
 // Silk - the tools' configuration files Silk may edit (see configfiles.h):
 // the fixed list, the checks before saving, and the hex encoding.
 #include "configfiles.h"
+#include "i18n.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -20,14 +21,14 @@ struct Entry {
 
 // in the default order of the tools
 const Entry kFiles[] = {
-    {ToolId::Slackpkg, "/etc/slackpkg/slackpkg.conf", "slackpkg: options", true},
-    {ToolId::Slackpkg, "/etc/slackpkg/mirrors", "slackpkg: the mirror to use (exactly one enabled)", false},
-    {ToolId::Slackpkg, "/etc/slackpkg/blacklist", "slackpkg: packages it never upgrades or removes", false},
-    {ToolId::Slackpkg, "/etc/slackpkg/slackpkgplus.conf", "slackpkg+: extra repositories, priorities, options", true},
-    {ToolId::Sbopkg, "/etc/sbopkg/sbopkg.conf", "sbopkg: repository, directories, options", true},
-    {ToolId::Sbopkg, "/etc/sbopkg/blacklist", "sbopkg: packages never offered for upgrade", false},
-    {ToolId::SlaptGet, "/etc/slapt-get/slapt-getrc", "slapt-get: package sources, excludes, working directory", false},
-    {ToolId::SlaptSrc, "/etc/slapt-get/slapt-srcrc", "slapt-src: SlackBuild sources, build directory, jobs", false},
+    {ToolId::Slackpkg, "/etc/slackpkg/slackpkg.conf", N_("slackpkg: options"), true},
+    {ToolId::Slackpkg, "/etc/slackpkg/mirrors", N_("slackpkg: the mirror to use (exactly one enabled)"), false},
+    {ToolId::Slackpkg, "/etc/slackpkg/blacklist", N_("slackpkg: packages it never upgrades or removes"), false},
+    {ToolId::Slackpkg, "/etc/slackpkg/slackpkgplus.conf", N_("slackpkg+: extra repositories, priorities, options"), true},
+    {ToolId::Sbopkg, "/etc/sbopkg/sbopkg.conf", N_("sbopkg: repository, directories, options"), true},
+    {ToolId::Sbopkg, "/etc/sbopkg/blacklist", N_("sbopkg: packages never offered for upgrade"), false},
+    {ToolId::SlaptGet, "/etc/slapt-get/slapt-getrc", N_("slapt-get: package sources, excludes, working directory"), false},
+    {ToolId::SlaptSrc, "/etc/slapt-get/slapt-srcrc", N_("slapt-src: SlackBuild sources, build directory, jobs"), false},
 };
 
 // The entry of the fixed list for a path, or nullptr when it is not listed.
@@ -53,7 +54,7 @@ std::vector<ToolConfigFile> toolConfigFiles() {
     for (const auto& e : kFiles) {
         struct stat st;
         if (toolAvailable(e.tool) && lstat(e.path, &st) == 0 && S_ISREG(st.st_mode))
-            v.push_back({e.tool, e.path, e.description});
+            v.push_back({e.tool, e.path, tr(e.description)});
     }
     return v;
 }
@@ -75,23 +76,23 @@ std::vector<std::string> enabledMirrors(const std::string& content) {
 std::vector<std::string> checkConfig(const std::string& path, const std::string& content) {
     std::vector<std::string> problems;
     const Entry* e = find(path);
-    if (!e) return {"this file cannot be edited by Silk"};
-    if (content.size() > kMaxConfigSize) problems.push_back("the file is larger than Silk allows (256 KB)");
-    if (content.find('\0') != std::string::npos) problems.push_back("the text contains a NUL character");
+    if (!e) return {tr("this file cannot be edited by Silk")};
+    if (content.size() > kMaxConfigSize) problems.push_back(tr("the file is larger than Silk allows (256 KB)"));
+    if (content.find('\0') != std::string::npos) problems.push_back(tr("the text contains a NUL character"));
 
     if (path == "/etc/slackpkg/mirrors") {
         auto m = enabledMirrors(content);
-        if (m.empty()) problems.push_back("no mirror is enabled: slackpkg needs exactly one uncommented line");
+        if (m.empty()) problems.push_back(tr("no mirror is enabled: slackpkg needs exactly one uncommented line"));
         else if (m.size() > 1)
-            problems.push_back(std::to_string(m.size()) + " mirrors are enabled: slackpkg uses exactly one");
+            problems.push_back(fmt(tr("%zu mirrors are enabled: slackpkg uses exactly one"), m.size()));
     }
     if ((path == "/etc/slapt-get/slapt-getrc" || path == "/etc/slapt-get/slapt-srcrc") &&
         !hasActiveKey(content, "SOURCE"))
-        problems.push_back("there is no SOURCE= line: nothing to install from");
+        problems.push_back(tr("there is no SOURCE= line: nothing to install from"));
     if (path == "/etc/slapt-get/slapt-getrc" && !hasActiveKey(content, "WORKINGDIR"))
-        problems.push_back("there is no WORKINGDIR= line");
+        problems.push_back(fmt(tr("there is no %s line"), "WORKINGDIR="));
     if (path == "/etc/slapt-get/slapt-srcrc" && !hasActiveKey(content, "BUILDDIR"))
-        problems.push_back("there is no BUILDDIR= line");
+        problems.push_back(fmt(tr("there is no %s line"), "BUILDDIR="));
 
     if (e->shell) {   // bash -n: parse only, nothing is executed
         TempFile tmp("silk-check", content);
@@ -100,7 +101,7 @@ std::vector<std::string> checkConfig(const std::string& path, const std::string&
             // bash -n can report an error and still exit 0 (an unclosed "(" for
             // example), and says nothing about a file without errors
             if (runAndCapture({"/bin/bash", "-n", tmp.path()}, out) != 0 || !out.empty()) {
-                std::string msg = "shell syntax error";
+                std::string msg = tr("shell syntax error");
                 for (const auto& o : out) msg += ": " + trim(o.substr(o.find(':') == std::string::npos ? 0 : o.find(':') + 1));
                 problems.push_back(msg);
             }

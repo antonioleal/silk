@@ -80,21 +80,21 @@ SilkFrame::SilkFrame()
 
     // menu
     auto* file = new wxMenu;
-    file->Append(wxID_PREFERENCES, "&Preferences...\tF2");
-    file->Append(ID_TOOLCONFIG, "&Tool configuration...\tF3");
-    file->Append(ID_INSTALLTOOLS, "&Install package managers...\tF4");
-    file->Append(ID_CLEANCACHES, "C&lean caches...\tF5");
-    file->Append(ID_NEWCONFIGS, "&Configuration files (.new)...\tF6");
-    file->Append(ID_LIBCHECK, "&Missing libraries...\tF7");
+    file->Append(wxID_PREFERENCES, _("&Preferences...") + "\tF2");
+    file->Append(ID_TOOLCONFIG, _("&Tool configuration...") + "\tF3");
+    file->Append(ID_INSTALLTOOLS, _("&Install package managers...") + "\tF4");
+    file->Append(ID_CLEANCACHES, _("C&lean caches...") + "\tF5");
+    file->Append(ID_NEWCONFIGS, _("&Configuration files (.new)...") + "\tF6");
+    file->Append(ID_LIBCHECK, _("&Missing libraries...") + "\tF7");
     file->AppendSeparator();
-    file->Append(wxID_EXIT, "&Quit\tCtrl+Q");
+    file->Append(wxID_EXIT, _("&Quit") + "\tCtrl+Q");
     auto* help = new wxMenu;
-    help->Append(wxID_HELP, "&Using Silk\tF1");
+    help->Append(wxID_HELP, _("&Using Silk") + "\tF1");
     help->AppendSeparator();
-    help->Append(wxID_ABOUT, "&About Silk");
+    help->Append(wxID_ABOUT, _("&About Silk"));
     auto* bar = new wxMenuBar;
-    bar->Append(file, "&File");
-    bar->Append(help, "&Help");
+    bar->Append(file, _("&File"));
+    bar->Append(help, _("&Help"));
     SetMenuBar(bar);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { OnPreferences(); }, wxID_PREFERENCES);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { ReviewNewConfigs(); }, ID_NEWCONFIGS);
@@ -115,11 +115,12 @@ SilkFrame::SilkFrame()
     split->SetMinimumPaneSize(FromDIP(80));
 
     m_book = new wxNotebook(split, wxID_ANY);
-    m_book->AddPage(MakeDistroPage(m_book), "Slackware");
+    m_book->AddPage(MakeDistroPage(m_book), _("Slackware"));
     m_updatesPage = MakeUpdatesPage(m_book);
-    m_book->AddPage(m_updatesPage, "Updates");
-    m_book->AddPage(MakeSearchPage(m_book), "Search && Install");
-    m_book->AddPage(MakeInstalledPage(m_book), "Installed");
+    m_book->AddPage(m_updatesPage, _("Updates"));
+    m_book->AddPage(MakeSearchPage(m_book), _("Search && Install"));
+    // TRANSLATORS: the tab of the installed packages (plural where the language has it)
+    m_book->AddPage(MakeInstalledPage(m_book), wxGETTEXT_IN_CONTEXT("tab", "Installed"));
     m_book->SetSelection(static_cast<size_t>(m_book->FindPage(m_updatesPage)));   // start on Updates
     // Alt+1 ... Alt+4 show the tabs, from Slackware to Installed
     {
@@ -157,11 +158,11 @@ SilkFrame::SilkFrame()
     // the current operation: it keeps the width the row gives it (all that
     // is left), whatever the text; a line too long ends in "..." and shows
     // whole as a tooltip (and in the log)
-    m_jobText = new wxStaticText(logPanel, wxID_ANY, "Ready", wxDefaultPosition, wxDefaultSize,
+    m_jobText = new wxStaticText(logPanel, wxID_ANY, _("Ready"), wxDefaultPosition, wxDefaultSize,
                                  wxST_NO_AUTORESIZE | wxST_ELLIPSIZE_END);
-    m_cancel = new wxButton(logPanel, wxID_ANY, "Cancel");
+    m_cancel = new wxButton(logPanel, wxID_ANY, _("Cancel"));
     m_cancel->Disable();
-    auto* clear = new wxButton(logPanel, wxID_ANY, "Clear log");
+    auto* clear = new wxButton(logPanel, wxID_ANY, _("Clear log"));
     row->Add(m_gauge, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
     row->Add(m_jobText, 1, wxALIGN_CENTER_VERTICAL);
     row->Add(m_cancel, 0, wxLEFT, FromDIP(6));
@@ -251,8 +252,9 @@ SilkFrame::SilkFrame()
     LogSession();
     WarnToolVersions();
     RefreshLibIndex(false);
-    Log("Silk ready. Administrator privileges are requested (once) when the first "
-        "package manager runs.\n", LogInfo);
+    Log(_("Silk ready. Administrator privileges are requested (once) when the first package manager runs.") +
+            "\n",
+        LogInfo);
     m_startTime = time(nullptr);
     WatchTrayHost();
     UpdateTray();
@@ -274,6 +276,7 @@ void SilkFrame::LoadConfig() {
     m_autoHours = s.autoCheckHours;
     m_lastAutoCheck = s.lastAutoCheck;
     m_makeJobs = s.makeJobs;
+    m_language = s.language;
     ApplyDarkMode(m_darkMode);   // before any window is made
     for (const auto& t : s.tools) {
         wxColour c(U(t.colour));
@@ -293,7 +296,8 @@ void SilkFrame::SaveConfig() {
     s.autoCheckHours = m_autoHours;
     s.lastAutoCheck = m_lastAutoCheck;
     s.makeJobs = m_makeJobs;
-    if (!silk::saveSettings(s)) Log("Could not save settings to " + U(silk::configPath()) + "\n", LogError);
+    s.language = m_language;
+    if (!silk::saveSettings(s)) Log(wxString::Format(_("Could not save settings to %s"), U(silk::configPath())) + "\n", LogError);
 }
 
 wxColour SilkFrame::ColourFor(ToolId id) const {
@@ -308,25 +312,25 @@ std::vector<ToolId> SilkFrame::ActiveTools() {
         if (t.enabled) {
             if (silk::toolAvailable(t.id)) v.push_back(t.id);
             else if (m_missingNoted.insert(t.id).second)   // say it once per session
-                Log(wxString::Format("%s is enabled but not installed; it is skipped.\n", silk::toolName(t.id)),
+                Log(wxString::Format(_("%s is enabled but not installed; it is skipped."), silk::toolName(t.id)) + "\n",
                     LogInfo);
         }
     return v;
 }
 
 void SilkFrame::UpdateStatusBar() {
-    wxString s = "Tools: ";
+    wxString s = _("Tools:") + " ";
     int n = 0;
     for (const auto& t : m_tools)
         if (t.enabled) {
             ++n;
             s += wxString::Format("%s%d %s%s", n > 1 ? ",  " : "", n, silk::toolName(t.id),
-                                  !silk::toolAvailable(t.id) ? " (not installed)"
+                                  !silk::toolAvailable(t.id) ? " " + _("(not installed)")
                                   : t.id == ToolId::Slackpkg && !silk::slackpkgPlusVersion(m_installedMap).empty()
-                                      ? " (with slackpkg+)"
-                                      : "");
+                                      ? " " + _("(with slackpkg+)")
+                                      : wxString());
         }
-    if (!n) s += "none enabled (see File > Preferences)";
+    if (!n) s += _("none enabled (see File > Preferences)");
     SetStatusText(s);
     UpdateMirrorStatus();
 }
@@ -338,7 +342,7 @@ void SilkFrame::SetBusy(bool busy) {
     m_cancel->Enable(busy);
     if (!busy) {
         m_gauge->SetValue(0);
-        SetJobText("Ready");
+        SetJobText(_("Ready"));
     }
 }
 
@@ -348,15 +352,14 @@ void SilkFrame::OnCancel() {
     if (!m_busy) return;
     silk::activity::write("ACTION", "Cancel pressed");
     if (m_current && m_current->modifiesSystem &&
-        wxMessageBox("Interrupting an installation may leave a package half installed.\n"
-                     "Interrupt anyway?",
-                     "Cancel", wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES)
+        wxMessageBox(_("Interrupting an installation may leave a package half installed.\nInterrupt anyway?"),
+                     _("Cancel"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES)
         return;
     m_cancelRequested = true;
     m_queue.clear();
     if (m_current && m_helper) {
         m_helper->Send({"KILL"});
-        Log("Interrupting...\n", LogInfo);
+        Log(_("Interrupting...") + "\n", LogInfo);
     } else {
         // still waiting for authentication
         m_helper.reset();
@@ -387,7 +390,7 @@ void SilkFrame::LogSession() {
                                              silk::ToolVersion{ToolId::Slackpkg, plus, silk::slackpkgPlusTested()}.testedText() + ")");
     silk::activity::write("SESSION", "Settings: " + silk::configPath() + "; installed packages: " +
                                          std::to_string(m_installedMap.size()));
-    Log("Activity log: " + U(silk::activity::path()) + "\n", LogInfo);
+    Log(wxString::Format(_("Activity log: %s"), U(silk::activity::path())) + "\n", LogInfo);
 }
 
 // Silk reads the tools' output; a different version may print it
@@ -395,13 +398,16 @@ void SilkFrame::LogSession() {
 void SilkFrame::WarnToolVersions() {
     if (std::string plus = silk::slackpkgPlusVersion(m_installedMap); !plus.empty() && ToolEnabled(ToolId::Slackpkg)) {
         silk::ToolVersion v{ToolId::Slackpkg, plus, silk::slackpkgPlusTested()};
-        Log("slackpkg+ " + U(plus) + " is installed: slackpkg also uses the repositories set in "
-            "/etc/slackpkg/slackpkgplus.conf, which you can edit in File > Tool configuration.\n",
+        Log(wxString::Format(_("slackpkg+ %s is installed: slackpkg also uses the repositories set in "
+                               "/etc/slackpkg/slackpkgplus.conf, which you can edit in File > Tool configuration."),
+                             U(plus)) +
+                "\n",
             LogInfo);
         if (v.differs())
-            Log(wxString::Format("slackpkg+ %s is installed, but Silk was tested with %s. If slackpkg's results "
-                                 "look wrong, its output may have changed.\n",
-                                 U(plus), U(v.testedText())),
+            Log(wxString::Format(_("slackpkg+ %s is installed, but Silk was tested with %s. If slackpkg's results "
+                                   "look wrong, its output may have changed."),
+                                 U(plus), U(v.testedText())) +
+                    "\n",
                 LogWarning);
     }
     for (const auto& v : silk::toolVersions(m_installedMap)) {
@@ -409,9 +415,10 @@ void SilkFrame::WarnToolVersions() {
         for (const auto& t : m_tools)
             if (t.id == v.tool) enabled = t.enabled;
         if (!enabled || !v.differs()) continue;
-        Log(wxString::Format("%s %s is installed, but Silk was tested with %s. If its results look wrong, "
-                             "its output may have changed.\n",
-                             silk::toolName(v.tool), U(v.installed), U(v.testedText())),
+        Log(wxString::Format(_("%s %s is installed, but Silk was tested with %s. If its results look wrong, "
+                               "its output may have changed."),
+                             silk::toolName(v.tool), U(v.installed), U(v.testedText())) +
+                "\n",
             LogWarning);
     }
 }
@@ -438,7 +445,7 @@ void SilkFrame::OnClose(wxCloseEvent& e) {
         return;
     }
     if (m_busy && e.CanVeto() &&
-        wxMessageBox("A package manager is still running. Quit and interrupt it?", "Quit",
+        wxMessageBox(_("A package manager is still running. Quit and interrupt it?"), _("Quit"),
                      wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES) {
         e.Veto();
         return;

@@ -28,7 +28,7 @@ public:
     explicit FileList(wxWindow* parent)
         : wxListCtrl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                      wxLC_REPORT | wxLC_VIRTUAL | wxLC_NO_HEADER | wxLC_SINGLE_SEL) {
-        AppendColumn("File", wxLIST_FORMAT_LEFT, FromDIP(640));
+        AppendColumn(_("File"), wxLIST_FORMAT_LEFT, FromDIP(640));
     }
     // Shows the entries of *all (not copied; must outlive the list) containing
     // filter, ignoring case.
@@ -80,25 +80,26 @@ public:
         m_summary = new wxStaticText(this, wxID_ANY, "");
         m_summary->SetFont(m_summary->GetFont().Bold());
         s->Add(m_summary, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(6));
-        m_only = new wxCheckBox(this, wxID_ANY, "Only installed packages");
+        m_only = new wxCheckBox(this, wxID_ANY, _("Only installed packages"));
         m_only->SetValue(true);
         m_only->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { Fill(); });
         s->Add(m_only, 0, wxALL, FromDIP(6));
         m_list = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                                 wxLC_REPORT | wxLC_HRULES | wxLC_SINGLE_SEL);
-        m_list->AppendColumn("Package", wxLIST_FORMAT_LEFT, FromDIP(190));
-        m_list->AppendColumn("Needs it", wxLIST_FORMAT_LEFT, FromDIP(190));
-        m_list->AppendColumn("Installed", wxLIST_FORMAT_LEFT, FromDIP(170));
-        m_list->AppendColumn("Source", wxLIST_FORMAT_LEFT, FromDIP(110));
+        m_list->AppendColumn(_("Package"), wxLIST_FORMAT_LEFT, FromDIP(190));
+        m_list->AppendColumn(_("Needs it"), wxLIST_FORMAT_LEFT, FromDIP(190));
+        m_list->AppendColumn(_("Installed"), wxLIST_FORMAT_LEFT, FromDIP(170));
+        m_list->AppendColumn(_("Source"), wxLIST_FORMAT_LEFT, FromDIP(110));
         LinkPackages(m_list, installed, open);
         m_resort = MakeSortable(m_list);
         s->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
         auto* note = new wxStaticText(this, wxID_ANY,
-                                      "\"shared library\": installed packages whose programs or libraries use this "
-                                      "package's shared libraries (found from the programs themselves, so Slackware's "
-                                      "own packages are covered too). The others are declared by SlackBuilds and "
-                                      "third-party packages. Right-click an installed package (or double-click it) to see its "
-                                      "information.");
+                                      wxString::Format(_("\"%s\": installed packages whose programs or libraries use this "
+                                        "package's shared libraries (found from the programs themselves, so Slackware's "
+                                        "own packages are covered too). The others are declared by SlackBuilds and "
+                                        "third-party packages. Right-click an installed package (or double-click it) to see "
+                                        "its information."),
+                                                       _("shared library")));
         note->Wrap(FromDIP(640));
         note->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
         s->Add(note, 0, wxALL, FromDIP(6));
@@ -124,9 +125,9 @@ private:
         for (size_t i = 0; i < deps.size(); ++i) {
             const auto& d = deps[i];
             long item = m_list->InsertItem(static_cast<long>(i), U(d.name));
-            m_list->SetItem(item, 1, d.depth == 1 ? wxString("directly")
-                                                  : wxString::Format("through %s", U(d.via)));
-            m_list->SetItem(item, 2, d.installed.empty() ? wxString("no") : U(d.installed));
+            m_list->SetItem(item, 1, d.depth == 1 ? _("directly")
+                                                  : wxString::Format(_("through %s"), U(d.via)));
+            m_list->SetItem(item, 2, d.installed.empty() ? _("no") : U(d.installed));
             m_list->SetItem(item, 3, U(d.source));
             if (!d.installed.empty()) ++installedCount;
             else m_list->SetItemTextColour(item, wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
@@ -149,21 +150,27 @@ private:
                 }
                 if (use.libraries.size() > 2) libsText += wxString::Format(" +%zu", use.libraries.size() - 2);
                 long item = m_list->InsertItem(row++, U(kv.first));
-                m_list->SetItem(item, 1, (use.pluginOnly ? "a plugin uses " : "uses ") + libsText);
+                m_list->SetItem(item, 1, wxString::Format(use.pluginOnly ? _("a plugin uses %s") : _("uses %s"), libsText));
                 m_list->SetItem(item, 2, U(use.version));
-                m_list->SetItem(item, 3, "shared library");
+                m_list->SetItem(item, 3, _("shared library"));
                 ++libCount;
             }
         if (only)
-            m_summary->SetLabel(wxString::Format("%zu installed package(s) need %s: %zu declared (%zu in the "
-                                                 "repositories), %zu through its shared libraries",
+            m_summary->SetLabel(wxString::Format(wxPLURAL("%zu installed package needs %s: %zu declared (%zu in the "
+                                                          "repositories), %zu through its shared libraries",
+                                                          "%zu installed packages need %s: %zu declared (%zu in the "
+                                                          "repositories), %zu through its shared libraries",
+                                                          installedCount + libCount),
                                                  installedCount + libCount, U(m_target), installedCount, inRepo,
                                                  libCount));
         else
-            m_summary->SetLabel(wxString::Format("%zu package(s) in the repositories declare that they need %s, "
-                                                 "%zu installed; %zu more installed use its shared libraries",
+            m_summary->SetLabel(wxString::Format(wxPLURAL("%zu package in the repositories declares that it needs %s, "
+                                                          "%zu installed; %zu more installed use its shared libraries",
+                                                          "%zu packages in the repositories declare that they need %s, "
+                                                          "%zu installed; %zu more installed use its shared libraries",
+                                                          deps.size()),
                                                  deps.size(), U(m_target), installedCount, libCount));
-        if (row == 0) m_list->InsertItem(0, "(nothing)");
+        if (row == 0) m_list->InsertItem(0, _("(nothing)"));
         m_resort();   // in the order the user chose, if any
         Layout();
     }
@@ -223,14 +230,14 @@ public:
             packages.insert(d.name);
             if (d.installed.empty()) ++missing;
         }
-        heading(deps.empty() ? wxString("Declared dependencies: none")
-                             : wxString::Format("Declared dependencies: %zu, %zu not installed", deps.size(), missing));
-        auto* declared = list({{"Package", 190}, {"Needed", 190}, {"Installed", 170}, {"Source", 110}});
+        heading(deps.empty() ? _("Declared dependencies: none")
+                             : wxString::Format(_("Declared dependencies: %zu, %zu not installed"), deps.size(), missing));
+        auto* declared = list({{_("Package"), 190}, {_("Needed"), 190}, {_("Installed"), 170}, {_("Source"), 110}});
         for (size_t i = 0; i < deps.size(); ++i) {
             const auto& d = deps[i];
             long item = declared->InsertItem(static_cast<long>(i), U(d.name));
-            declared->SetItem(item, 1, d.depth == 1 ? wxString("directly") : "through " + U(d.via));
-            declared->SetItem(item, 2, d.installed.empty() ? wxString("no") : U(d.installed));
+            declared->SetItem(item, 1, d.depth == 1 ? _("directly") : wxString::Format(_("through %s"), U(d.via)));
+            declared->SetItem(item, 2, d.installed.empty() ? _("no") : U(d.installed));
             declared->SetItem(item, 3, U(d.source));
             if (d.installed.empty()) declared->SetItemTextColour(item, grey);
         }
@@ -256,14 +263,18 @@ public:
         std::set<std::string> lostLibs;
         for (const auto& m : libs.check.missing)
             if (m.package == id && lostLibs.insert(m.library).second) lost.push_back(&m);
-        heading(lost.empty() ? wxString::Format("Shared libraries: from %zu package(s)", providers.size())
-                             : wxString::Format("Shared libraries: from %zu package(s); %zu missing", providers.size(),
-                                                lost.size()));
-        auto* shared = list({{"Package", 190}, {"Libraries", 300}, {"Installed", 170}});
+        heading(lost.empty() ? wxString::Format(wxPLURAL("Shared libraries: from %zu package",
+                                                         "Shared libraries: from %zu packages", providers.size()),
+                                                providers.size())
+                             : wxString::Format(wxPLURAL("Shared libraries: from %zu package; %zu missing",
+                                                         "Shared libraries: from %zu packages; %zu missing",
+                                                         providers.size()),
+                                                providers.size(), lost.size()));
+        auto* shared = list({{_("Package"), 190}, {_("Libraries"), 300}, {_("Installed"), 170}});
         long row = 0;
         for (const auto* m : lost) {
-            long item = shared->InsertItem(row++, m->fixName.empty() ? wxString("(not found)") : U(m->fixName));
-            shared->SetItem(item, 1, "missing: " + U(m->library));
+            long item = shared->InsertItem(row++, m->fixName.empty() ? _("(not found)") : U(m->fixName));
+            shared->SetItem(item, 1, wxString::Format(_("missing: %s"), U(m->library)));
             shared->SetItem(item, 2, U(silk::fixText(*m)));
             shared->SetItemTextColour(item, HueColour(Hue::Warning));
         }
@@ -278,16 +289,18 @@ public:
                 }
                 if (use.libraries.size() > 3) text += wxString::Format(" +%zu", use.libraries.size() - 3);
                 long item = shared->InsertItem(row++, U(pkg));
-                shared->SetItem(item, 1, (use.pluginOnly ? "for plugins: " : "") + text);
+                shared->SetItem(item, 1, use.pluginOnly ? wxString::Format(_("for plugins: %s"), text) : text);
                 shared->SetItem(item, 2, U(use.version));
             }
-        if (row == 0) shared->InsertItem(0, id.empty() ? "(not installed)" : "(no shared libraries from other packages)");
+        if (row == 0)
+            shared->InsertItem(0, id.empty() ? _("(not installed)") : _("(no shared libraries from other packages)"));
 
         auto* note = new wxStaticText(this, wxID_ANY,
-                                      "Declared: what its SlackBuild (REQUIRES) or slapt-get package says it needs; "
-                                      "slapt-get's alternatives (a | b) are all listed. Shared libraries: found "
-                                      "from its programs and libraries themselves, so Slackware's own packages are "
-                                      "covered too. Right-click an installed package (or double-click it) to see its information.");
+                                      _("Declared: what its SlackBuild (REQUIRES) or slapt-get package says it needs; "
+                                        "slapt-get's alternatives (a | b) are all listed. Shared libraries: found "
+                                        "from its programs and libraries themselves, so Slackware's own packages are "
+                                        "covered too. Right-click an installed package (or double-click it) to see its "
+                                        "information."));
         note->Wrap(FromDIP(640));
         note->SetForegroundColour(grey);
         s->Add(note, 0, wxALL, FromDIP(6));
@@ -314,7 +327,7 @@ public:
     PkgInfoDialog(wxWindow* parent, silk::PkgInfo info, const wxString& origin, const wxString& series,
                   PkgInfoSourcePtr source, std::function<void(const std::string&, PkgInfoDialog*)> open,
                   std::optional<std::vector<silk::PackageChange>> changes = std::nullopt)
-        : wxDialog(parent, wxID_ANY, "Package information - " + U(info.name), wxDefaultPosition, wxDefaultSize,
+        : wxDialog(parent, wxID_ANY, wxString::Format(_("Package information - %s"), U(info.name)), wxDefaultPosition, wxDefaultSize,
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           m_info(std::move(info)), m_source(std::move(source)) {
         const silk::InstalledMap& installed = m_source->installed;
@@ -335,16 +348,17 @@ public:
             grid->Add(l);
             grid->Add(PlainText(this, value.empty() ? wxString("-") : value));
         };
-        add("Version", U(i.version));
-        add("Installed", i.installed ? wxDateTime(i.installed).Format("%Y-%m-%d %H:%M") : wxString());
-        add("Architecture", U(i.arch));
-        add("Size", U(i.uncompressedSize) + " (package " + U(i.compressedSize) + ")");
-        add("Build", origin.empty() ? U(i.build) : U(i.build) + "  (" + origin + ")");
-        add("Series / Category", series);
+        add(_("Version"), U(i.version));
+        add(_("Installed"), i.installed ? wxDateTime(i.installed).Format("%Y-%m-%d %H:%M") : wxString());
+        add(_("Architecture"), U(i.arch));
+        // TRANSLATORS: the installed size, then the size of the package file
+        add(_("Size"), wxString::Format(_("%s (package %s)"), U(i.uncompressedSize), U(i.compressedSize)));
+        add(_("Build"), origin.empty() ? U(i.build) : U(i.build) + "  (" + origin + ")");
+        add(_("Series / Category"), series);
         grid->AddGrowableCol(1);
         grid->AddGrowableCol(3);
         s->Add(grid, 0, wxEXPAND | wxALL, FromDIP(12));
-        auto* from = PlainText(this, "Installed from: " + U(i.location), wxST_ELLIPSIZE_MIDDLE);
+        auto* from = PlainText(this, wxString::Format(_("Installed from: %s"), U(i.location)), wxST_ELLIPSIZE_MIDDLE);
         from->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
         from->SetToolTip(U(i.location));
         s->Add(from, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
@@ -367,13 +381,13 @@ public:
             if (e.GetMouseEvent().LeftUp())
                 wxLaunchDefaultBrowser(desc->GetRange(e.GetURLStart(), e.GetURLEnd()));
         });
-        book->AddPage(desc, "Description");
+        book->AddPage(desc, _("Description"));
 
         // Files, with a filter
         auto* fp = new wxPanel(book);
         auto* fs = new wxBoxSizer(wxVERTICAL);
         auto* filter = new wxSearchCtrl(fp, wxID_ANY);
-        filter->SetDescriptiveText("Filter");
+        filter->SetDescriptiveText(_("Filter"));
         filter->ShowCancelButton(true);
         auto* count = new wxStaticText(fp, wxID_ANY, "");
         auto* frow = new wxBoxSizer(wxHORIZONTAL);
@@ -385,35 +399,36 @@ public:
         fp->SetSizer(fs);
         auto refill = [this, files, count](const wxString& f) {
             files->SetFiles(&m_info.files, f);
-            count->SetLabel(wxString::Format("%zu of %zu", files->Shown(), m_info.files.size()));
+            count->SetLabel(wxString::Format(_("%zu of %zu"), files->Shown(), m_info.files.size()));
         };
         refill("");
         filter->Bind(wxEVT_TEXT, [filter, refill](wxCommandEvent&) { refill(filter->GetValue()); });
         filter->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [filter](wxCommandEvent&) { filter->Clear(); });
-        book->AddPage(fp, wxString::Format("Files (%zu)", i.files.size()));
+        // TRANSLATORS: the tabs of the package information keep the form "Name (count)"
+        book->AddPage(fp, wxString::Format(_("Files (%zu)"), i.files.size()));
 
         // Install script
         if (!i.installScript.empty()) {
             auto* script = new wxTextCtrl(book, wxID_ANY, U(i.installScript), wxDefaultPosition, wxDefaultSize,
                                           wxTE_MULTILINE | wxTE_READONLY | wxTE_DONTWRAP);
             script->SetFont(MonoFont());
-            book->AddPage(script, "Install script");
+            book->AddPage(script, _("Install script"));
         }
 
         // Earlier versions
         if (!i.history.empty()) {
             auto* hist = new wxListCtrl(book, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_HRULES);
-            hist->AppendColumn("Version", wxLIST_FORMAT_LEFT, FromDIP(220));
-            hist->AppendColumn("Installed", wxLIST_FORMAT_LEFT, FromDIP(150));
-            hist->AppendColumn("Replaced", wxLIST_FORMAT_LEFT, FromDIP(200));
+            hist->AppendColumn(_("Version"), wxLIST_FORMAT_LEFT, FromDIP(220));
+            hist->AppendColumn(_("Installed"), wxLIST_FORMAT_LEFT, FromDIP(150));
+            hist->AppendColumn(_("Replaced"), wxLIST_FORMAT_LEFT, FromDIP(200));
             long n = 0;
             for (auto it = i.history.rbegin(); it != i.history.rend(); ++it, ++n) {   // newest first
                 long item = hist->InsertItem(n, U(it->version));
                 hist->SetItem(item, 1, it->installed ? wxDateTime(it->installed).Format("%Y-%m-%d %H:%M") : wxString());
-                hist->SetItem(item, 2, it->replaced.empty() ? wxString("removed")
-                                                            : "upgraded " + U(it->replaced.substr(0, 16)));
+                hist->SetItem(item, 2, it->replaced.empty() ? _("removed")
+                                                            : wxString::Format(_("upgraded %s"), U(it->replaced.substr(0, 16))));
             }
-            book->AddPage(hist, wxString::Format("History (%zu)", i.history.size()));
+            book->AddPage(hist, wxString::Format(_("History (%zu)"), i.history.size()));
         }
 
         // What the pending update changes, from the tool's ChangeLog
@@ -421,9 +436,9 @@ public:
             wxString text;
             for (const auto& c : *changes) {
                 if (!text.empty()) text += "\n\n";
-                text += U(c.date) + (c.security ? "  (security)" : "") + "\n" + U(c.text);
+                text += U(c.date) + (c.security ? "  " + _("(security)") : wxString()) + "\n" + U(c.text);
             }
-            if (changes->empty()) text = "No changelog available for this update.";
+            if (changes->empty()) text = _("No changelog available for this update.");
             auto* log = new wxTextCtrl(book, wxID_ANY, "", wxDefaultPosition, wxDefaultSize,
                                        wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2 | wxTE_AUTO_URL | wxTE_DONTWRAP);
             log->SetFont(MonoFont());   // the ChangeLog's indentation
@@ -432,7 +447,7 @@ public:
             log->Bind(wxEVT_TEXT_URL, [log](wxTextUrlEvent& e) {
                 if (e.GetMouseEvent().LeftUp()) wxLaunchDefaultBrowser(log->GetRange(e.GetURLStart(), e.GetURLEnd()));
             });
-            book->AddPage(log, wxString::Format("Changelog (%zu)", changes->size()));
+            book->AddPage(log, wxString::Format(_("Changelog (%zu)"), changes->size()));
         }
 
         // Packages that need this one, and what it needs; a click on one opens
@@ -444,11 +459,11 @@ public:
             });
         };
         auto* needed = new RevDepsPanel(book, i.name, installed, index, libs, openOne);
-        book->AddPage(needed, wxString::Format("Needed by (%zu)", needed->InstalledUsers()));
+        book->AddPage(needed, wxString::Format(_("Needed by (%zu)"), needed->InstalledUsers()));
         auto inst = installed.find(i.name);
         auto* needs = new NeedsPanel(book, i.name, inst == installed.end() ? "" : inst->second, installed, index,
                                      libs, openOne);
-        book->AddPage(needs, wxString::Format("Needs (%zu)", needs->Packages()));
+        book->AddPage(needs, wxString::Format(_("Needs (%zu)"), needs->Packages()));
         m_book = book;
 
         s->Add(book, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
@@ -490,7 +505,8 @@ private:
 void SilkFrame::ShowPackageInfo(const PkgRow& row, wxWindow* owner) {
     if (!owner) owner = this;
     if (!m_installedMap.count(row.name)) {
-        wxMessageBox(U(row.name) + " is not installed.", "Package information", wxOK | wxICON_INFORMATION, owner);
+        wxMessageBox(wxString::Format(_("%s is not installed."), U(row.name)), _("Package information"),
+                     wxOK | wxICON_INFORMATION, owner);
         return;
     }
     for (const auto& w : m_infoWindows)   // already open: bring it forward
@@ -529,9 +545,9 @@ void SilkFrame::OpenPackageInfo(const std::string& name, const PkgRow* row, PkgI
     auto it = source->installed.find(name);
     silk::PkgInfo info;
     if (it == source->installed.end() || !silk::readPackageInfo(it->second, info)) {
-        wxMessageBox("No information found for " + U(it == source->installed.end() ? name : it->second) +
-                         ". It may have been removed.",
-                     "Package information", wxOK | wxICON_WARNING, from ? static_cast<wxWindow*>(from) : this);
+        wxMessageBox(wxString::Format(_("No information found for %s. It may have been removed."),
+                                      U(it == source->installed.end() ? name : it->second)),
+                     _("Package information"), wxOK | wxICON_WARNING, from ? static_cast<wxWindow*>(from) : this);
         return;
     }
     PkgRow shown;   // the series is judged from the row: the one clicked, or one made for the package

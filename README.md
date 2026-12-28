@@ -86,8 +86,12 @@ the ChangeLogs the tools download when they refresh: slackpkg's (and slackpkg+'s
 repositories), slapt-get's and sbopkg's. slapt-src keeps no ChangeLog, so its
 updates show none; SlackBuilds.org's ChangeLog marks no security fixes.
 
-The tools that are used, their order and their colours, the log font size and
-dark mode are set in *File > Preferences*.
+The tools that are used, their order and their colours, the log font size,
+dark mode and the language are set in *File > Preferences*.
+
+Silk speaks English, German, Spanish, French, Italian and Portuguese
+(Portugal): *System default* follows the desktop's language, or choose one in
+Preferences. The terminal mode follows `LANG`. The help pages are in English.
 
 **Some screenshots**
 

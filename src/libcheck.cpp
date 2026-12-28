@@ -1,5 +1,6 @@
 // Silk - finding missing shared libraries (see libcheck.h).
 #include "libcheck.h"
+#include "i18n.h"
 #include "common.h"
 #include "parsers.h"
 
@@ -436,7 +437,7 @@ LibIndex buildLibIndex(const LibCheckPaths& paths) {
             splitPackage(pv->second.front(), p);
             m.fixName = p.name;
             m.fix = installedNames.count(p.name) ? LibFix::Upgrade : LibFix::Install;
-            m.detail = pv->second.front() + " has it";
+            m.detail = fmt(tr("%s has it"), pv->second.front());
             continue;
         }
         // a newer version of the same library is in a library directory: the
@@ -460,15 +461,15 @@ LibIndex buildLibIndex(const LibCheckPaths& paths) {
                 PkgId o;
                 splitPackage(packages[ow->second.front()], o);
                 m.fixName = o.name;
-                m.detail = o.name + " has " + best + " now";
+                m.detail = fmt(tr("%s has %s now"), o.name, best);
             } else {
-                m.detail = best + " is installed now";
+                m.detail = fmt(tr("%s is installed now"), best);
             }
         } else {
             for (auto it = inLibDirs.lower_bound(stem + "."); it != inLibDirs.end(); ++it) {
                 if (it->first.compare(0, stem.size() + 1, stem + ".") != 0) break;
                 if (inLibDir(it->first)) {
-                    m.detail = "only " + it->first + " is installed";
+                    m.detail = fmt(tr("only %s is installed"), it->first);
                     break;
                 }
             }
@@ -553,12 +554,14 @@ std::string fixText(const MissingLib& m) {
     PkgId needer;
     splitPackage(m.package, needer);
     switch (m.fix) {
-    case LibFix::Install: return "install " + m.fixName + " (" + m.detail + ")";
-    case LibFix::Upgrade: return "upgrade or reinstall " + m.fixName + " (" + m.detail + ")";
-    case LibFix::Rebuild: return "rebuild " + needer.name + " (" + m.detail + ")";
+    // TRANSLATORS: what to do about a missing library: a package, then why
+    case LibFix::Install: return fmt(tr("install %s (%s)"), m.fixName, m.detail);
+    case LibFix::Upgrade: return fmt(tr("upgrade or reinstall %s (%s)"), m.fixName, m.detail);
+    case LibFix::Rebuild: return fmt(tr("rebuild %s (%s)"), needer.name, m.detail);
     case LibFix::Unknown: break;
     }
-    return "not in Slackware; it may come from a SlackBuild" + (m.detail.empty() ? "" : " (" + m.detail + ")");
+    std::string text = tr("not in Slackware; it may come from a SlackBuild");
+    return m.detail.empty() ? text : text + " (" + m.detail + ")";
 }
 
 } // namespace silk

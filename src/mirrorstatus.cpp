@@ -2,6 +2,7 @@
 #include "mirrorstatus.h"
 
 #include "activitylog.h"
+#include "i18n.h"
 #include "slackbuilds.h"
 
 #include <algorithm>
@@ -223,8 +224,9 @@ std::vector<std::string> mirrorWarnings(const std::vector<MirrorInfo>& mirrors, 
         if (it == newest.end() || it->second == 0) continue;
         long days = static_cast<long>((now - it->second) / 86400);
         if (days >= staleDays)
-            out.push_back(std::string(toolName(t)) + ": its data was last refreshed " + std::to_string(days) +
-                          " days ago.");
+            out.push_back(fmt(trn("%s: its data was last refreshed %ld day ago.",
+                                  "%s: its data was last refreshed %ld days ago.", static_cast<unsigned long>(days)),
+                              toolName(t), days));
     }
     // behind another source of the same Slackware release: refreshed more than
     // a day after the other's newest entry appeared, and still without it
@@ -235,9 +237,12 @@ std::vector<std::string> mirrorWarnings(const std::vector<MirrorInfo>& mirrors, 
             if (o.release == m.release && o.changeLog > m.changeLog && (!ahead || o.changeLog > ahead->changeLog))
                 ahead = &o;
         if (!ahead || m.refreshed < ahead->changeLog + 86400) continue;
-        out.push_back(std::string(toolName(m.tool)) + ": the mirror " + m.source +
-                      " is behind: its newest ChangeLog entry is of " + day(m.changeLog) + ", but " +
-                      toolName(ahead->tool) + "'s " + ahead->source + " has one of " + day(ahead->changeLog) + ".");
+        // TRANSLATORS: e.g. "slackpkg: the mirror X is behind: its newest ChangeLog entry is of 3 Jan 2026, but
+        // slapt-get's Y has one of 5 Jan 2026."
+        out.push_back(fmt(tr("%s: the mirror %s is behind: its newest ChangeLog entry is of %s, but %s's %s has one "
+                             "of %s."),
+                          toolName(m.tool), m.source, day(m.changeLog), toolName(ahead->tool), ahead->source,
+                          day(ahead->changeLog)));
     }
     return out;
 }
@@ -258,10 +263,12 @@ std::vector<std::string> refreshProblems(ToolId tool, const std::vector<std::str
             if (l.rfind(err, 0) == 0) {
                 std::string src = l.substr(err.size());
                 if (!src.empty() && src.back() == '.') src.pop_back();
-                add(name + ": could not download from the mirror " + src + "; it may be unreachable.");
+                add(fmt(tr("%s: could not download from the mirror %s; it may be unreachable."), name, src));
             }
             if (l.find("seems to be older than the last one") != std::string::npos)
-                add(name + ": the mirror's file list is older than the one downloaded before; the mirror is behind.");
+                add(fmt(tr("%s: the mirror's file list is older than the one downloaded before; the mirror is "
+                           "behind."),
+                        name));
             break;
         }
         case ToolId::SlaptGet: {
@@ -274,36 +281,35 @@ std::vector<std::string> refreshProblems(ToolId tool, const std::vector<std::str
                               (status.empty() && i + 1 < output.size() &&
                                trim(stripAnsi(output[i + 1])).rfind("Failed", 0) == 0);
                 if (failed)
-                    add(name + ": could not download from the source " + sourceUrl(l.substr(open + 1, close - open - 1)) +
-                        "; it may be unreachable.");
+                    add(fmt(tr("%s: could not download from the source %s; it may be unreachable."), name,
+                            sourceUrl(l.substr(open + 1, close - open - 1))));
             }
             break;
         }
         case ToolId::SlaptSrc:
-            if (l.rfind("Download failed", 0) == 0) add(name + ": " + l + "; the source may be unreachable.");
+            if (l.rfind("Download failed", 0) == 0)
+                add(fmt(tr("%s: %s; the source may be unreachable."), name, l));
             break;
         case ToolId::Sbopkg:
             if (l.rfind("rsync: ", 0) == 0 || l.rfind("rsync error", 0) == 0 || l.rfind("fatal: ", 0) == 0)
-                add(name + ": could not sync with its repository (" + l + ").");
+                add(fmt(tr("%s: could not sync with its repository (%s)."), name, l));
             break;
         case ToolId::Pkgtools: break;
         }
     }
     if (code != 0 && out.empty())
-        out.push_back(name + ": the refresh failed (exit code " + std::to_string(code) +
-                      "); the data of its last refresh is used.");
+        out.push_back(fmt(tr("%s: the refresh failed (exit code %d); the data of its last refresh is used."), name,
+                          code));
     return out;
 }
 
 std::string timeAgo(time_t then, time_t now) {
     long d = static_cast<long>(now - then);
-    auto n = [](long v, const char* unit) {
-        return std::to_string(v) + " " + unit + (v == 1 ? "" : "s") + " ago";
-    };
-    if (d < 60) return "just now";
-    if (d < 3600) return n(d / 60, "minute");
-    if (d < 86400) return n(d / 3600, "hour");
-    return n(d / 86400, "day");
+    auto u = [](long v) { return static_cast<unsigned long>(v); };
+    if (d < 60) return tr("just now");
+    if (d < 3600) return fmt(trn("%ld minute ago", "%ld minutes ago", u(d / 60)), d / 60);
+    if (d < 86400) return fmt(trn("%ld hour ago", "%ld hours ago", u(d / 3600)), d / 3600);
+    return fmt(trn("%ld day ago", "%ld days ago", u(d / 86400)), d / 86400);
 }
 
 } // namespace silk

@@ -2,6 +2,8 @@
 // big, and the checked commands the root helper uses to clean them.
 #include "caches.h"
 
+#include "i18n.h"
+
 #include <algorithm>
 #include <climits>
 #include <cstdio>
@@ -160,17 +162,17 @@ std::vector<CacheInfo> findCaches() {
         int which;
     };
     const Def defs[] = {
-        {CacheKind::SlaptGetPackages, ToolId::SlaptGet, "Downloaded packages", 1},
-        {CacheKind::SlaptSrcBuild, ToolId::SlaptSrc, "Build directories", 2},
-        {CacheKind::SbopkgSources, ToolId::Sbopkg, "Downloaded sources", 0},
-        {CacheKind::SbopkgBuild, ToolId::Sbopkg, "Build directories", 0},
-        {CacheKind::SbopkgPackages, ToolId::Sbopkg, "Built packages (*_SBo)", 3},
-        {CacheKind::SlackpkgPackages, ToolId::Slackpkg, "Downloaded packages", 0},
+        {CacheKind::SlaptGetPackages, ToolId::SlaptGet, N_("Downloaded packages"), 1},
+        {CacheKind::SlaptSrcBuild, ToolId::SlaptSrc, N_("Build directories"), 2},
+        {CacheKind::SbopkgSources, ToolId::Sbopkg, N_("Downloaded sources"), 0},
+        {CacheKind::SbopkgBuild, ToolId::Sbopkg, N_("Build directories"), 0},
+        {CacheKind::SbopkgPackages, ToolId::Sbopkg, N_("Built packages (*_SBo)"), 3},
+        {CacheKind::SlackpkgPackages, ToolId::Slackpkg, N_("Downloaded packages"), 0},
     };
     std::vector<CacheInfo> out;
     for (const auto& d : defs) {
         if (!toolAvailable(d.tool)) continue;
-        CacheInfo c{d.kind, d.tool, d.what, dirOf(d.kind)};
+        CacheInfo c{d.kind, d.tool, tr(d.what), dirOf(d.kind)};
         // sbopkg's build directory only when it is a directory of its own
         if (d.kind == CacheKind::SbopkgBuild && (c.dir == "/tmp" || c.dir == "/var/tmp")) continue;
         std::error_code ec;
@@ -214,7 +216,7 @@ std::string humanSize(std::uint64_t bytes) {
         ++u;
     }
     char buf[32];
-    if (u == 0) std::snprintf(buf, sizeof buf, "%llu bytes", static_cast<unsigned long long>(bytes));
+    if (u == 0) return fmt(trn("%llu byte", "%llu bytes", static_cast<unsigned long>(bytes)), static_cast<unsigned long long>(bytes));
     else std::snprintf(buf, sizeof buf, "%.1f %s", v, units[u]);
     return buf;
 }
@@ -234,20 +236,21 @@ std::vector<BatchDir> batchDirs(const std::vector<ToolId>& tools) {
         out.push_back({dir, what, build});
     };
     for (ToolId t : tools) switch (t) {
-        case ToolId::Slackpkg: add(dirOf(CacheKind::SlackpkgPackages), "slackpkg downloads", false); break;
-        case ToolId::SlaptGet: add(dirOf(CacheKind::SlaptGetPackages), "slapt-get downloads", false); break;
+        // TRANSLATORS: what a directory is used for, e.g. "slackpkg downloads"
+        case ToolId::Slackpkg: add(dirOf(CacheKind::SlackpkgPackages), fmt(tr("%s downloads"), "slackpkg"), false); break;
+        case ToolId::SlaptGet: add(dirOf(CacheKind::SlaptGetPackages), fmt(tr("%s downloads"), "slapt-get"), false); break;
         case ToolId::SlaptSrc:
-            add(dirOf(CacheKind::SlaptSrcBuild), "slapt-src builds", true);
-            add("/tmp", "built packages", false);   // the SlackBuilds' OUTPUT
+            add(dirOf(CacheKind::SlaptSrcBuild), fmt(tr("%s builds"), "slapt-src"), true);
+            add("/tmp", tr("built packages"), false);   // the SlackBuilds' OUTPUT
             break;
         case ToolId::Sbopkg:
-            add(dirOf(CacheKind::SbopkgBuild), "sbopkg builds", true);
-            add(dirOf(CacheKind::SbopkgSources), "sbopkg sources", false);
-            add(dirOf(CacheKind::SbopkgPackages), "built packages", false);
+            add(dirOf(CacheKind::SbopkgBuild), fmt(tr("%s builds"), "sbopkg"), true);
+            add(dirOf(CacheKind::SbopkgSources), fmt(tr("%s sources"), "sbopkg"), false);
+            add(dirOf(CacheKind::SbopkgPackages), tr("built packages"), false);
             break;
         case ToolId::Pkgtools: break;
         }
-    if (!out.empty()) add("/", "installed packages", false);
+    if (!out.empty()) add("/", tr("installed packages"), false);
     return out;
 }
 
@@ -300,7 +303,8 @@ std::string describe(const LowSpace& l) {
         dirs += (i ? ", " : "") + l.dirs[i];
         whats += (i ? ", " : "") + l.whats[i];
     }
-    return dirs + " (" + whats + "): " + humanSize(l.freeBytes) + " free, " + humanSize(l.advised) + " advised";
+    // TRANSLATORS: directories, what they are for, the free space and the space advised
+    return fmt(tr("%s (%s): %s free, %s advised"), dirs, whats, humanSize(l.freeBytes), humanSize(l.advised));
 }
 
 } // namespace silk

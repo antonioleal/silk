@@ -23,6 +23,7 @@
 #include "runningtools.h"
 #include "mirrorstatus.h"
 #include "holds.h"
+#include "i18n.h"
 #include <zlib.h>
 #include <fstream>
 #include <fcntl.h>
@@ -1895,6 +1896,25 @@ int main(int argc, char** argv) {
         m = readMirrors(ToolId::SlaptSrc, mp);
         CHECK(m.size() == 1 && m[0].refreshed == now - 7 && m[0].source == "http://www.slackbuilds.org/slackbuilds/15.0/");
         fs::remove_all(dir);
+    }
+
+    // translations: the formatter and the translator hook
+    {
+        CHECK(fmt("%s of %zu (%d%%)", "a", size_t(3), -2) == "a of 3 (-2%)");
+        CHECK(fmt("%2$s, then %1$s", "one", "two") == "two, then one");
+        CHECK(fmt("%ld minutes ago", 5L) == "5 minutes ago");
+        CHECK(fmt("%s and %s", "only") == "only and ");   // a missing argument: nothing
+        CHECK(fmt("100%") == "100%");
+        CHECK(fmt("(%%README%%)") == "(%README%)");
+        setTranslator({[](const char* t) { return std::string(t) == "Ready" ? std::string("Pronto") : std::string(t); },
+                       [](const char* one, const char* many, unsigned long n) {
+                           return std::string(n == 1 ? one : many) + "!";
+                       }});
+        CHECK(tr("Ready") == "Pronto" && tr("Other") == "Other");
+        CHECK(trn("%zu file", "%zu files", 1) == "%zu file!" && trn("%zu file", "%zu files", 2) == "%zu files!");
+        CHECK(std::string(nativeLanguageName("pt")) == "Português" && std::string(nativeLanguageName("en")) == "English");
+        setTranslator({nullptr, nullptr});
+        CHECK(tr("Ready") == "Ready");
     }
 
     if (failures) std::printf("%d failure(s)\n", failures);

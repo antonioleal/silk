@@ -213,7 +213,7 @@ wxTextCtrl* DiffText(wxWindow* parent, const std::vector<std::string>& lines) {
     text->SetFont(MonoFont());
     const wxColour normal = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
     text->Freeze();
-    if (lines.empty()) text->AppendText("The files are identical.\n");
+    if (lines.empty()) text->AppendText(_("The files are identical.") + "\n");
     for (const auto& l : lines) {
         wxColour c = normal;
         if (l.rfind("+++", 0) == 0 || l.rfind("---", 0) == 0) c = GreyText(text->GetBackgroundColour());
@@ -236,8 +236,8 @@ bool ShowDiff(wxWindow* parent, const wxString& title, const std::vector<std::st
     wxDialog dlg(parent, wxID_ANY, title, wxDefaultPosition, parent->FromDIP(wxSize(860, 600)),
                  wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto* s = new wxBoxSizer(wxVERTICAL);
-    s->Add(new wxStaticText(&dlg, wxID_ANY, "Lines starting with - are only in your current file, "
-                                            "lines starting with + only in the new one."),
+    s->Add(new wxStaticText(&dlg, wxID_ANY, _("Lines starting with - are only in your current file, "
+                                              "lines starting with + only in the new one.")),
            0, wxALL, dlg.FromDIP(8));
     s->Add(DiffText(&dlg, lines), 1, wxEXPAND | wxLEFT | wxRIGHT, dlg.FromDIP(8));
     if (!problems.empty()) {

@@ -151,7 +151,7 @@
 
 ## Reach
 
-- [ ] **Translations.** Make the interface text translatable with gettext
+- [x] **Translations.** Make the interface text translatable with gettext
   (`_()`). There are none yet, so all text is English only.
   - Languages: English, Portuguese (Portugal, `pt`), French (`fr`), German
     (`de`), Italian (`it`) and Spanish (`es`).
@@ -167,6 +167,19 @@
   - Steps: first the interface (GUI, messages from the core, terminal mode);
     the help pages ("Using Silk") are a second step and stay English until
     then.
+  - Done (step 1): the window, dialogs, tray, core messages and terminal mode
+    in de, es, fr, it and pt (`po/*.po`, built to `silk.mo` by CMake with
+    `msgfmt --check`; `cmake --build build --target pot` updates
+    `po/silk.pot` and merges it into them). The core uses `silk::tr()`,
+    `trn()` and `fmt()` (`src/i18n.h`), which the GUI routes through
+    wxWidgets. The activity log keeps the text the panel shows (translated);
+    tool output, commands and session lines stay English. GTK's stock
+    buttons (OK, Cancel, Close, Up...) get wxWidgets' words, so they follow
+    the chosen language, not the system's. No "Restart now" button: the note
+    beside the choice says it applies at the next start.
+- [ ] **Translate the help pages.** "Using Silk" (`src/helptext.cpp`) in the
+  same five languages, one set of pages per language, English when there is
+  none.
 - [x] **Screenshots in dark mode.** Remake the README screenshots
   (`media/Window_*.png`) with Silk's dark mode, those that can be made without
   root: Slackware packages, Package information, Missing libraries, Terminal.

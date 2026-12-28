@@ -1,5 +1,6 @@
 // Silk - merging a configuration file with its .new version (see merge.h).
 #include "merge.h"
+#include "i18n.h"
 #include "common.h"
 
 #include <fstream>
@@ -40,11 +41,11 @@ bool diffForMerge(const std::string& mine, const std::string& theirs, std::vecto
                   std::string& err) {
     std::string a, b;
     if (!readFile(mine, a)) {
-        err = mine + " cannot be read as your user";
+        err = fmt(tr("%s cannot be read as your user"), mine);
         return false;
     }
     if (!readFile(theirs, b)) {
-        err = theirs + " cannot be read as your user";
+        err = fmt(tr("%s cannot be read as your user"), theirs);
         return false;
     }
     return diffTextsForMerge(a, b, blocks, err);
@@ -60,7 +61,7 @@ bool diffTextsForMerge(const std::string& mineText, const std::string& theirsTex
     };
     TempFile mine("silk-merge", withNewline(mineText)), theirs("silk-merge", withNewline(theirsText));
     if (!mine.ok() || !theirs.ok()) {
-        err = "cannot create a temporary file";
+        err = tr("cannot create a temporary file");
         return false;
     }
     // %l is the line without its newline; the newline is added explicitly.
@@ -69,7 +70,7 @@ bool diffTextsForMerge(const std::string& mineText, const std::string& theirsTex
                               "--new-line-format=+%l\n", mine.path(), theirs.path()},
                              out);
     if (code > 1) {   // 0 same, 1 different, 2 trouble
-        err = "diff failed";
+        err = tr("diff failed");
         for (const auto& l : out) err += ": " + l;
         return false;
     }
