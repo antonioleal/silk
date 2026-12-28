@@ -253,6 +253,11 @@ existiert; läuft kein slackpkg, löschen Sie die Datei als root.</p>
 <p>Während eine Paketverwaltung läuft, zeigt das Protokoll unten ihre Ausgabe, und
 <b>Abbrechen</b> stoppt sie (Silk warnt, dass das Unterbrechen einer Installation ein Paket
 halb installiert zurücklassen kann).</p>
+<p>Ist slackpkg selbst unter den Aktualisierungen, aktualisiert Silk es zuerst, allein,
+und frischt seine Paketdaten vor den übrigen auf: ein neues slackpkg kann seine Daten
+anders ablegen. Bringt es eine neue slackpkg.conf (oder slackpkgplus.conf) mit, warten
+seine übrigen Pakete: führen Sie die .new-Datei zusammen und suchen Sie dann erneut nach
+Aktualisierungen.</p>
 <p>Danach prüft Silk die installierten Pakete: das Protokoll sagt <i>Geprüft: alle ...
 Vorgänge wurden abgeschlossen</i>, oder eine Meldung listet, was nicht abgeschlossen wurde.
 Wurde ein Kernel aktualisiert oder wurden neue Konfigurationsdateien (.new) installiert,
@@ -426,6 +431,11 @@ kann, werden nach Rückfrage mit Administratorrechten gelesen.</li>
 </ul>
 <p>Dateien, die Sie nicht anrühren, bleiben offen. Wie bei slackpkg werden die Kontodateien
 (passwd, shadow, group, gshadow) und die Netzwerkkonfiguration nie angeboten.</p>
+<p>Bevor die neue Version der Einstellungen einer Paketverwaltung (slackpkg.conf, mirrors,
+slackpkgplus.conf, die Blacklists, sbopkg.conf, slapt-getrc, slapt-srcrc) verwendet oder
+gelöscht wird, warnt Silk: eine neue mirrors-Datei hat meist keinen Spiegel aktiviert, und
+slackpkg 16 läuft nicht mit einer veralteten slackpkg.conf. <b>Zusammenführen...</b>
+behält Ihre Einstellungen.</p>
 )"},
         {"Datei > Fehlende Bibliotheken", R"(
 <h2>Fehlende Bibliotheken (F7)</h2>

@@ -242,6 +242,11 @@ de bloqueio existir; se nenhum slackpkg estiver a correr, apague o ficheiro como
 <p>Enquanto um gestor de pacotes corre, o registo em baixo mostra o que ele escreve e
 <b>Cancelar</b> para-o (o Silk avisa que interromper uma instalação pode deixar um pacote
 meio instalado).</p>
+<p>Quando o próprio slackpkg está entre as atualizações, o Silk atualiza-o primeiro,
+sozinho, e atualiza os dados de pacotes dele antes dos outros: um slackpkg novo pode
+guardar os dados de outra forma. Se trouxer um slackpkg.conf (ou slackpkgplus.conf) novo,
+os outros pacotes dele esperam: junte o ficheiro .new e depois procure atualizações outra
+vez.</p>
 <p>No fim o Silk verifica os pacotes instalados: o registo diz <i>Verificado: as ...
 operações foram concluídas</i>, ou uma mensagem lista o que não foi concluído. Se um kernel
 foi atualizado ou foram instalados novos ficheiros de configuração (.new), o Silk avisa.</p>
@@ -406,6 +411,11 @@ administrador, depois de perguntar.</li>
 </ul>
 <p>Os ficheiros em que não mexer ficam pendentes. Como no slackpkg, os ficheiros de contas
 (passwd, shadow, group, gshadow) e a configuração de rede nunca são oferecidos.</p>
+<p>Antes de usar ou apagar a versão nova das definições de um gestor de pacotes
+(slackpkg.conf, mirrors, slackpkgplus.conf, as blacklists, sbopkg.conf, slapt-getrc,
+slapt-srcrc), o Silk avisa: um ficheiro mirrors novo normalmente não tem nenhum espelho
+ativo, e o slackpkg 16 não corre com um slackpkg.conf desatualizado. <b>Juntar...</b>
+mantém as suas definições.</p>
 )"},
         {"Ficheiro > Bibliotecas em falta", R"(
 <h2>Bibliotecas em falta (F7)</h2>

@@ -352,6 +352,8 @@ private:
     // Empties the queue (and drops the running job too when alsoCurrent),
     // calling onDropped of each job, so a dialog waiting for one goes on.
     void DropJobs(bool alsoCurrent);
+    // Removes one tool's jobs from the queue (not the current one).
+    void DropToolJobs(ToolId tool);
     // The queue is empty: rereads what is installed, verifies the batch
     // (VerifyApplied), updates the lists and shows the notes.
     void BatchFinished();

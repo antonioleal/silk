@@ -40,6 +40,20 @@ void SilkFrame::DropJobs(bool alsoCurrent) {
         }
 }
 
+void SilkFrame::DropToolJobs(ToolId tool) {
+    std::deque<Job> kept;
+    std::vector<Job> dropped;
+    for (auto& j : m_queue)
+        if (j.tool == tool) dropped.push_back(std::move(j));
+        else kept.push_back(std::move(j));
+    m_queue.swap(kept);
+    for (auto& j : dropped)
+        if (j.onDropped) {
+            j.code = kJobNotRun;
+            j.onDropped(j);
+        }
+}
+
 void SilkFrame::Enqueue(Job job) {
     m_queue.push_back(std::move(job));
     RunNext();
@@ -193,6 +207,15 @@ void SilkFrame::FinishJob(int code) {
             if (l.find("You need the GPG key") != std::string::npos) {
                 m_batchNotes.push_back(_("slackpkg cannot check package signatures because the Slackware GPG "
                                          "key is not installed. Run 'slackpkg update gpg' as root once."));
+                break;
+            }
+    // slackpkg 16 does nothing (and exits 0) while slackpkg.conf is older than it
+    if (job->tool == ToolId::Slackpkg)
+        for (const auto& l : job->output)
+            if (l.find("Your slackpkg.conf is outdated") != std::string::npos) {
+                m_batchNotes.push_back(_("slackpkg did nothing: its slackpkg.conf is outdated. Merge "
+                                         "/etc/slackpkg/slackpkg.conf.new into it (File > Configuration files (.new)); "
+                                         "if there is no .new file, compare it with the one in the slackpkg package."));
                 break;
             }
     if (job->modifiesSystem) {

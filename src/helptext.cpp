@@ -233,6 +233,10 @@ lock file exists; if no slackpkg is running, remove the file as root.</p>
 <p>While a package manager runs, the log at the bottom shows its output and
 <b>Cancel</b> stops it (Silk warns that interrupting an installation can leave a
 package half installed).</p>
+<p>When slackpkg itself is among the upgrades, Silk upgrades it first, on its own, and
+refreshes its package data before the others: a new slackpkg may keep its data
+differently. If it brings a new slackpkg.conf (or slackpkgplus.conf), its other packages
+wait: merge the .new file, then check for updates again.</p>
 <p>Afterwards Silk checks the installed packages: the log says <i>Verified: all ...
 operation(s) completed</i>, or a message lists what did not complete. If a kernel was
 upgraded or new configuration files (.new) were installed, Silk tells you.</p>
@@ -392,6 +396,10 @@ only root can read are read with administrator privileges after asking.</li>
 </ul>
 <p>Files you leave alone stay pending. As with slackpkg, the account files (passwd,
 shadow, group, gshadow) and the network configuration are never offered.</p>
+<p>Before using or deleting the new version of a package manager's own settings
+(slackpkg.conf, mirrors, slackpkgplus.conf, the blacklists, sbopkg.conf, slapt-getrc,
+slapt-srcrc), Silk warns: a new mirrors file usually has no mirror enabled, and slackpkg
+16 does not run with an outdated slackpkg.conf. <b>Merge...</b> keeps your settings.</p>
 )"},
         {"File > Missing libraries", R"(
 <h2>Missing libraries (F7)</h2>

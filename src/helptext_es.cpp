@@ -245,6 +245,11 @@ el archivo como root.</p>
 <p>Mientras se ejecuta un gestor de paquetes, el registro de abajo muestra su salida y
 <b>Cancelar</b> lo detiene (Silk avisa de que interrumpir una instalación puede dejar un
 paquete a medio instalar).</p>
+<p>Cuando el propio slackpkg está entre las actualizaciones, Silk lo actualiza primero,
+solo, y refresca sus datos de paquetes antes que los demás: un slackpkg nuevo puede
+guardar sus datos de otra forma. Si trae un slackpkg.conf (o slackpkgplus.conf) nuevo, sus
+demás paquetes esperan: combine el archivo .new y luego busque actualizaciones de
+nuevo.</p>
 <p>Después Silk comprueba los paquetes instalados: el registro dice <i>Verificado: las ...
 operaciones se completaron</i>, o un mensaje lista lo que no se completó. Si se actualizó un
 kernel o se instalaron nuevos archivos de configuración (.new), Silk se lo dice.</p>
@@ -415,6 +420,11 @@ administrador, después de preguntar.</li>
 </ul>
 <p>Los archivos que deje sin tocar quedan pendientes. Como con slackpkg, los archivos de
 cuentas (passwd, shadow, group, gshadow) y la configuración de red nunca se ofrecen.</p>
+<p>Antes de usar o eliminar la versión nueva de los ajustes de un gestor de paquetes
+(slackpkg.conf, mirrors, slackpkgplus.conf, las blacklists, sbopkg.conf, slapt-getrc,
+slapt-srcrc), Silk avisa: un archivo mirrors nuevo normalmente no tiene ninguna réplica
+activada, y slackpkg 16 no se ejecuta con un slackpkg.conf desactualizado.
+<b>Combinar...</b> conserva sus ajustes.</p>
 )"},
         {"Archivo > Bibliotecas que faltan", R"(
 <h2>Bibliotecas que faltan (F7)</h2>

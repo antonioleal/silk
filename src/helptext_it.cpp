@@ -248,6 +248,10 @@ nessuno slackpkg è in esecuzione, eliminare il file come root.</p>
 <p>Mentre un gestore di pacchetti è in esecuzione, il registro in basso mostra il suo output
 e <b>Annulla</b> lo ferma (Silk avvisa che interrompere un'installazione può lasciare un
 pacchetto installato a metà).</p>
+<p>Quando slackpkg stesso è tra gli aggiornamenti, Silk lo aggiorna per primo, da solo,
+e aggiorna i suoi dati dei pacchetti prima degli altri: un nuovo slackpkg può conservare i
+dati in modo diverso. Se porta un nuovo slackpkg.conf (o slackpkgplus.conf), gli altri suoi
+pacchetti attendono: unire il file .new, poi cercare di nuovo gli aggiornamenti.</p>
 <p>Alla fine Silk controlla i pacchetti installati: il registro dice <i>Verificato: tutte le
 ... operazioni sono state completate</i>, oppure un messaggio elenca ciò che non è stato
 completato. Se è stato aggiornato un kernel o sono stati installati nuovi file di
@@ -413,6 +417,11 @@ letti con privilegi di amministratore, dopo averlo chiesto.</li>
 </ul>
 <p>I file lasciati stare restano in sospeso. Come con slackpkg, i file degli account
 (passwd, shadow, group, gshadow) e la configurazione di rete non vengono mai offerti.</p>
+<p>Prima di usare o eliminare la nuova versione delle impostazioni di un gestore di
+pacchetti (slackpkg.conf, mirrors, slackpkgplus.conf, le blacklist, sbopkg.conf,
+slapt-getrc, slapt-srcrc), Silk avvisa: un nuovo file mirrors di solito non ha nessun
+mirror attivo, e slackpkg 16 non funziona con uno slackpkg.conf superato. <b>Unisci...</b>
+mantiene le impostazioni personali.</p>
 )"},
         {"File > Librerie mancanti", R"(
 <h2>Librerie mancanti (F7)</h2>

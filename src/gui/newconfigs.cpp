@@ -430,10 +430,27 @@ private:
                                 "versions from the packages are lost.")) +
                        "\n\n";
         std::vector<std::string> paths;
+        wxString toolWarning;   // about the package managers' own settings among them
         for (const auto& n : sel) {
             paths.push_back(n.path);
             msg += U(use ? n.current : n.path) + "\n";
+            if (!silk::isEditableConfig(n.current) || !n.currentExists) continue;
+            toolWarning += "\n" + U(n.current) + ":";
+            if (use) {
+                toolWarning += " " + _("your settings in it (mirror, repositories, options) are replaced by the "
+                                       "package's defaults.");
+                std::string fresh;
+                if (silk::readFile(n.path, fresh))
+                    for (const auto& problem : silk::checkConfig(n.current, fresh))
+                        toolWarning += " " + wxString::Format(_("The new file: %s."), U(problem));
+            } else {
+                toolWarning += " " + _("the package manager may need the new options in it (slackpkg 16 does not "
+                                       "run with an outdated slackpkg.conf).");
+            }
         }
+        if (!toolWarning.empty())
+            msg += "\n" + _("These are package manager settings:") + toolWarning + "\n\n" +
+                   _("Merge... keeps your settings and takes the new options.") + "\n";
         if (MessageBox(msg, use ? _("Use new files") : _("Delete new files"),
                          wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES)
             return;

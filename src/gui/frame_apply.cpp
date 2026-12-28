@@ -9,6 +9,7 @@
 #include "holds.h"
 #include "caches.h"
 #include "configfiles.h"
+#include "mirrorstatus.h"
 #include <fstream>
 #include <sstream>
 #include <algorithm>
@@ -869,14 +870,94 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     for (const auto& t : m_tools) order.push_back(t.id);
     order.push_back(ToolId::Pkgtools);
 
+    // One tool's job (or several: the helper takes at most 1000 arguments in
+    // one request, so a long list runs as jobs of 500, one after the other in
+    // the same order, so build order holds). Success is judged afterwards from
+    // the installed packages (VerifyApplied): exit codes alone are not reliable.
+    auto enqueue = [this](ToolId tool, const std::string& action, const std::vector<std::string>& ids,
+                          const std::vector<PkgRow>& jobRows, std::function<void(Job&)> after) {
+        const size_t perJob = 500;
+        for (size_t from = 0; from < ids.size(); from += perJob) {
+            std::vector<std::string> part(ids.begin() + static_cast<long>(from),
+                                          ids.begin() + static_cast<long>(std::min(ids.size(), from + perJob)));
+            Job j(tool, action, part);
+            j.keepOutput = true;
+            j.modifiesSystem = true;
+            if (ids.size() <= perJob) {
+                j.rows = jobRows;
+            } else {
+                std::set<std::string> inPart(part.begin(), part.end());
+                for (const auto& r : jobRows)
+                    if (inPart.count(r.id)) j.rows.push_back(r);
+            }
+            j.onDone = [this, tool, after](Job& j) {
+                m_applied.insert(m_applied.end(), j.rows.begin(), j.rows.end());
+                if (j.code == 20 && tool == ToolId::Slackpkg)
+                    Log(_("slackpkg had nothing to do (already up to date, or not found).") + "\n", LogInfo);
+                else if (j.code != 0)
+                    Log(wxString::Format(_("%s %s finished with exit code %d; check the log above."),
+                                         silk::toolName(tool), U(j.action), j.code) +
+                            "\n",
+                        LogError);
+                if (after) after(j);
+            };
+            Enqueue(std::move(j));
+        }
+    };
+
     for (ToolId tool : order) {
+        // slackpkg (or slackpkg+) upgraded in the middle of a run breaks the
+        // rest of that run: a new slackpkg may keep its data differently, and
+        // stops while its slackpkg.conf is outdated. So it goes first, alone;
+        // then its data is refreshed and the batch goes on, unless it brought
+        // a new configuration file to merge first: then its other packages
+        // wait for the next check.
+        std::vector<PkgRow> self;
+        bool othersToo = false;
+        if (tool == ToolId::Slackpkg) {
+            for (const auto& r : rows) {
+                if (r.tool != tool) continue;
+                if (r.op != "remove" && (r.name == "slackpkg" || r.name == "slackpkg+")) self.push_back(r);
+                else othersToo = true;
+            }
+        }
+        if (!self.empty() && othersToo) {
+            // decided when slackpkg's own job has ended, before the refresh runs
+            std::function<void(Job&)> gate = [this](Job&) {
+                for (const std::string c : {"/etc/slackpkg/slackpkg.conf", "/etc/slackpkg/slackpkgplus.conf"})
+                    if (wxFileExists(c + ".new")) {
+                        DropToolJobs(ToolId::Slackpkg);
+                        m_batchNotes.push_back(wxString::Format(
+                            _("slackpkg was upgraded and brought a new version of %s. Its other packages were not "
+                              "upgraded: merge the new file first (File > Configuration files (.new)), then check "
+                              "for updates again."),
+                            U(c)));
+                        return;
+                    }
+            };
+            for (size_t k = 0; k < self.size(); ++k)
+                enqueue(tool, self[k].op, {self[k].id}, {self[k]},
+                        k + 1 == self.size() ? gate : std::function<void(Job&)>());
+            Job refresh(tool, "refresh");
+            refresh.keepOutput = true;
+            refresh.onDone = [this](Job& j) {
+                auto problems = silk::refreshProblems(j.tool, j.output, j.code);
+                if (problems.empty()) silk::recordRefresh(j.tool, time(nullptr));
+                for (const auto& p : problems) Log(U(p) + "\n", LogWarning, j.tool);
+            };
+            Enqueue(std::move(refresh));
+        }
         // SlackBuild tools build new and upgraded packages in one job, so the
         // whole set is in dependency order ("install" and "upgrade" run the
         // same command for them)
         const bool builds = tool == ToolId::SlaptSrc || tool == ToolId::Sbopkg;
         std::map<std::string, std::vector<PkgRow>> byOp;
-        for (const auto& r : rows)
-            if (r.tool == tool) byOp[builds && r.op != "remove" ? "build" : r.op].push_back(r);
+        for (const auto& r : rows) {
+            if (r.tool != tool) continue;
+            if (othersToo && std::any_of(self.begin(), self.end(), [&](const PkgRow& s) { return s.id == r.id; }))
+                continue;   // already done first
+            byOp[builds && r.op != "remove" ? "build" : r.op].push_back(r);
+        }
         for (auto& kv : byOp) {
             std::vector<std::string> ids;
             // dependencies first, once per tool, in build order
@@ -900,38 +981,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
                 jobRows.insert(jobRows.end(), extraRows[tool].begin(), extraRows[tool].end());
                 extraRows.erase(tool);
             }
-            // A long list runs as several jobs, one after the other (in the
-            // same order, so build order holds): the helper takes at most
-            // 1000 arguments in one request.
-            const size_t perJob = 500;
-            for (size_t from = 0; from < ids.size(); from += perJob) {
-                std::vector<std::string> part(ids.begin() + static_cast<long>(from),
-                                              ids.begin() + static_cast<long>(std::min(ids.size(), from + perJob)));
-                Job j(tool, action, part);
-                j.keepOutput = true;
-                j.modifiesSystem = true;
-                if (ids.size() <= perJob) {
-                    j.rows = jobRows;
-                } else {
-                    std::set<std::string> inPart(part.begin(), part.end());
-                    for (const auto& r : jobRows)
-                        if (inPart.count(r.id)) j.rows.push_back(r);
-                }
-                // Success is judged afterwards from the installed packages
-                // (VerifyApplied): exit codes alone are not reliable.
-                j.onDone = [this, tool](Job& j) {
-                    m_applied.insert(m_applied.end(), j.rows.begin(), j.rows.end());
-                    if (j.code == 0) return;
-                    if (tool == ToolId::Slackpkg && j.code == 20)
-                        Log(_("slackpkg had nothing to do (already up to date, or not found).") + "\n", LogInfo);
-                    else
-                        Log(wxString::Format(_("%s %s finished with exit code %d; check the log above."),
-                                             silk::toolName(tool), U(j.action), j.code) +
-                                "\n",
-                            LogError);
-                };
-                Enqueue(std::move(j));
-            }
+            enqueue(tool, action, ids, jobRows, nullptr);
         }
     }
 }

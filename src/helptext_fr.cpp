@@ -253,6 +253,11 @@ verrou existe ; si aucun slackpkg ne tourne, supprimez le fichier en tant que ro
 <p>Pendant qu'un gestionnaire de paquets s'exécute, le journal en bas montre sa sortie et
 <b>Annuler</b> l'arrête (Silk avertit qu'interrompre une installation peut laisser un paquet
 à moitié installé).</p>
+<p>Quand slackpkg lui-même fait partie des mises à jour, Silk le met à jour d'abord,
+seul, et rafraîchit ses données de paquets avant les autres : un nouveau slackpkg peut
+ranger ses données autrement. S'il apporte un nouveau slackpkg.conf (ou slackpkgplus.conf),
+ses autres paquets attendent : fusionnez le fichier .new, puis recherchez à nouveau les
+mises à jour.</p>
 <p>Ensuite Silk vérifie les paquets installés : le journal dit <i>Vérifié : les ...
 opérations se sont terminées</i>, ou un message liste ce qui ne s'est pas terminé. Si un noyau
 a été mis à jour ou si de nouveaux fichiers de configuration (.new) ont été installés, Silk
@@ -426,6 +431,11 @@ sont lus avec les privilèges d'administrateur, après avoir demandé.</li>
 <p>Les fichiers que vous laissez de côté restent en attente. Comme avec slackpkg, les
 fichiers de comptes (passwd, shadow, group, gshadow) et la configuration réseau ne sont
 jamais proposés.</p>
+<p>Avant d'utiliser ou de supprimer la nouvelle version des réglages d'un gestionnaire de
+paquets (slackpkg.conf, mirrors, slackpkgplus.conf, les blacklists, sbopkg.conf,
+slapt-getrc, slapt-srcrc), Silk avertit : un nouveau fichier mirrors n'a généralement
+aucun miroir activé, et slackpkg 16 ne s'exécute pas avec un slackpkg.conf périmé.
+<b>Fusionner...</b> garde vos réglages.</p>
 )"},
         {"Fichier > Bibliothèques manquantes", R"(
 <h2>Bibliothèques manquantes (F7)</h2>
