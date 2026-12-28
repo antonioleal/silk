@@ -200,6 +200,30 @@
     should mark slapt-get rows that `EXCLUDE=` blocks (Silk would have to
     match the patterns itself, against keeping results as the tool gives
     them), or leave it to the error message.
+- [ ] **When the next slapt-src (after 0.3.9) is released: check it with
+  Silk.** It will come with the next slapt-get: slapt-src's git master is
+  numbered 0.3.10 and needs libslapt 0.11.12. Checked on 2026-12-28 (36
+  commits since 0.3.9, not released):
+  - What Silk runs and reads is not affected: `--list` and `--search`
+    (`name:version - description`) and `-t --install` (`INSTALL: name`) print
+    the same; `--update`, `-y [-n] --install`, `--clean`, and the terminal
+    mode's `--upgrade-all` and `--build` take the same options. The
+    `slackbuilds_data` cache Silk reads (series, dependencies) is written in
+    the same format.
+  - Changes Silk does not notice: more than one action on a command line is
+    refused ("Specify only one action"; Silk always passes one); error
+    messages go to stderr instead of stdout (Silk captures both); the
+    SlackBuild runs by fork/exec, and only the variables slapt-src sets itself
+    (TMP, OUTPUT, PKGTYPE, TAG, ARCH, VERSION) are unset afterwards, so
+    `MAKEFLAGS` from Silk still reaches the build; `--clean` removes the build
+    directories itself instead of `rm -rf`; `--update` refuses to replace the
+    cache with an incomplete list; the default `SOURCE` is https.
+  - `slapt-srcrc` is now read only from the start of each line, as Silk
+    already reads it (a commented-out `#SOURCE=` used to count for
+    slapt-src). The two now agree.
+  - Then: test the released version (refresh, search, build and install with
+    dependencies, a skipped dependency (`-n`), clean caches) and add it to
+    Silk's tested versions (`testedVersions()` in `src/parsers.cpp`).
 
 ## Reach
 
