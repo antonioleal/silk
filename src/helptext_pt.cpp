@@ -478,9 +478,10 @@ a procura não pode correr. Instalar ou atualizar continua a pedir a palavra-pas
 ambiente de trabalho (<tt>~/.config/autostart/silk.desktop</tt>). Com o ícone na área de
 notificação, o Silk arranca na área de notificação; sem ele, abre a janela principal.</li>
 <li>Onde o ambiente de trabalho não tem área de notificação, a opção aparece desativada.</li>
-<li>Só corre um Silk de cada vez: iniciar o Silk outra vez (pelo menu, por exemplo) enquanto
-ele está na área de notificação mostra um aviso e sai; use antes o <b>Abrir o Silk</b> do
-ícone. Iniciado no início de sessão enquanto outro Silk corre, sai sem dizer nada.</li>
+<li>Só corre um Silk de cada vez: iniciar o Silk outra vez (pelo menu, por exemplo) mostra a
+janela do Silk que já corre, esteja na área de notificação, minimizada ou atrás de outras
+janelas, e o novo sai. Iniciado no início de sessão enquanto outro Silk corre, sai sem dizer
+nada.</li>
 </ul>
 )"},
         {"Modo de terminal", R"(

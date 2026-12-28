@@ -486,9 +486,9 @@ password.</li>
 nell'area di notifica; senza, si apre la finestra principale.</li>
 <li>Dove il desktop non ha un'area di notifica, l'opzione è disattivata.</li>
 <li>Viene eseguito un solo Silk alla volta: avviare di nuovo Silk (dal menu, per esempio)
-mentre è nell'area di notifica mostra un avviso ed esce; usare invece <b>Apri Silk</b>
-dell'icona. Avviato all'accesso mentre un altro Silk è in esecuzione, esce senza dire
-nulla.</li>
+mostra la finestra del Silk in esecuzione, che sia nell'area di notifica, ridotta a icona
+o dietro altre finestre, e il nuovo esce. Avviato all'accesso mentre un altro Silk è in
+esecuzione, esce senza dire nulla.</li>
 </ul>
 )"},
         {"Modalità terminale", R"(

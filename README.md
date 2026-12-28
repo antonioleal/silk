@@ -32,8 +32,9 @@ You do not need to be root to run Silk.
   *Remove selected*.
 
 Only one Silk window runs at a time for each user: starting a second one (for
-example from the menu while Silk is in the tray) shows a warning and quits; at
-login it quits without a word. The terminal commands are not affected.
+example from the menu while Silk is in the tray) brings up the running Silk's
+window and quits; at login it quits without a word. The terminal commands are
+not affected.
 
 The window runs as your user. The first time a package manager is needed, Silk
 asks once (through polkit) for the administrator password and starts a small

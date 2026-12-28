@@ -500,10 +500,10 @@ Passwort.</li>
 (<tt>~/.config/autostart/silk.desktop</tt>). Mit dem Symbol im Systembereich startet Silk im
 Systembereich; ohne es öffnet sich das Hauptfenster.</li>
 <li>Hat die Arbeitsumgebung keinen Systembereich, ist die Option ausgegraut.</li>
-<li>Es läuft immer nur ein Silk: Silk erneut zu starten (etwa aus dem Menü), während es im
-Systembereich ist, zeigt eine Warnung und beendet sich; verwenden Sie stattdessen <b>Silk
-öffnen</b> beim Symbol. Bei der Anmeldung gestartet, während ein anderes Silk läuft, beendet
-es sich ohne ein Wort.</li>
+<li>Es läuft immer nur ein Silk: Silk erneut zu starten (etwa aus dem Menü) holt das Fenster
+des laufenden Silk hervor, ob es im Systembereich, minimiert oder hinter anderen Fenstern
+ist, und das neue beendet sich. Bei der Anmeldung gestartet, während ein anderes Silk läuft,
+beendet es sich ohne ein Wort.</li>
 </ul>
 )"},
         {"Terminalmodus", R"(

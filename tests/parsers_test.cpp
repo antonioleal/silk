@@ -30,6 +30,9 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
 #include "parsers.h"
 
 #include <cstdio>
@@ -1418,6 +1421,27 @@ int main(int argc, char** argv) {
         CHECK(lockSingleInstance(lockFile, &holder) && holder == 0);
         CHECK(!lockSingleInstance(lockFile, &holder) && holder == getpid());
         CHECK(lockSingleInstance(dir + "/no/such/dir/silk.lock"));   // cannot lock: Silk still starts
+        // a second Silk asks the running one to show its window
+        std::string sock = dir + "/silk.sock";
+        CHECK(!askToShow(sock, 200));   // nobody listening: the second Silk shows its message
+        put(sock, "");                  // left over by an earlier Silk
+        int lfd = listenShowRequests(sock);
+        CHECK(lfd >= 0);
+        struct stat sst;
+        CHECK(stat(sock.c_str(), &sst) == 0 && S_ISSOCK(sst.st_mode) && (sst.st_mode & 0777) == 0600);
+        CHECK(!askToShow(sock, 200));   // listening but not answering (a hung Silk): no "ok"
+        for (int a; (a = accept4(lfd, nullptr, nullptr, SOCK_CLOEXEC)) >= 0;) close(a);   // drop that request
+        pid_t asker = fork();
+        if (asker == 0) _exit(askToShow(sock, 2000) ? 0 : 1);
+        pollfd lp{lfd, POLLIN, 0};
+        CHECK(poll(&lp, 1, 2000) == 1);
+        int conn = accept4(lfd, nullptr, nullptr, SOCK_CLOEXEC);
+        CHECK(conn >= 0 && serveShowRequest(conn));
+        if (conn >= 0) close(conn);
+        int askerStatus = -1;
+        CHECK(waitpid(asker, &askerStatus, 0) == asker && WIFEXITED(askerStatus) && WEXITSTATUS(askerStatus) == 0);
+        close(lfd);
+        CHECK(listenShowRequests(dir + "/" + std::string(120, 'x')) == -1);   // too long for a socket address
         std::string cmdRm = "rm -rf " + dir;
         CHECK(std::system(cmdRm.c_str()) == 0);
     }

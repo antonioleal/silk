@@ -11,6 +11,10 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <poll.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 namespace silk {
@@ -238,6 +242,68 @@ bool lockSingleInstance(const std::string& path, pid_t* other) {
         // the pid is only shown to a second Silk; the lock holds without it
     }
     return true;
+}
+
+namespace {
+
+// The socket's address; false when path does not fit in it.
+bool unixAddress(const std::string& path, sockaddr_un& addr) {
+    addr = {};
+    addr.sun_family = AF_UNIX;
+    if (path.empty() || path.size() >= sizeof addr.sun_path) return false;
+    std::copy(path.begin(), path.end(), addr.sun_path);
+    return true;
+}
+
+// Reads a line (without the newline) from fd within timeoutMs; empty on
+// timeout, error or end of file.
+std::string readLine(int fd, int timeoutMs) {
+    std::string line;
+    char c;
+    while (line.size() < 64) {
+        pollfd p{fd, POLLIN, 0};
+        if (poll(&p, 1, timeoutMs) <= 0) return {};
+        if (read(fd, &c, 1) != 1) return {};
+        if (c == '\n') return line;
+        line += c;
+    }
+    return {};
+}
+
+} // namespace
+
+int listenShowRequests(const std::string& path) {
+    sockaddr_un addr;
+    if (!unixAddress(path, addr)) return -1;
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    if (fd < 0) return -1;
+    ::unlink(path.c_str());   // left by a Silk that ended without removing it
+    mode_t old = umask(0177);  // 0600: only this user may ask
+    int ok = bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof addr);
+    umask(old);
+    if (ok != 0 || listen(fd, 4) != 0) {
+        ::close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+bool serveShowRequest(int fd, int timeoutMs) {
+    if (readLine(fd, timeoutMs) != "show") return false;
+    ssize_t n = send(fd, "ok\n", 3, MSG_NOSIGNAL);
+    (void)n;   // the asking Silk falls back to its message without the answer
+    return true;
+}
+
+bool askToShow(const std::string& path, int timeoutMs) {
+    sockaddr_un addr;
+    if (!unixAddress(path, addr)) return false;
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return false;
+    bool ok = connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof addr) == 0 && send(fd, "show\n", 5, MSG_NOSIGNAL) == 5 &&
+              readLine(fd, timeoutMs) == "ok";
+    ::close(fd);
+    return ok;
 }
 
 } // namespace silk

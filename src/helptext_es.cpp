@@ -489,8 +489,9 @@ la búsqueda no puede ejecutarse. Instalar o actualizar sigue pidiendo la contra
 bandeja; sin él, se abre la ventana principal.</li>
 <li>Donde el escritorio no tiene bandeja del sistema, la opción aparece desactivada.</li>
 <li>Solo se ejecuta un Silk a la vez: iniciar Silk de nuevo (desde el menú, por ejemplo)
-mientras está en la bandeja muestra un aviso y sale; use en su lugar <b>Abrir Silk</b> del
-icono. Iniciado al iniciar sesión mientras otro Silk se ejecuta, sale sin decir nada.</li>
+muestra la ventana del Silk en ejecución, esté en la bandeja, minimizada o detrás de otras
+ventanas, y el nuevo sale. Iniciado al iniciar sesión mientras otro Silk se ejecuta, sale
+sin decir nada.</li>
 </ul>
 )"},
         {"Modo terminal", R"(

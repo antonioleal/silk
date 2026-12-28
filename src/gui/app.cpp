@@ -7,7 +7,11 @@
 #include "i18n.h"
 #include "runningtools.h"
 #include <csignal>
+#include <wx/weakref.h>
+#include <glib-unix.h>
 #include <gtk/gtk.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <string>
 
 namespace silk::gui {
@@ -65,9 +69,16 @@ public:
         // tray one runs, say) would run its own jobs and helper alongside.
         std::string logPath = silk::activity::path();
         std::string lockPath = logPath.substr(0, logPath.rfind('/') + 1) + "silk.lock";
+        std::string sockPath = logPath.substr(0, logPath.rfind('/') + 1) + "silk.sock";
         pid_t other = 0;
         if (!silk::lockSingleInstance(lockPath, &other)) {
             std::string who = other ? " (pid " + std::to_string(other) + ")" : "";
+            // Started again by hand: the running Silk shows its window
+            // instead (from the tray, minimized or behind others).
+            if (!silk::g_autostart && silk::askToShow(sockPath)) {
+                silk::activity::write("RESULT", "another Silk is already running" + who + "; asked it to show its window");
+                return false;
+            }
             silk::activity::write("RESULT", "another Silk is already running" + who + "; quit");
             if (!silk::g_autostart) {   // at login: quietly
                 ApplyDarkMode(silk::loadSettings().darkMode);   // no main window has done it yet
@@ -83,7 +94,17 @@ public:
         auto* frame = new SilkFrame;
         // at login with the tray icon, Silk starts in the tray
         if (!(silk::g_autostart && frame->TrayActive())) frame->Show();
+        ListenForShowRequests(sockPath, frame);
         return true;
+    }
+
+    int OnExit() override {
+        if (m_showSource) g_source_remove(m_showSource);
+        if (m_showFd >= 0) {
+            close(m_showFd);
+            unlink(m_showPath.c_str());
+        }
+        return wxApp::OnExit();
     }
 
     // Every new button passes here (wxEVT_CREATE, when GTK realizes it).
@@ -94,6 +115,34 @@ public:
     }
 
 private:
+    // A second Silk started by hand asks this one, over a socket next to the
+    // lock, to show its window (askToShow). Without the socket it shows its
+    // "already running" message instead.
+    void ListenForShowRequests(const std::string& path, SilkFrame* frame) {
+        m_showFd = silk::listenShowRequests(path);
+        if (m_showFd < 0) return;
+        m_showPath = path;
+        m_frame = frame;
+        m_showSource = g_unix_fd_add(m_showFd, G_IO_IN, &SilkApp::OnShowRequest, this);
+    }
+    static gboolean OnShowRequest(gint fd, GIOCondition, gpointer data) {
+        auto* app = static_cast<SilkApp*>(data);
+        bool show = false;
+        for (int conn; (conn = accept4(fd, nullptr, nullptr, SOCK_CLOEXEC)) >= 0;) {
+            if (silk::serveShowRequest(conn)) show = true;
+            close(conn);
+        }
+        if (show && app->m_frame) {
+            silk::activity::write("INFO", "window shown at the request of another Silk");
+            app->m_frame->ShowFromTray();
+        }
+        return G_SOURCE_CONTINUE;
+    }
+
+    wxWeakRef<SilkFrame> m_frame;   // null once the window is gone (Silk is quitting)
+    int m_showFd = -1;
+    guint m_showSource = 0;
+    std::string m_showPath;
     bool m_ownLanguage = false;   // a language chosen in Preferences, not the system's
 };
 

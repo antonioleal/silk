@@ -56,4 +56,23 @@ std::string describe(const RunningTool& t);
 // so that Silk still starts.
 bool lockSingleInstance(const std::string& path, pid_t* other = nullptr);
 
+// Asking the running Silk to show its window: it listens on a Unix socket
+// next to its lock (only the lock holder creates it). The request is the line
+// "show"; the answer "ok" once it is being shown.
+
+// Listening side: creates the socket at path (removing an old one first; call
+// it only while holding the lock), mode 0600, non-blocking. Returns its file
+// descriptor, or -1 (path too long, cannot bind).
+int listenShowRequests(const std::string& path);
+
+// Reads one request from a connection accepted on that socket (waiting at
+// most timeoutMs for it) and answers "ok" when it is "show". Returns whether
+// it was "show". The caller closes fd.
+bool serveShowRequest(int fd, int timeoutMs = 1000);
+
+// Asking side: connects to the socket at path, sends "show" and waits at most
+// timeoutMs for "ok". Returns false when nobody answers (no socket, an older
+// Silk, a Silk that is hung).
+bool askToShow(const std::string& path, int timeoutMs = 2000);
+
 } // namespace silk

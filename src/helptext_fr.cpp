@@ -501,10 +501,10 @@ mettre à jour demande toujours le mot de passe.</li>
 (<tt>~/.config/autostart/silk.desktop</tt>). Avec l'icône dans la zone de notification, Silk
 démarre dans la zone de notification ; sans elle, la fenêtre principale s'ouvre.</li>
 <li>Là où le bureau n'a pas de zone de notification, l'option est grisée.</li>
-<li>Un seul Silk s'exécute à la fois : relancer Silk (depuis le menu, par exemple) pendant
-qu'il est dans la zone de notification affiche un avertissement et quitte ; utilisez plutôt
-<b>Ouvrir Silk</b> de l'icône. Lancé à la connexion alors qu'un autre Silk tourne, il quitte
-sans rien dire.</li>
+<li>Un seul Silk s'exécute à la fois : relancer Silk (depuis le menu, par exemple) fait
+apparaître la fenêtre du Silk en cours, qu'il soit dans la zone de notification, réduit ou
+derrière d'autres fenêtres, et le nouveau quitte. Lancé à la connexion alors qu'un autre
+Silk tourne, il quitte sans rien dire.</li>
 </ul>
 )"},
         {"Mode terminal", R"(
