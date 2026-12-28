@@ -894,29 +894,44 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             }
             // slapt-src without its own dependency lookup when one is skipped
             if (tool == ToolId::SlaptSrc && srcNoDep && action != "remove") action += "-nodep";
-            Job j(tool, action, ids);
-            j.keepOutput = true;
-            j.modifiesSystem = true;
-            j.rows = kv.second;
+            std::vector<PkgRow> jobRows = kv.second;
             // the dependencies are checked afterwards like the requested packages
             if (kv.first != "remove" && extraRows.count(tool)) {
-                j.rows.insert(j.rows.end(), extraRows[tool].begin(), extraRows[tool].end());
+                jobRows.insert(jobRows.end(), extraRows[tool].begin(), extraRows[tool].end());
                 extraRows.erase(tool);
             }
-            // Success is judged afterwards from the installed packages
-            // (VerifyApplied): exit codes alone are not reliable.
-            j.onDone = [this, tool](Job& j) {
-                m_applied.insert(m_applied.end(), j.rows.begin(), j.rows.end());
-                if (j.code == 0) return;
-                if (tool == ToolId::Slackpkg && j.code == 20)
-                    Log(_("slackpkg had nothing to do (already up to date, or not found).") + "\n", LogInfo);
-                else
-                    Log(wxString::Format(_("%s %s finished with exit code %d; check the log above."),
-                                         silk::toolName(tool), U(j.action), j.code) +
-                            "\n",
-                        LogError);
-            };
-            Enqueue(std::move(j));
+            // A long list runs as several jobs, one after the other (in the
+            // same order, so build order holds): the helper takes at most
+            // 1000 arguments in one request.
+            const size_t perJob = 500;
+            for (size_t from = 0; from < ids.size(); from += perJob) {
+                std::vector<std::string> part(ids.begin() + static_cast<long>(from),
+                                              ids.begin() + static_cast<long>(std::min(ids.size(), from + perJob)));
+                Job j(tool, action, part);
+                j.keepOutput = true;
+                j.modifiesSystem = true;
+                if (ids.size() <= perJob) {
+                    j.rows = jobRows;
+                } else {
+                    std::set<std::string> inPart(part.begin(), part.end());
+                    for (const auto& r : jobRows)
+                        if (inPart.count(r.id)) j.rows.push_back(r);
+                }
+                // Success is judged afterwards from the installed packages
+                // (VerifyApplied): exit codes alone are not reliable.
+                j.onDone = [this, tool](Job& j) {
+                    m_applied.insert(m_applied.end(), j.rows.begin(), j.rows.end());
+                    if (j.code == 0) return;
+                    if (tool == ToolId::Slackpkg && j.code == 20)
+                        Log(_("slackpkg had nothing to do (already up to date, or not found).") + "\n", LogInfo);
+                    else
+                        Log(wxString::Format(_("%s %s finished with exit code %d; check the log above."),
+                                             silk::toolName(tool), U(j.action), j.code) +
+                                "\n",
+                            LogError);
+                };
+                Enqueue(std::move(j));
+            }
         }
     }
 }

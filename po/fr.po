@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Silk\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 12:11+0000\n"
+"POT-Creation-Date: 2026-12-28 15:10+0000\n"
 "PO-Revision-Date: 2026-12-28\n"
 "Last-Translator: Silk\n"
 "Language-Team: French\n"
@@ -434,7 +434,7 @@ msgid "this command needs one or more package names"
 msgstr "cette commande a besoin d'un ou plusieurs noms de paquets"
 
 #. TRANSLATORS: a program and a shared library it needs
-#: src/cli.cpp:653 src/gui/frame_jobs.cpp:289
+#: src/cli.cpp:653 src/gui/frame_jobs.cpp:301
 #, c-format
 msgid "%s needs %s"
 msgstr "%s a besoin de %s"
@@ -825,7 +825,7 @@ msgctxt "tab"
 msgid "Installed"
 msgstr "Installés"
 
-#: src/gui/frame.cpp:161 src/gui/frame.cpp:345 src/gui/frame_jobs.cpp:301
+#: src/gui/frame.cpp:161 src/gui/frame.cpp:345 src/gui/frame_jobs.cpp:313
 msgid "Ready"
 msgstr "Prêt"
 
@@ -922,7 +922,7 @@ msgstr ""
 msgid "Quit"
 msgstr "Quitter"
 
-#: src/gui/frame.h:89
+#: src/gui/frame.h:93
 #, c-format
 msgid "Log font size: %d point"
 msgid_plural "Log font size: %d points"
@@ -1104,7 +1104,7 @@ msgstr "Peu d'espace disque"
 msgid "Start anyway"
 msgstr "Démarrer quand même"
 
-#: src/gui/frame_apply.cpp:421 src/gui/frame_apply.cpp:1035
+#: src/gui/frame_apply.cpp:421 src/gui/frame_apply.cpp:1050
 msgid "No packages are selected."
 msgstr "Aucun paquet n'est sélectionné."
 
@@ -1232,89 +1232,89 @@ msgid_plural "Install the following %zu packages?"
 msgstr[0] "Installer le paquet suivant ?"
 msgstr[1] "Installer les %zu paquets suivants ?"
 
-#: src/gui/frame_apply.cpp:912
+#: src/gui/frame_apply.cpp:926
 msgid "slackpkg had nothing to do (already up to date, or not found)."
 msgstr "slackpkg n'avait rien à faire (déjà à jour, ou introuvable)."
 
-#: src/gui/frame_apply.cpp:914
+#: src/gui/frame_apply.cpp:928
 #, c-format
 msgid "%s %s finished with exit code %d; check the log above."
 msgstr ""
 "%s %s s'est terminé avec le code de sortie %d ; voir le journal ci-dessus."
 
-#: src/gui/frame_apply.cpp:936 src/gui/frame_apply.cpp:963
+#: src/gui/frame_apply.cpp:951 src/gui/frame_apply.cpp:978
 #, c-format
 msgid "could not check the dependencies (exit code %d)"
 msgstr "impossible de vérifier les dépendances (code de sortie %d)"
 
-#: src/gui/frame_apply.cpp:937
+#: src/gui/frame_apply.cpp:952
 #, c-format
 msgid "slapt-get simulation: %s"
 msgstr "simulation de slapt-get : %s"
 
-#: src/gui/frame_apply.cpp:946
+#: src/gui/frame_apply.cpp:961
 msgid "slapt-get will also install:"
 msgstr "slapt-get va aussi installer :"
 
-#: src/gui/frame_apply.cpp:947
+#: src/gui/frame_apply.cpp:962
 msgid "slapt-get will also upgrade:"
 msgstr "slapt-get va aussi mettre à jour :"
 
-#: src/gui/frame_apply.cpp:948
+#: src/gui/frame_apply.cpp:963
 msgid "slapt-get will also remove:"
 msgstr "slapt-get va aussi supprimer :"
 
-#: src/gui/frame_apply.cpp:964
+#: src/gui/frame_apply.cpp:979
 #, c-format
 msgid "slapt-src simulation: %s"
 msgstr "simulation de slapt-src : %s"
 
-#: src/gui/frame_apply.cpp:970
+#: src/gui/frame_apply.cpp:985
 msgid "slapt-src will also build and install:"
 msgstr "slapt-src va aussi compiler et installer :"
 
-#: src/gui/frame_apply.cpp:1005
+#: src/gui/frame_apply.cpp:1020
 #, c-format
 msgid "%s was not changed."
 msgstr "%s n'a pas été modifié."
 
-#: src/gui/frame_apply.cpp:1007 src/gui/frame_apply.cpp:1132
-#: src/gui/frame_apply.cpp:1194
+#: src/gui/frame_apply.cpp:1022 src/gui/frame_apply.cpp:1147
+#: src/gui/frame_apply.cpp:1209
 msgid "Held packages"
 msgstr "Paquets retenus"
 
 #. TRANSLATORS: "Held" or "Released", a tool and package names
-#: src/gui/frame_apply.cpp:1011
+#: src/gui/frame_apply.cpp:1026
 #, c-format
 msgid "%s (%s): %s"
 msgstr "%s (%s) : %s"
 
-#: src/gui/frame_apply.cpp:1028
+#: src/gui/frame_apply.cpp:1043
 #, c-format
 msgid "Held in Silk, not shown: %s (Held... releases them)"
 msgstr "Retenus dans Silk, non affichés : %s (Retenus... les libère)"
 
-#: src/gui/frame_apply.cpp:1067
+#: src/gui/frame_apply.cpp:1082
 #, c-format
 msgid "%s cannot be read."
 msgstr "Impossible de lire %s."
 
-#: src/gui/frame_apply.cpp:1067 src/gui/frame_apply.cpp:1080
-#: src/gui/frame_apply.cpp:1092 src/gui/frame_pages.cpp:35
+#: src/gui/frame_apply.cpp:1082 src/gui/frame_apply.cpp:1095
+#: src/gui/frame_apply.cpp:1107 src/gui/frame_pages.cpp:35
 msgid "Hold selected"
 msgstr "Retenir la sélection"
 
-#: src/gui/frame_apply.cpp:1075
+#: src/gui/frame_apply.cpp:1090
 msgid "Hold these packages?"
 msgstr "Retenir ces paquets ?"
 
-#: src/gui/frame_apply.cpp:1076
+#: src/gui/frame_apply.cpp:1091
 msgid "Silk will not offer or upgrade them until you release them (Held...)."
 msgstr ""
 "Silk ne les proposera ni ne les mettra à jour tant que vous ne les aurez pas "
 "libérés (Retenus...)."
 
-#: src/gui/frame_apply.cpp:1078
+#: src/gui/frame_apply.cpp:1093
 msgid ""
 "Where a tool is named too, the package is also added to that tool's list "
 "(slackpkg's and sbopkg's blacklist, slapt-get's EXCLUDE), so the tool leaves "
@@ -1324,25 +1324,25 @@ msgstr ""
 "cet outil (la blacklist de slackpkg et de sbopkg, l'EXCLUDE de slapt-get), "
 "pour que l'outil le laisse aussi de côté dans le terminal."
 
-#: src/gui/frame_apply.cpp:1092 src/gui/frame_apply.cpp:1194
+#: src/gui/frame_apply.cpp:1107 src/gui/frame_apply.cpp:1209
 #, c-format
 msgid "%s cannot be written."
 msgstr "Impossible d'écrire %s."
 
-#: src/gui/frame_apply.cpp:1096
+#: src/gui/frame_apply.cpp:1111
 #, c-format
 msgid "Held (Silk): %s"
 msgstr "Retenus (Silk) : %s"
 
-#: src/gui/frame_apply.cpp:1104
+#: src/gui/frame_apply.cpp:1119
 msgid "Held"
 msgstr "Retenus"
 
-#: src/gui/frame_apply.cpp:1136
+#: src/gui/frame_apply.cpp:1151
 msgid "No packages are held."
 msgstr "Aucun paquet n'est retenu."
 
-#: src/gui/frame_apply.cpp:1137
+#: src/gui/frame_apply.cpp:1152
 msgid ""
 "These packages are kept back: Silk (and the tools named) do not offer or "
 "upgrade them. Tick the ones to release."
@@ -1350,7 +1350,7 @@ msgstr ""
 "Ces paquets sont retenus : Silk (et les outils indiqués) ne les proposent ni "
 "ne les mettent à jour. Cochez ceux à libérer."
 
-#: src/gui/frame_apply.cpp:1147
+#: src/gui/frame_apply.cpp:1162
 #, c-format
 msgid ""
 "Silk's list is %s. Patterns in the tools' lists (e.g. kernel-.*) are not "
@@ -1360,38 +1360,38 @@ msgstr ""
 "ne sont pas affichés ici : modifiez-les dans Fichier > Configuration des "
 "outils."
 
-#: src/gui/frame_apply.cpp:1150
+#: src/gui/frame_apply.cpp:1165
 msgid "Cannot be read:"
 msgstr "Illisibles :"
 
-#: src/gui/frame_apply.cpp:1156
+#: src/gui/frame_apply.cpp:1171
 msgid "Release selected"
 msgstr "Libérer la sélection"
 
-#: src/gui/frame_apply.cpp:1160 src/gui/newconfigs.cpp:259
+#: src/gui/frame_apply.cpp:1175 src/gui/newconfigs.cpp:259
 #: src/gui/smalldialogs.cpp:182 src/gui/toolconfig.cpp:80
 #: src/gui/toolconfig.cpp:310
 msgid "Close"
 msgstr "Fermer"
 
-#: src/gui/frame_apply.cpp:1198
+#: src/gui/frame_apply.cpp:1213
 #, c-format
 msgid "Released (Silk): %s"
 msgstr "Libérés (Silk) : %s"
 
-#: src/gui/frame_apply.cpp:1200
+#: src/gui/frame_apply.cpp:1215
 msgid "Released"
 msgstr "Libérés"
 
-#: src/gui/frame_apply.cpp:1201
+#: src/gui/frame_apply.cpp:1216
 msgid "Check for updates to see their updates again."
 msgstr "Cherchez les mises à jour pour revoir leurs mises à jour."
 
-#: src/gui/frame_jobs.cpp:63
+#: src/gui/frame_jobs.cpp:77
 msgid "Starting the update check..."
 msgstr "Lancement de la recherche de mises à jour..."
 
-#: src/gui/frame_jobs.cpp:64
+#: src/gui/frame_jobs.cpp:78
 msgid ""
 "Starting the update checker (it only refreshes and lists updates; no "
 "password needed)..."
@@ -1399,33 +1399,33 @@ msgstr ""
 "Lancement du vérificateur de mises à jour (il actualise seulement et liste "
 "les mises à jour ; aucun mot de passe nécessaire)..."
 
-#: src/gui/frame_jobs.cpp:67
+#: src/gui/frame_jobs.cpp:81
 msgid "Waiting for authentication..."
 msgstr "En attente d'authentification..."
 
-#: src/gui/frame_jobs.cpp:68
+#: src/gui/frame_jobs.cpp:82
 msgid "Requesting administrator privileges..."
 msgstr "Demande des privilèges d'administrateur..."
 
 #. TRANSLATORS: a tool and its command, e.g. "Running sbopkg upgrade..."
-#: src/gui/frame_jobs.cpp:88
+#: src/gui/frame_jobs.cpp:102
 #, c-format
 msgid "Running %s %s..."
 msgstr "Exécution de %s %s..."
 
-#: src/gui/frame_jobs.cpp:91
+#: src/gui/frame_jobs.cpp:105
 msgid "Lost connection to the helper."
 msgstr "Connexion avec l'assistant perdue."
 
-#: src/gui/frame_jobs.cpp:110
+#: src/gui/frame_jobs.cpp:123
 msgid "Administrator privileges granted."
 msgstr "Privilèges d'administrateur accordés."
 
-#: src/gui/frame_jobs.cpp:110
+#: src/gui/frame_jobs.cpp:123
 msgid "Update checker ready."
 msgstr "Vérificateur de mises à jour prêt."
 
-#: src/gui/frame_jobs.cpp:163
+#: src/gui/frame_jobs.cpp:176
 #, c-format
 msgid ""
 "(%zu line of output; only those about installed packages are kept in the "
@@ -1440,12 +1440,12 @@ msgstr[1] ""
 "(%zu lignes de sortie ; seules celles concernant des paquets installés sont "
 "gardées dans le journal d'activité)"
 
-#: src/gui/frame_jobs.cpp:175
+#: src/gui/frame_jobs.cpp:188
 #, c-format
 msgid "(%s %s exited with code %d)"
 msgstr "(%s %s s'est terminé avec le code %d)"
 
-#: src/gui/frame_jobs.cpp:181
+#: src/gui/frame_jobs.cpp:194
 msgid ""
 "slackpkg cannot check package signatures because the Slackware GPG key is "
 "not installed. Run 'slackpkg update gpg' as root once."
@@ -1453,7 +1453,7 @@ msgstr ""
 "slackpkg ne peut pas vérifier les signatures des paquets car la clé GPG de "
 "Slackware n'est pas installée. Lancez une fois 'slackpkg update gpg' en root."
 
-#: src/gui/frame_jobs.cpp:200
+#: src/gui/frame_jobs.cpp:213
 msgid ""
 "The update checker could not start: polkit refused it (is Silk's polkit "
 "policy installed?)"
@@ -1461,7 +1461,7 @@ msgstr ""
 "Le vérificateur de mises à jour n'a pas pu démarrer : polkit l'a refusé (la "
 "politique polkit de Silk est-elle installée ?)"
 
-#: src/gui/frame_jobs.cpp:203
+#: src/gui/frame_jobs.cpp:216
 msgid ""
 "Could not obtain administrator privileges (authentication cancelled or "
 "failed)."
@@ -1469,19 +1469,19 @@ msgstr ""
 "Impossible d'obtenir les privilèges d'administrateur (authentification "
 "annulée ou échouée)."
 
-#: src/gui/frame_jobs.cpp:205
+#: src/gui/frame_jobs.cpp:218
 msgid "The helper process terminated unexpectedly."
 msgstr "Le processus assistant s'est terminé de façon inattendue."
 
-#: src/gui/frame_jobs.cpp:237
+#: src/gui/frame_jobs.cpp:249
 msgid "Silk - attention needed"
 msgstr "Silk - attention requise"
 
-#: src/gui/frame_jobs.cpp:241
+#: src/gui/frame_jobs.cpp:253
 msgid "New configuration files (.new) were installed."
 msgstr "De nouveaux fichiers de configuration (.new) ont été installés."
 
-#: src/gui/frame_jobs.cpp:242
+#: src/gui/frame_jobs.cpp:254
 msgid ""
 "The packages installed new versions of configuration files you have changed "
 "(.new files).\n"
@@ -1491,39 +1491,46 @@ msgstr ""
 "que vous avez modifiés (fichiers .new).\n"
 "Les examiner maintenant ?"
 
-#: src/gui/frame_jobs.cpp:244 src/gui/newconfigs.cpp:223
+#: src/gui/frame_jobs.cpp:256 src/gui/newconfigs.cpp:223
 msgid "Configuration files"
 msgstr "Fichiers de configuration"
 
-#: src/gui/frame_jobs.cpp:282
+#: src/gui/frame_jobs.cpp:294
 msgid "Missing libraries: these programs or libraries will not start or load:"
 msgstr ""
 "Bibliothèques manquantes : ces programmes ou bibliothèques ne démarreront ou "
 "ne se chargeront pas :"
 
-#: src/gui/frame_jobs.cpp:293
+#: src/gui/frame_jobs.cpp:305
 msgid "See File > Missing libraries."
 msgstr "Voir Fichier > Bibliothèques manquantes."
 
-#: src/gui/frame_jobs.cpp:341
+#: src/gui/frame_jobs.cpp:355
 #, c-format
 msgid "%d operation did not complete:"
 msgid_plural "%d operations did not complete:"
 msgstr[0] "%d opération ne s'est pas terminée :"
 msgstr[1] "%d opérations ne se sont pas terminées :"
 
-#: src/gui/frame_jobs.cpp:344
+#: src/gui/frame_jobs.cpp:361
+#, c-format
+msgid "... and %d more (see the log)"
+msgid_plural "... and %d more (see the log)"
+msgstr[0] "... et %d autre (voir le journal)"
+msgstr[1] "... et %d autres (voir le journal)"
+
+#: src/gui/frame_jobs.cpp:365
 msgid "See the log for the tool's messages."
 msgstr "Voir le journal pour les messages de l'outil."
 
-#: src/gui/frame_jobs.cpp:346
+#: src/gui/frame_jobs.cpp:367
 #, c-format
 msgid "Verified: the operation completed."
 msgid_plural "Verified: all %zu operations completed."
 msgstr[0] "Vérifié : l'opération s'est terminée."
 msgstr[1] "Vérifié : les %zu opérations se sont terminées."
 
-#: src/gui/frame_jobs.cpp:362
+#: src/gui/frame_jobs.cpp:393
 msgid ""
 "A kernel package was upgraded. Update your initrd and boot loader (e.g. "
 "geninitrd, lilo/eliloconfig or grub-mkconfig) before rebooting."
@@ -2762,7 +2769,7 @@ msgid "The file was not saved."
 msgstr "Le fichier n'a pas été enregistré."
 
 #: src/gui/toolconfig.cpp:284 src/gui/toolconfig.cpp:398
-#: src/gui/toolconfig.cpp:408
+#: src/gui/toolconfig.cpp:412
 msgid "Clean caches"
 msgstr "Vider les caches"
 
@@ -2818,12 +2825,12 @@ msgstr "Supprimer le contenu de ces caches ?"
 msgid "%s: %s in %s (%s)"
 msgstr "%s : %s dans %s (%s)"
 
-#: src/gui/toolconfig.cpp:406
+#: src/gui/toolconfig.cpp:410
 #, c-format
 msgid "Freed %s."
 msgstr "%s libérés."
 
-#: src/gui/toolconfig.cpp:407
+#: src/gui/toolconfig.cpp:411
 msgid "Not everything could be cleaned; see the log."
 msgstr "Tout n'a pas pu être nettoyé ; voir le journal."
 

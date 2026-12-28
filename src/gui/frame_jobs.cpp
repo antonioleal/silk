@@ -328,7 +328,8 @@ LibIndexPtr SilkFrame::LibIndexNow() {
 // there was nothing to do).
 void SilkFrame::VerifyApplied() {
     if (m_applied.empty()) return;
-    wxString failed;
+    wxString failed, shown;   // all the failures, and the first ones for the message box
+    const int maxShown = 20;
     int nFailed = 0;
     for (const auto& r : m_applied) {
         bool ok;
@@ -344,17 +345,25 @@ void SilkFrame::VerifyApplied() {
             ok = silk::isSatisfied(r, m_installedMap);
         }
         if (!ok) {
-            ++nFailed;
-            failed += wxString::Format("\n  %s %s (%s)", U(r.op), U(r.name),
-                                       r.tool == ToolId::Pkgtools ? "removepkg" : silk::toolName(r.tool));
+            wxString line = wxString::Format("\n  %s %s (%s)", U(r.op), U(r.name),
+                                             r.tool == ToolId::Pkgtools ? "removepkg" : silk::toolName(r.tool));
+            failed += line;
+            if (++nFailed <= maxShown) shown += line;
         }
     }
-    if (nFailed)
-        m_batchNotes.push_back(wxString::Format(wxPLURAL("%d operation did not complete:",
-                                                         "%d operations did not complete:", nFailed),
-                                                nFailed) +
-                               failed + "\n" + _("See the log for the tool's messages."));
-    else
+    if (nFailed) {
+        wxString head = wxString::Format(wxPLURAL("%d operation did not complete:", "%d operations did not complete:",
+                                                  nFailed),
+                                         nFailed);
+        if (nFailed > maxShown) {
+            // a long list would not fit on the screen: all of it goes to the log
+            Log(head + failed + "\n", LogError);
+            shown += "\n  " + wxString::Format(wxPLURAL("... and %d more (see the log)", "... and %d more (see the log)",
+                                                         nFailed - maxShown),
+                                                nFailed - maxShown);
+        }
+        m_batchNotes.push_back(head + shown + "\n" + _("See the log for the tool's messages."));
+    } else
         Log(wxString::Format(wxPLURAL("Verified: the operation completed.", "Verified: all %zu operations completed.",
                                       m_applied.size()),
                              m_applied.size()) +
@@ -368,8 +377,18 @@ void SilkFrame::PostInstallChecks(const Job& job) {
     bool kernel = false;
     for (const auto& l : job.output)
         if (l.find("kernel image was updated") != std::string::npos) kernel = true;
-    for (const auto& a : job.args)
-        if (a.rfind("kernel-", 0) == 0) kernel = true;
+    // A kernel package asked for counts only when its package record is
+    // new: a refused or failed job changed nothing.
+    silk::InstalledMap now;
+    for (const auto& a : job.args) {
+        if (kernel || a.rfind("kernel-", 0) != 0) continue;
+        if (now.empty()) now = silk::readInstalled();
+        auto it = now.find(a);
+        struct stat st;
+        if (it != now.end() && stat(("/var/lib/pkgtools/packages/" + it->second).c_str(), &st) == 0 &&
+            st.st_mtime >= job.started - 1)
+            kernel = true;
+    }
     if (kernel)
         m_batchNotes.push_back(_("A kernel package was upgraded. Update your initrd and boot loader "
                                  "(e.g. geninitrd, lilo/eliloconfig or grub-mkconfig) before rebooting."));
