@@ -293,7 +293,7 @@ wxPanel* SilkFrame::MakeDistroPage(wxWindow* parent) {
     m_distroFilter->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [this](wxCommandEvent&) { m_distroFilter->Clear(); });
     apply->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         if (DistroInstaller() == ToolId::Pkgtools) {
-            wxMessageBox(_("Enable slackpkg or slapt-get in File > Preferences to install Slackware packages."),
+            MessageBox(_("Enable slackpkg or slapt-get in File > Preferences to install Slackware packages."),
                          "Silk", wxICON_INFORMATION, this);
             return;
         }
@@ -468,7 +468,7 @@ bool SilkFrame::StartUpdateCheck(bool background) {
     auto tools = ActiveTools();
     if (tools.empty()) {
         if (!background)
-            wxMessageBox(_("No package manager is enabled. See File > Preferences."), "Silk", wxICON_INFORMATION, this);
+            MessageBox(_("No package manager is enabled. See File > Preferences."), "Silk", wxICON_INFORMATION, this);
         return false;
     }
     if (!m_busy && !OtherToolsAllowed(background)) return false;
@@ -536,13 +536,13 @@ void SilkFrame::OnSearch() {
     if (term.empty()) return;
     silk::activity::write("ACTION", "Search '" + term + "'");
     if (!silk::isValidPackageName(term)) {
-        wxMessageBox(_("Search terms may contain only letters, digits and . _ + - characters."), "Silk",
+        MessageBox(_("Search terms may contain only letters, digits and . _ + - characters."), "Silk",
                      wxICON_WARNING, this);
         return;
     }
     auto tools = ActiveTools();
     if (tools.empty()) {
-        wxMessageBox(_("No package manager is enabled. See File > Preferences."), "Silk", wxICON_INFORMATION, this);
+        MessageBox(_("No package manager is enabled. See File > Preferences."), "Silk", wxICON_INFORMATION, this);
         return;
     }
     m_installedMap = silk::readInstalled();

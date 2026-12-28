@@ -345,4 +345,19 @@ void LinkPackages(wxListCtrl* list, const silk::InstalledMap& installed, OpenPac
     });
 }
 
+int MessageBox(const wxString& message, const wxString& caption, long style, wxWindow* parent) {
+    if (!(style & (wxOK | wxYES_NO | wxCANCEL))) style |= wxOK;
+    if (!(style & wxICON_MASK)) style |= (style & wxYES) ? wxICON_QUESTION : wxICON_INFORMATION;
+    wxMessageDialog dialog(parent, message, caption, style);
+    // every label: one left unset would still be GTK's
+    dialog.SetYesNoCancelLabels(wxGetStockLabel(wxID_YES), wxGetStockLabel(wxID_NO), wxGetStockLabel(wxID_CANCEL));
+    dialog.SetOKLabel(wxGetStockLabel(wxID_OK));
+    switch (dialog.ShowModal()) {
+    case wxID_OK: return wxOK;
+    case wxID_YES: return wxYES;
+    case wxID_NO: return wxNO;
+    default: return wxCANCEL;
+    }
+}
+
 } // namespace silk::gui

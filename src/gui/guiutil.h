@@ -148,4 +148,10 @@ bool ShowDiff(wxWindow* parent, const wxString& title, const std::vector<std::st
 // The logo compiled into the executable, scaled to size x size pixels.
 wxBitmap Logo(int size);
 
+// wxMessageBox (same arguments and answers), with the buttons in Silk's
+// language: GTK would name its stock Yes/No/OK/Cancel buttons in the
+// system's language.
+int MessageBox(const wxString& message, const wxString& caption = "Silk", long style = wxOK | wxCENTRE,
+               wxWindow* parent = nullptr);
+
 } // namespace silk::gui

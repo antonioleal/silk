@@ -418,7 +418,7 @@ bool SilkFrame::SpaceAllowed(const std::vector<ToolId>& tools) {
 void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
     auto rows = list->CheckedRows();
     if (rows.empty()) {
-        wxMessageBox(_("No packages are selected."), "Silk", wxICON_INFORMATION, this);
+        MessageBox(_("No packages are selected."), "Silk", wxICON_INFORMATION, this);
         return;
     }
     {   // packages held in Silk's list are not upgraded
@@ -428,7 +428,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
             if (r.op == "upgrade" && std::binary_search(held.begin(), held.end(), r.name))
                 names += "\n    " + U(r.name);
         if (!names.empty()) {
-            wxMessageBox(_("These packages are held, so Silk does not upgrade them:") + names + "\n\n" +
+            MessageBox(_("These packages are held, so Silk does not upgrade them:") + names + "\n\n" +
                              _("Release them with Held... first."),
                          "Silk", wxOK | wxICON_INFORMATION, this);
             return;
@@ -726,7 +726,7 @@ void SilkFrame::OnApply(PkgList* list, const wxString& verb) {
                 entries.push_back({ToolId::Sbopkg, n,
                                    n.installed.empty() ? !sboSkip.count(n.name) : sboRebuild.count(n.name) > 0});
             if (entries.empty()) {
-                wxMessageBox(_("These packages have no SlackBuild dependencies."), _("Dependency tree"),
+                MessageBox(_("These packages have no SlackBuild dependencies."), _("Dependency tree"),
                              wxOK | wxICON_INFORMATION, this);
                 return false;
             }
@@ -1004,7 +1004,7 @@ void SilkFrame::WriteHolds(const std::map<ToolId, std::string>& contents, const 
                          if (code != 0) {
                              wxString msg = wxString::Format(_("%s was not changed."), U(silk::holdFile(tool)));
                              for (const auto& l : out) msg += "\n" + U(l);
-                             wxMessageBox(msg, _("Held packages"), wxOK | wxICON_ERROR, this);
+                             MessageBox(msg, _("Held packages"), wxOK | wxICON_ERROR, this);
                              return;
                          }
                          // TRANSLATORS: "Held" or "Released", a tool and package names
@@ -1032,7 +1032,7 @@ std::vector<PkgRow> SilkFrame::WithoutHeld(std::vector<PkgRow> rows, ToolId tool
 void SilkFrame::OnHoldSelected(PkgList* list) {
     auto rows = list->CheckedRows();
     if (rows.empty()) {
-        wxMessageBox(_("No packages are selected."), "Silk", wxICON_INFORMATION, this);
+        MessageBox(_("No packages are selected."), "Silk", wxICON_INFORMATION, this);
         return;
     }
     // every package goes into Silk's list; a row of a tool that keeps a list
@@ -1064,7 +1064,7 @@ void SilkFrame::OnHoldSelected(PkgList* list) {
         list.erase(std::unique(list.begin(), list.end()), list.end());   // a name ticked twice
         std::string content;
         if (!readHoldFile(tool, content)) {
-            wxMessageBox(wxString::Format(_("%s cannot be read."), U(silk::holdFile(tool))), _("Hold selected"),
+            MessageBox(wxString::Format(_("%s cannot be read."), U(silk::holdFile(tool))), _("Hold selected"),
                          wxOK | wxICON_ERROR, this);
             return;
         }
@@ -1077,7 +1077,7 @@ void SilkFrame::OnHoldSelected(PkgList* list) {
     if (!names.empty())
         msg += " " + _("Where a tool is named too, the package is also added to that tool's list (slackpkg's and "
                        "sbopkg's blacklist, slapt-get's EXCLUDE), so the tool leaves it out in the terminal too.");
-    if (wxMessageBox(msg, _("Hold selected"), wxYES_NO | wxICON_QUESTION, this) != wxYES) return;
+    if (MessageBox(msg, _("Hold selected"), wxYES_NO | wxICON_QUESTION, this) != wxYES) return;
 
     silkNames = silk::parseSilkHeld(silk::formatSilkHeld(silkNames));
     if (silkNames.size() != before) {
@@ -1089,7 +1089,7 @@ void SilkFrame::OnHoldSelected(PkgList* list) {
                 list += (list.empty() ? "" : ", ") + r.name;
             }
         if (!silk::writeSilkHeld(silkNames)) {
-            wxMessageBox(wxString::Format(_("%s cannot be written."), U(silk::silkHeldPath())), _("Hold selected"), wxOK | wxICON_ERROR, this);
+            MessageBox(wxString::Format(_("%s cannot be written."), U(silk::silkHeldPath())), _("Hold selected"), wxOK | wxICON_ERROR, this);
             return;
         }
         silk::activity::write("ACTION", "Held (Silk, " + silk::silkHeldPath() + "): " + list);
@@ -1191,7 +1191,7 @@ void SilkFrame::OnShowHeld() {
             list += (list.empty() ? "" : ", ") + n;
         }
         if (!silk::writeSilkHeld(kept)) {
-            wxMessageBox(wxString::Format(_("%s cannot be written."), U(silk::silkHeldPath())), _("Held packages"), wxOK | wxICON_ERROR, this);
+            MessageBox(wxString::Format(_("%s cannot be written."), U(silk::silkHeldPath())), _("Held packages"), wxOK | wxICON_ERROR, this);
             return;
         }
         silk::activity::write("ACTION", "Released (Silk, " + silk::silkHeldPath() + "): " + list);

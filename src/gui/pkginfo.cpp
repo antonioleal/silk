@@ -505,7 +505,7 @@ private:
 void SilkFrame::ShowPackageInfo(const PkgRow& row, wxWindow* owner) {
     if (!owner) owner = this;
     if (!m_installedMap.count(row.name)) {
-        wxMessageBox(wxString::Format(_("%s is not installed."), U(row.name)), _("Package information"),
+        MessageBox(wxString::Format(_("%s is not installed."), U(row.name)), _("Package information"),
                      wxOK | wxICON_INFORMATION, owner);
         return;
     }
@@ -545,7 +545,7 @@ void SilkFrame::OpenPackageInfo(const std::string& name, const PkgRow* row, PkgI
     auto it = source->installed.find(name);
     silk::PkgInfo info;
     if (it == source->installed.end() || !silk::readPackageInfo(it->second, info)) {
-        wxMessageBox(wxString::Format(_("No information found for %s. It may have been removed."),
+        MessageBox(wxString::Format(_("No information found for %s. It may have been removed."),
                                       U(it == source->installed.end() ? name : it->second)),
                      _("Package information"), wxOK | wxICON_WARNING, from ? static_cast<wxWindow*>(from) : this);
         return;

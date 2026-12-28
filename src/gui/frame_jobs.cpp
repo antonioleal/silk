@@ -246,12 +246,12 @@ void SilkFrame::BatchFinished() {
         for (const auto& n : m_batchNotes) all += n + "\n\n";
         m_batchNotes.clear();
         Log(all, LogError);
-        if (IsShown()) wxMessageBox(all, _("Silk - attention needed"), wxOK | wxICON_WARNING, this);
+        if (IsShown()) MessageBox(all, _("Silk - attention needed"), wxOK | wxICON_WARNING, this);
     }
     if (m_newConfigsPending) {
         m_newConfigsPending = false;
         Log(_("New configuration files (.new) were installed.") + "\n", LogInfo);
-        if (wxMessageBox(_("The packages installed new versions of configuration files you have changed "
+        if (MessageBox(_("The packages installed new versions of configuration files you have changed "
                            "(.new files).\nReview them now?"),
                          _("Configuration files"), wxYES_NO | wxICON_QUESTION, this) == wxYES)
             CallAfter([this] { ReviewNewConfigs(); });

@@ -352,7 +352,7 @@ void SilkFrame::OnCancel() {
     if (!m_busy) return;
     silk::activity::write("ACTION", "Cancel pressed");
     if (m_current && m_current->modifiesSystem &&
-        wxMessageBox(_("Interrupting an installation may leave a package half installed.\nInterrupt anyway?"),
+        MessageBox(_("Interrupting an installation may leave a package half installed.\nInterrupt anyway?"),
                      _("Cancel"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES)
         return;
     m_cancelRequested = true;
@@ -445,7 +445,7 @@ void SilkFrame::OnClose(wxCloseEvent& e) {
         return;
     }
     if (m_busy && e.CanVeto() &&
-        wxMessageBox(_("A package manager is still running. Quit and interrupt it?"), _("Quit"),
+        MessageBox(_("A package manager is still running. Quit and interrupt it?"), _("Quit"),
                      wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES) {
         e.Veto();
         return;

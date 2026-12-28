@@ -42,7 +42,7 @@ void SilkFrame::OfferMissingTools() {
 
 void SilkFrame::ChooseToolsToInstall() {
     if (m_busy) {
-        wxMessageBox(_("Please wait until the running task ends."), "Silk", wxOK | wxICON_INFORMATION, this);
+        MessageBox(_("Please wait until the running task ends."), "Silk", wxOK | wxICON_INFORMATION, this);
         return;
     }
     enum { kSlackpkg, kSbopkg, kSlaptGet, kSlaptSrc, kCount };
@@ -111,7 +111,7 @@ void SilkFrame::InstallTools(bool slackpkg, bool sbopkg, bool slaptGet, bool sla
     const bool sync = (slaptGet || slaptSrc) && (sbopkg || silk::readSbopkgRepo().empty());
     const silk::ToolPackage* slackpkgPackage = slackpkg ? silk::toolPackage("slackpkg") : nullptr;
     if (slackpkg && !slackpkgPackage) {
-        wxMessageBox(_("Silk has no slackpkg package for this Slackware release."), _("Install package managers"),
+        MessageBox(_("Silk has no slackpkg package for this Slackware release."), _("Install package managers"),
                      wxOK | wxICON_INFORMATION, this);
         return;
     }
@@ -125,7 +125,7 @@ void SilkFrame::InstallTools(bool slackpkg, bool sbopkg, bool slaptGet, bool sla
     if (sync) steps += "- " + _("download sbopkg's copy of SlackBuilds.org (sbopkg -r)") + "\n";
     if (slaptGet) steps += "- " + wxString::Format(_("build and install %s with sbopkg"), "slapt-get") + "\n";
     if (slaptSrc) steps += "- " + wxString::Format(_("build and install %s with sbopkg"), "slapt-src") + "\n";
-    if (wxMessageBox(_("Silk will:") + "\n\n" + steps + "\n" + _("Continue?"), _("Install package managers"),
+    if (MessageBox(_("Silk will:") + "\n\n" + steps + "\n" + _("Continue?"), _("Install package managers"),
                      wxYES_NO | wxICON_QUESTION, this) != wxYES)
         return;
     if (!OtherToolsAllowed(false)) return;

@@ -104,7 +104,7 @@ public:
         SetEscapeId(wxID_CLOSE);   // Escape presses Close
         Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
             if (m_pending && e.CanVeto()) {
-                wxMessageBox(_("Please wait until the file is saved."), "Silk", wxOK, this);
+                MessageBox(_("Please wait until the file is saved."), "Silk", wxOK, this);
                 e.Veto();
                 return;
             }
@@ -131,7 +131,7 @@ private:
     // True when there are no unsaved changes, or the user agrees to lose them.
     bool ConfirmDiscard() {
         if (!Modified()) return true;
-        return wxMessageBox(wxString::Format(_("Discard your changes to %s?"),
+        return MessageBox(wxString::Format(_("Discard your changes to %s?"),
                                              U(m_files[static_cast<size_t>(m_current)].path)),
                             _("Tool configuration"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) == wxYES;
     }
@@ -199,7 +199,7 @@ private:
     void Save(bool fixOnly) {
         if (m_current < 0 || !m_editable) return;
         if (m_frame->IsBusyNow()) {
-            wxMessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
+            MessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
             return;
         }
         const auto& f = m_files[static_cast<size_t>(m_current)];
@@ -226,7 +226,7 @@ private:
             silk::activity::write("ACTION", "Save " + f.path + (problems.empty() ? "" : " - shown: " + S(problems)) +
                                                 " - " + (yes ? "confirmed" : "not saved"));
             if (!yes) return;
-        } else if (wxMessageBox(wxString::Format(_("Rewrite %s unchanged, owned by root:root and not writable by "
+        } else if (MessageBox(wxString::Format(_("Rewrite %s unchanged, owned by root:root and not writable by "
                                                    "other users?"),
                                                  U(f.path)),
                                 _("Fix ownership"), wxYES_NO | wxICON_QUESTION, this) != wxYES) {
@@ -241,7 +241,7 @@ private:
                                   if (code != 0) {
                                       wxString msg = _("The file was not saved.");
                                       for (const auto& l : out) msg += "\n" + U(l);
-                                      wxMessageBox(msg, _("Tool configuration"), wxOK | wxICON_ERROR, this);
+                                      MessageBox(msg, _("Tool configuration"), wxOK | wxICON_ERROR, this);
                                       UpdateButtons();
                                       return;
                                   }
@@ -322,7 +322,7 @@ public:
         SetEscapeId(wxID_CLOSE);   // Escape presses Close
         Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
             if (m_pending && e.CanVeto()) {   // a callback still refers to this dialog
-                wxMessageBox(_("Please wait until the cleaning finishes."), "Silk", wxOK, this);
+                MessageBox(_("Please wait until the cleaning finishes."), "Silk", wxOK, this);
                 e.Veto();
                 return;
             }
@@ -380,7 +380,7 @@ private:
     // (one clean-cache request each) and rescans their sizes.
     void OnClean() {
         if (m_frame->IsBusyNow()) {
-            wxMessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
+            MessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
             return;
         }
         std::vector<std::string> kinds;
@@ -395,7 +395,7 @@ private:
                    "\n";
         }
         if (kinds.empty()) return;
-        if (wxMessageBox(msg, _("Clean caches"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES) return;
+        if (MessageBox(msg, _("Clean caches"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES) return;
         std::uint64_t before = SelectedBytes();
         m_pending = true;
         UpdateTotal();
@@ -409,7 +409,7 @@ private:
             std::uint64_t after = SelectedBytes();
             wxString done = wxString::Format(_("Freed %s."), U(silk::humanSize(before > after ? before - after : 0)));
             if (code != 0) done += "\n" + _("Not everything could be cleaned; see the log.");
-            wxMessageBox(done, _("Clean caches"), wxOK | (code ? wxICON_WARNING : wxICON_INFORMATION), this);
+            MessageBox(done, _("Clean caches"), wxOK | (code ? wxICON_WARNING : wxICON_INFORMATION), this);
         });
     }
 

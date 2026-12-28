@@ -71,7 +71,7 @@ public:
             silk::activity::write("RESULT", "another Silk is already running" + who + "; quit");
             if (!silk::g_autostart) {   // at login: quietly
                 ApplyDarkMode(silk::loadSettings().darkMode);   // no main window has done it yet
-                wxMessageBox((other ? wxString::Format(_("Silk is already running (pid %d)."), static_cast<int>(other))
+                MessageBox((other ? wxString::Format(_("Silk is already running (pid %d)."), static_cast<int>(other))
                                     : _("Silk is already running.")) +
                                  "\n\n" +
                                  _("Only one Silk can run at a time. Look for its window, or for its icon in the "

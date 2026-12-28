@@ -110,7 +110,7 @@ public:
         m_book->Bind(wxEVT_NOTEBOOK_PAGE_CHANGED, [this](wxBookCtrlEvent& e) {
             if (e.GetSelection() == 1 && m_choicesChanged && !m_resultEdited) Rebuild();
             else if (e.GetSelection() == 1 && m_choicesChanged)
-                wxMessageBox(_("You edited the result by hand, so it was not rebuilt from your new choices. "
+                MessageBox(_("You edited the result by hand, so it was not rebuilt from your new choices. "
                                "Press \"Rebuild from the choices\" to start again from them."),
                              _("Merge"), wxOK | wxICON_INFORMATION, this);
             e.Skip();
@@ -127,7 +127,7 @@ public:
         m_save->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { Save(); });
         Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
             if (m_pending && e.CanVeto()) {
-                wxMessageBox(_("Please wait until the merged file is saved."), "Silk", wxOK, this);
+                MessageBox(_("Please wait until the merged file is saved."), "Silk", wxOK, this);
                 e.Veto();
                 return;
             }
@@ -155,14 +155,14 @@ private:
     // when it worked.
     void Save() {
         if (m_frame->IsBusyNow()) {
-            wxMessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
+            MessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
             return;
         }
         if (m_choicesChanged && !m_resultEdited) Rebuild();
         std::string content = S(m_result->GetValue());
         if (!content.empty() && content.back() != '\n') content += '\n';
         if (content.size() > silk::kMaxConfigSize) {
-            wxMessageBox(_("The merged file is too large."), _("Merge"), wxOK | wxICON_ERROR, this);
+            MessageBox(_("The merged file is too large."), _("Merge"), wxOK | wxICON_ERROR, this);
             return;
         }
         // what changes in the current file (from its contents: it may be
@@ -191,7 +191,7 @@ private:
                                   if (code != 0) {
                                       wxString msg = _("The merged file was not saved.");
                                       for (const auto& l : out) msg += "\n" + U(l);
-                                      wxMessageBox(msg, _("Merge"), wxOK | wxICON_ERROR, this);
+                                      MessageBox(msg, _("Merge"), wxOK | wxICON_ERROR, this);
                                       m_save->Enable();
                                       m_cancel->Enable();
                                       return;
@@ -272,7 +272,7 @@ public:
         m_list->Bind(wxEVT_LIST_ITEM_DESELECTED, [this](wxListEvent&) { UpdateButtons(); });
         Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent& e) {
             if (m_pending && e.CanVeto()) {   // a callback still refers to this dialog
-                wxMessageBox(_("Please wait until the current operation finishes."), "Silk", wxOK, this);
+                MessageBox(_("Please wait until the current operation finishes."), "Silk", wxOK, this);
                 e.Veto();
                 return;
             }
@@ -327,7 +327,7 @@ private:
     // false.
     bool CanRun() {
         if (!m_frame->IsBusyNow()) return true;
-        wxMessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
+        MessageBox(_("A package manager is still running; try again when it has finished."), "Silk", wxOK, this);
         return false;
     }
 
@@ -341,7 +341,7 @@ private:
         m_frame->RunConfigJob("config-diff", {path}, [this, path](int code, const std::vector<std::string>& out) {
             SetPending(false);
             if (code > 1) {   // diff: 0 identical, 1 different, 2 trouble
-                wxMessageBox(_("The files could not be compared; see the log."), "Silk", wxOK | wxICON_ERROR, this);
+                MessageBox(_("The files could not be compared; see the log."), "Silk", wxOK | wxICON_ERROR, this);
                 return;
             }
             ShowDiff(this, wxString::Format(_("Differences: %s"), U(path)), out);
@@ -354,7 +354,7 @@ private:
         if (sel.empty() || m_pending || !CanRun()) return;
         const auto& f = sel.front();
         if (!f.currentExists) {
-            wxMessageBox(wxString::Format(_("%s does not exist yet: there is nothing to merge. Use the new file."),
+            MessageBox(wxString::Format(_("%s does not exist yet: there is nothing to merge. Use the new file."),
                                           U(f.current)),
                          _("Merge"), wxOK | wxICON_INFORMATION, this);
             return;
@@ -366,7 +366,7 @@ private:
         }
         // Readable only by root: the helper reads both files and sends them
         // back on its data channel (never logged).
-        if (wxMessageBox(wxString::Format(_("%s can only be read as root.\nRead it with administrator privileges "
+        if (MessageBox(wxString::Format(_("%s can only be read as root.\nRead it with administrator privileges "
                                             "to merge it?"),
                                           U(f.current)),
                          _("Merge"), wxYES_NO | wxICON_QUESTION, this) != wxYES)
@@ -391,7 +391,7 @@ private:
                 }
             }
             if (code != 0 || !gotNew) {
-                wxMessageBox(_("The files could not be read; see the log."), _("Merge"), wxOK | wxICON_ERROR, this);
+                MessageBox(_("The files could not be read; see the log."), _("Merge"), wxOK | wxICON_ERROR, this);
                 return;
             }
             OpenMerge(file, current, fresh);
@@ -403,13 +403,13 @@ private:
         std::vector<silk::MergeBlock> blocks;
         std::string err;
         if (!silk::diffTextsForMerge(mine, theirs, blocks, err)) {
-            wxMessageBox(wxString::Format(_("Cannot merge: %s."), U(err)), _("Merge"), wxOK | wxICON_WARNING, this);
+            MessageBox(wxString::Format(_("Cannot merge: %s."), U(err)), _("Merge"), wxOK | wxICON_WARNING, this);
             return;
         }
         bool anyChange = false;
         for (const auto& b : blocks) anyChange = anyChange || b.change;
         if (!anyChange) {
-            wxMessageBox(_("The two files are identical: the .new file can simply be deleted."), _("Merge"),
+            MessageBox(_("The two files are identical: the .new file can simply be deleted."), _("Merge"),
                          wxOK | wxICON_INFORMATION, this);
             return;
         }
@@ -434,14 +434,14 @@ private:
             paths.push_back(n.path);
             msg += U(use ? n.current : n.path) + "\n";
         }
-        if (wxMessageBox(msg, use ? _("Use new files") : _("Delete new files"),
+        if (MessageBox(msg, use ? _("Use new files") : _("Delete new files"),
                          wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES)
             return;
         SetPending(true);
         m_frame->RunConfigJob(action, paths, [this](int code, const std::vector<std::string>&) {
             SetPending(false);
             if (code != 0)
-                wxMessageBox(_("Not every file could be handled; see the log."), "Silk", wxOK | wxICON_ERROR, this);
+                MessageBox(_("Not every file could be handled; see the log."), "Silk", wxOK | wxICON_ERROR, this);
             Rescan();
         });
     }
