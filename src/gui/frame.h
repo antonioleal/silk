@@ -397,6 +397,7 @@ private:
     wxTextCtrl* m_log = nullptr;
     wxGauge* m_gauge = nullptr;
     wxStaticText* m_jobText = nullptr;
+    void SetJobText(const wxString& text);   // the label, and the whole line as its tooltip
     wxButton* m_cancel = nullptr;
     wxTimer m_timer;
 

@@ -154,7 +154,11 @@ SilkFrame::SilkFrame()
         m_gauge->SetInitialSize(FromDIP(wxSize(140, -1)));
     }
 #endif
-    m_jobText = new wxStaticText(logPanel, wxID_ANY, "Ready");
+    // the current operation: it keeps the width the row gives it (all that
+    // is left), whatever the text; a line too long ends in "..." and shows
+    // whole as a tooltip (and in the log)
+    m_jobText = new wxStaticText(logPanel, wxID_ANY, "Ready", wxDefaultPosition, wxDefaultSize,
+                                 wxST_NO_AUTORESIZE | wxST_ELLIPSIZE_END);
     m_cancel = new wxButton(logPanel, wxID_ANY, "Cancel");
     m_cancel->Disable();
     auto* clear = new wxButton(logPanel, wxID_ANY, "Clear log");
@@ -334,7 +338,7 @@ void SilkFrame::SetBusy(bool busy) {
     m_cancel->Enable(busy);
     if (!busy) {
         m_gauge->SetValue(0);
-        m_jobText->SetLabel("Ready");
+        SetJobText("Ready");
     }
 }
 

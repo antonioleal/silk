@@ -60,11 +60,11 @@ void SilkFrame::RunNext() {
         }
         m_helperCheckOnly = checkOnly;
         if (checkOnly) {
-            m_jobText->SetLabel("Starting the update check...");
+            SetJobText("Starting the update check...");
             Log("Starting the update checker (it only refreshes and lists updates; no password needed)...\n",
                 LogInfo);
         } else {
-            m_jobText->SetLabel("Waiting for authentication...");
+            SetJobText("Waiting for authentication...");
             Log("Requesting administrator privileges...\n", LogInfo);
         }
         return;
@@ -84,7 +84,7 @@ void SilkFrame::RunNext() {
             for (const auto& a : m_current->args) req += " " + a;
         silk::activity::write("REQUEST", req);
     }
-    m_jobText->SetLabel(wxString::Format("Running %s %s...", silk::toolName(m_current->tool),
+    SetJobText(wxString::Format("Running %s %s...", silk::toolName(m_current->tool),
                                          U(m_current->action)));
     if (!m_helper->Send(fields)) {
         Log("Lost connection to the helper.\n", LogError);
@@ -138,7 +138,7 @@ void SilkFrame::OnHelperLine(const std::string& line) {
     case 'P': {
         wxString p = U(silk::trim(silk::stripAnsi(text)));
         if (p.length() > 90) p = p.Left(90) + "...";
-        if (m_current) m_jobText->SetLabel(wxString::Format("%s: %s", silk::toolName(m_current->tool), p));
+        if (m_current) SetJobText(wxString::Format("%s: %s", silk::toolName(m_current->tool), p));
         break;
     }
     case 'D':   // file contents for the GUI only: kept with the job, never logged
@@ -286,6 +286,12 @@ void SilkFrame::RefreshLibIndex(bool warn) {
         text += "See File > Missing libraries.\n";
         Log(text, LogWarning);
     });
+}
+
+void SilkFrame::SetJobText(const wxString& text) {
+    if (text == m_jobText->GetLabel()) return;
+    m_jobText->SetLabel(text);
+    m_jobText->SetToolTip(text == "Ready" ? wxString() : text);
 }
 
 LibIndexPtr SilkFrame::LibIndexNow() {
