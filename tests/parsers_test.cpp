@@ -24,6 +24,7 @@
 #include "mirrorstatus.h"
 #include "holds.h"
 #include "i18n.h"
+#include "helptext.h"
 #include <zlib.h>
 #include <fstream>
 #include <fcntl.h>
@@ -1915,6 +1916,39 @@ int main(int argc, char** argv) {
         CHECK(std::string(nativeLanguageName("pt")) == "Português" && std::string(nativeLanguageName("en")) == "English");
         setTranslator({nullptr, nullptr});
         CHECK(tr("Ready") == "Ready");
+    }
+
+    // help pages: every translation has English's topics, with the same markup
+    // (every tag, in order) and the same <tt> texts (commands, files, options)
+    {
+        auto markup = [](const std::string& html) {
+            std::vector<std::string> out;
+            for (size_t i = html.find('<'); i != std::string::npos; i = html.find('<', i + 1)) {
+                size_t end = html.find('>', i);
+                if (end == std::string::npos) break;
+                out.push_back(html.substr(i, end - i + 1));
+                if (out.back() == "<tt>") {
+                    size_t close = html.find("</tt>", end);
+                    out.push_back(html.substr(end + 1, close - end - 1));
+                }
+            }
+            return out;
+        };
+        const auto& en = helpTopics("");
+        CHECK(&helpTopics("xx") == &en && &helpTopics("pt_PT.UTF-8") == &helpTopics("pt"));
+        for (const char* lang : translatedLanguages()) {
+            const auto& t = helpTopics(lang);
+            CHECK(&t != &en && t.size() == en.size());
+            for (size_t i = 0; i < t.size() && i < en.size(); ++i) {
+                auto a = markup(en[i].html), b = markup(t[i].html);
+                size_t d = 0;
+                while (d < a.size() && d < b.size() && a[d] == b[d]) ++d;
+                if (d < a.size() || d < b.size())
+                    std::printf("help %s, topic %zu (%s): '%s' where English has '%s'\n", lang, i, en[i].title,
+                                d < b.size() ? b[d].c_str() : "(end)", d < a.size() ? a[d].c_str() : "(end)");
+                CHECK(a == b);
+            }
+        }
     }
 
     if (failures) std::printf("%d failure(s)\n", failures);

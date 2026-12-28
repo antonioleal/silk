@@ -201,9 +201,16 @@
     buttons (OK, Cancel, Close, Up...) get wxWidgets' words, so they follow
     the chosen language, not the system's. No "Restart now" button: the note
     beside the choice says it applies at the next start.
-- [ ] **Translate the help pages.** "Using Silk" (`src/helptext.cpp`) in the
+- [x] **Translate the help pages.** "Using Silk" (`src/helptext.cpp`) in the
   same five languages, one set of pages per language, English when there is
   none.
+  - Done: `src/helptext_<language>.cpp`, one per language; the help window
+    shows the pages of the language Silk's catalog was loaded in, and its
+    index widens to the longest title. Button and menu names are the
+    catalogs' words. A test checks that every translation has English's
+    topics, the same markup and the same `<tt>` texts: an English page whose
+    markup changes fails the tests until the translations follow (a change
+    of wording alone is not caught).
 - [x] **Screenshots in dark mode.** Remake the README screenshots
   (`media/Window_*.png`) with Silk's dark mode, those that can be made without
   root: Slackware packages, Package information, Missing libraries, Terminal.

@@ -271,8 +271,16 @@ public:
                    wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER | wxMAXIMIZE_BOX) {
         auto* s = new wxBoxSizer(wxVERTICAL);
         auto* main = new wxBoxSizer(wxHORIZONTAL);
-        m_index = new wxListBox(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(230, -1)));
-        for (const auto& t : silk::helpTopics()) m_index->Append(t.title);
+        // the pages in the language of the interface (English without one)
+        m_topics = &silk::helpTopics(S(wxTranslations::Get() ? wxTranslations::Get()->GetBestTranslation("silk", wxLANGUAGE_ENGLISH_US)
+                                                            : wxString()));
+        m_index = new wxListBox(this, wxID_ANY);
+        int width = FromDIP(230);   // at least; wide enough for the longest title
+        for (const auto& t : *m_topics) {
+            m_index->Append(wxString::FromUTF8(t.title));
+            width = std::max(width, m_index->GetTextExtent(wxString::FromUTF8(t.title)).x + FromDIP(24));
+        }
+        m_index->SetMinSize(wxSize(width, -1));
         m_page = new wxHtmlWindow(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(640, 520)));
         // links open in the browser
         m_page->Bind(wxEVT_HTML_LINK_CLICKED,
@@ -293,9 +301,9 @@ public:
     // The topic shown.
     int Topic() const { return m_index->GetSelection(); }
 
-    // Shows help topic number topic (index into helpTopics()).
+    // Shows help topic number topic (index into the topics).
     void ShowTopic(int topic) {
-        const auto& topics = silk::helpTopics();
+        const auto& topics = *m_topics;
         if (topic < 0 || static_cast<size_t>(topic) >= topics.size()) return;
         m_index->SetSelection(topic);
         // wxHtmlWindow draws black on white unless told otherwise
@@ -307,6 +315,7 @@ public:
     }
 
 private:
+    const std::vector<silk::HelpTopic>* m_topics = nullptr;
     wxListBox* m_index = nullptr;
     wxHtmlWindow* m_page = nullptr;
 };

@@ -91,7 +91,8 @@ dark mode and the language are set in *File > Preferences*.
 
 Silk speaks English, German, Spanish, French, Italian and Portuguese
 (Portugal): *System default* follows the desktop's language, or choose one in
-Preferences. The terminal mode follows `LANG`. The help pages are in English.
+Preferences. The help pages are in the same language; the terminal mode follows
+`LANG`.
 
 **Some screenshots**
 

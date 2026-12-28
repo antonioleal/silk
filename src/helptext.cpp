@@ -1,10 +1,13 @@
-// The help text. Keep it in step with the program: when a feature changes,
-// change its topic here too.
+// The help text in English. Keep it in step with the program: when a feature
+// changes, change its topic here and in the translations (helptext_<language>.cpp;
+// the tests check that they keep the same topics, markup and <tt> texts).
 #include "helptext.h"
 
 namespace silk {
 
-const std::vector<HelpTopic>& helpTopics() {
+namespace {
+
+const std::vector<HelpTopic>& englishTopics() {
     static const std::vector<HelpTopic> topics = {
         {"Overview", R"(
 <h2>Using Silk</h2>
@@ -299,7 +302,7 @@ default tool colours change with it; colours you chose stay.</li>
 <li><b>Language</b>: the language of the window, its messages and the tray: <b>System
 default</b> follows the desktop's language (English when Silk has no translation for
 it), or choose Deutsch, English, Español, Français, Italiano or Português. It applies
-when Silk starts again. These help pages are in English; the terminal mode follows
+when Silk starts again. These help pages follow it too; the terminal mode follows
 <tt>LANG</tt>.</li>
 <li><b>System tray and login</b>: the tray icon, automatic update checks and starting
 Silk at login (see <i>System tray</i>).</li>
@@ -508,6 +511,18 @@ root), so that the log is the one in your home directory.</p>
 )"},
     };
     return topics;
+}
+
+} // namespace
+
+const std::vector<HelpTopic>& helpTopics(const std::string& language) {
+    const std::string lang = language.substr(0, language.find_first_of("_.@"));
+    if (lang == "de") return helpTopicsDe();
+    if (lang == "es") return helpTopicsEs();
+    if (lang == "fr") return helpTopicsFr();
+    if (lang == "it") return helpTopicsIt();
+    if (lang == "pt") return helpTopicsPt();
+    return englishTopics();
 }
 
 } // namespace silk

@@ -18,7 +18,7 @@ include(GNUInstallDirs)
 # Everything that does not need wxWidgets: tool handling, parsers, settings,
 # terminal mode and the root helper.
 add_library(silkcore STATIC src/common.cpp src/parsers.cpp src/helper.cpp src/newconfig.cpp
-            src/config.cpp src/cli.cpp src/pkginfo.cpp src/slackbuilds.cpp src/caches.cpp src/revdeps.cpp src/configfiles.cpp src/activitylog.cpp src/merge.cpp src/helptext.cpp src/libcheck.cpp src/changelog.cpp src/runningtools.cpp src/mirrorstatus.cpp src/holds.cpp src/i18n.cpp)
+            src/config.cpp src/cli.cpp src/pkginfo.cpp src/slackbuilds.cpp src/caches.cpp src/revdeps.cpp src/configfiles.cpp src/activitylog.cpp src/merge.cpp src/helptext.cpp src/helptext_de.cpp src/helptext_es.cpp src/helptext_fr.cpp src/helptext_it.cpp src/helptext_pt.cpp src/libcheck.cpp src/changelog.cpp src/runningtools.cpp src/mirrorstatus.cpp src/holds.cpp src/i18n.cpp)
 target_include_directories(silkcore PUBLIC src)
 find_package(ZLIB REQUIRED)   # slackpkg's file lists are gzip files
 target_link_libraries(silkcore PUBLIC ZLIB::ZLIB)
