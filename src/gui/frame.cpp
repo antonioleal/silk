@@ -356,7 +356,7 @@ void SilkFrame::OnCancel() {
                      _("Cancel"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES)
         return;
     m_cancelRequested = true;
-    m_queue.clear();
+    DropJobs(false);
     if (m_current && m_helper) {
         m_helper->Send({"KILL"});
         Log(_("Interrupting...") + "\n", LogInfo);

@@ -41,7 +41,10 @@ class PkgInfoDialog;
 // One request for the helper: a tool's action with its arguments, plus
 // what to do with the result. Jobs are queued in SilkFrame::m_queue and run
 // one at a time (RunNext); onDone is called with the finished job, its
-// output and exit code.
+// output and exit code; onDropped when it never ran or was cut short
+// (authentication refused, helper lost, batch cancelled), with code
+// kJobNotRun.
+constexpr int kJobNotRun = 126;
 struct Job {
     Job(ToolId t, std::string a = {}, std::vector<std::string> v = {})
         : tool(t), action(std::move(a)), args(std::move(v)) {}
@@ -55,6 +58,7 @@ struct Job {
     // to the activity log.
     bool quiet = false;
     std::function<void(Job&)> onDone;
+    std::function<void(Job&)> onDropped;
     std::vector<std::string> output;
     std::vector<PkgRow> rows;             // rows this job acts on
     int code = 0;
@@ -345,6 +349,9 @@ private:
     // The running job has ended with the exit code: calls its onDone and
     // runs the next one.
     void FinishJob(int code);
+    // Empties the queue (and drops the running job too when alsoCurrent),
+    // calling onDropped of each job, so a dialog waiting for one goes on.
+    void DropJobs(bool alsoCurrent);
     // The queue is empty: rereads what is installed, verifies the batch
     // (VerifyApplied), updates the lists and shows the notes.
     void BatchFinished();

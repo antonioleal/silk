@@ -23,7 +23,21 @@ void SilkFrame::RunConfigJob(const std::string& action, const std::vector<std::s
     j.onDone = [done](Job& j) {
         if (done) done(j.code, j.output);
     };
+    j.onDropped = j.onDone;   // the dialog that asked must not wait for ever
     Enqueue(std::move(j));
+}
+
+void SilkFrame::DropJobs(bool alsoCurrent) {
+    std::vector<Job> dropped;
+    if (alsoCurrent && m_current) dropped.push_back(std::move(*m_current));
+    if (alsoCurrent) m_current.reset();
+    for (auto& j : m_queue) dropped.push_back(std::move(j));
+    m_queue.clear();
+    for (auto& j : dropped)
+        if (j.onDropped) {
+            j.code = kJobNotRun;
+            j.onDropped(j);
+        }
 }
 
 void SilkFrame::Enqueue(Job job) {
@@ -53,7 +67,7 @@ void SilkFrame::RunNext() {
         if (!m_helper->Start(err, checkOnly)) {
             Log(U(err) + "\n", LogError);
             m_helper.reset();
-            m_queue.clear();
+            DropJobs(false);
             if (m_checkRunning) m_checkError = true;
             BatchFinished();
             return;
@@ -91,8 +105,7 @@ void SilkFrame::RunNext() {
         Log(_("Lost connection to the helper.") + "\n", LogError);
         m_helper.reset();
         m_helperReady = false;
-        m_current.reset();
-        m_queue.clear();
+        DropJobs(true);
         BatchFinished();
     }
 }
@@ -186,7 +199,7 @@ void SilkFrame::FinishJob(int code) {
         m_installedDirty = true;
         PostInstallChecks(*job);
     }
-    if (m_cancelRequested) m_queue.clear();
+    if (m_cancelRequested) DropJobs(false);
     RunNext();
 }
 
@@ -203,8 +216,7 @@ void SilkFrame::OnHelperExit() {
         Log(_("Could not obtain administrator privileges (authentication cancelled or failed).") + "\n", LogError);
     else if (m_current)
         Log(_("The helper process terminated unexpectedly.") + "\n", LogError);
-    m_current.reset();
-    m_queue.clear();
+    DropJobs(true);
     BatchFinished();
 }
 

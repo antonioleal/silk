@@ -140,7 +140,7 @@ void SilkFrame::InstallTools(bool slackpkg, bool sbopkg, bool slaptGet, bool sla
             bool ok = j.action == "refresh" ? j.code == 0 && !silk::readSbopkgRepo().empty()
                                             : silk::toolAvailable(tool);
             if (!ok) {
-                m_queue.clear();
+                DropJobs(false);
                 m_batchNotes.push_back(wxString::Format(_("Installing %s did not work: see the log."),
                                                         j.action == "refresh" ? _("sbopkg's SlackBuild list")
                                                                               : wxString(silk::toolName(tool))));

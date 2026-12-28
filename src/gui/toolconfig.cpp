@@ -401,6 +401,10 @@ private:
         UpdateTotal();
         m_frame->RunConfigJob("clean-cache", kinds, [this, before](int code, const std::vector<std::string>&) {
             m_pending = false;
+            if (code == kJobNotRun) {   // not run (authentication cancelled): the log says why
+                UpdateTotal();
+                return;
+            }
             Scan(false);
             std::uint64_t after = SelectedBytes();
             wxString done = wxString::Format(_("Freed %s."), U(silk::humanSize(before > after ? before - after : 0)));
