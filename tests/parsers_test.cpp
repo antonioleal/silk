@@ -1598,6 +1598,14 @@ int main(int argc, char** argv) {
         r = checkLibraries(p);
         CHECK(!r.missing.empty() && r.missing[0].fix == LibFix::Rebuild && r.missing[0].fixName == "newc");
         if (!r.missing.empty()) CHECK(fixText(r.missing[0]) == "rebuild prog (newc has libc.so.7.1 now)");
+        // the file list has newc's libc.so.6.9.0, which matches libc.so.6, but newc is
+        // installed in exactly that build and libc.so.6 is still missing (its soname is
+        // libc.so.6.9, as with KDE's libraries): reinstalling newc cannot help, so the
+        // fix is still to rebuild the needer
+        gz("slackware64-filelist.gz", "./l/newc-7.1-x86_64-1.txz ./ lib64/libc.so.6.9.0\n");
+        r = checkLibraries(p);
+        CHECK(!r.missing.empty() && r.missing[0].fix == LibFix::Rebuild && r.missing[0].fixName == "newc");
+        fs::remove(lists + "/slackware64-filelist.gz");
 
         // a private copy in its own package, or one next to the program: not missing
         record("prog-1.0-x86_64-1_SBo", "usr/bin/prog\nusr/libexec/x/plug\nopt/prog/libc.so.6\n");

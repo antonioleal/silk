@@ -428,16 +428,26 @@ LibIndex buildLibIndex(const LibCheckPaths& paths) {
         PkgId id;
         if (splitPackage(p, id)) installedNames.insert(id.name);
     }
+    const std::set<std::string> installedIds(packages.begin(), packages.end());
     for (auto& m : result.missing) {
         PkgId needer;
         splitPackage(m.package, needer);
+        // The file lists name the library files, not their sonames: a
+        // provider's libfoo.so.6.9.0 matches libfoo.so.6, but its soname may
+        // be libfoo.so.6.9 (KDE's). A provider installed in exactly that
+        // build evidently does not provide it: upgrading or reinstalling it
+        // cannot help, so it is passed over.
         auto pv = providers.find(m.library);
-        if (pv != providers.end() && !pv->second.empty()) {
+        const std::string* provider = nullptr;
+        if (pv != providers.end())
+            for (const auto& cand : pv->second)
+                if (!provider && !installedIds.count(cand)) provider = &cand;
+        if (provider) {
             PkgId p;
-            splitPackage(pv->second.front(), p);
+            splitPackage(*provider, p);
             m.fixName = p.name;
             m.fix = installedNames.count(p.name) ? LibFix::Upgrade : LibFix::Install;
-            m.detail = fmt(tr("%s has it"), pv->second.front());
+            m.detail = fmt(tr("%s has it"), *provider);
             continue;
         }
         // a newer version of the same library is in a library directory: the
