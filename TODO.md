@@ -114,6 +114,9 @@
     by it. Confirmation: unticked italic lines; a ticked one needed by an
     unticked one stays ("Kept: ...", `unusedToRemove()`). Terminal `silk r`
     lists them and the command to remove them, removes nothing extra.
+- [ ] **Package History.** Present a list of package history by time. What
+    was installed and when. Maybe what was removed and is no longer
+    in the system?
 
 ## Code health
 
